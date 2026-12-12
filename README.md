@@ -44,3 +44,5 @@ Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 
 ## Multiplayer v2
 
 Online multiplayer og leaderboard har nu en selvstændig indgang fra hovedmenuen. Opret en kamp og kopiér invitationslinket til en ven. Nye kampe bruger en serverudstedt HttpOnly browseridentitet, atomisk join og validerede, versionerede kampopdateringer. V1-kampe kan ikke sikkert migreres og vises ikke i den nye lobby; de udløber som hidtil. Brug forskellige browserprofiler/enheder til to spillere. For Elo skal begge være logget ind ved oprettelse/join. Fysik og slutpositioner er stadig klientberegnede, så dette er ikke fuldt snydesikkert. Aktive kampe kan ikke slettes; brug opgivelse. `npm test` tester de nye tilstandsregler.
+
+Kampchat: kun deltagere kan sende og hente beskeder. Maks. 280 tegn, fem beskeder pr. 10 sekunder pr. side. Seneste 50 vises, op til 100 gemmes pr. kamp, med oprydning efter 7 dage. Chat kan slås fra lokalt.

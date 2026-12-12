@@ -451,6 +451,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   .mcard b{font-size:26px}
 }
  .onlineHero{background:linear-gradient(135deg,#102c51,#234c76);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}.onlineHero h2{color:#fff;margin:6px 0}.onlineHero p,.onlineHero .tot4 span{color:#e0e9f4}.onlineHero .tot4 b{color:#fff}.onlineKicker{font-size:12px;letter-spacing:.14em;color:#d4e4f6}.onlineHero .btn{margin-top:12px}.onlineStatus{font-size:14px;margin:12px 0;color:var(--blue2)}
+#netChatPanel{position:fixed;right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));z-index:1000;background:#f8fafc;color:#172c48;border:1px solid #8da7c0;border-radius:12px;box-shadow:0 10px 32px #102c5150;padding:10px;display:grid;gap:8px} .netChatHead{display:flex;align-items:center;gap:8px}.netChatHead b{flex:1}#netChatMessages{height:min(240px,36vh);overflow:auto;background:white;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:8px}.netChatLine{background:#e5edf5;padding:6px 9px;border-radius:8px;align-self:flex-start;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}.netChatLine.mine{align-self:flex-end;background:#d8e9ff}.netChatLine b{display:block;font-size:12px}.netChatLine span{display:block;font-size:14px}#netChatForm{display:flex;gap:6px}#netChatForm[hidden]{display:none}#netChatInput{min-width:0;flex:1}#netChatError{margin:0;font-size:12px;color:#a33}
 </style>
 </head>
 <body>
@@ -2814,7 +2815,8 @@ function netWS(uid){
       else if(m.t==='snap'){const s=subs.get(m.id);if(s)try{s.cb(m.v);}catch(x){}}
       else if(m.t==='peer'){if(m.gone)others.delete(m.peer);else others.set(m.peer,peerOf(m));fire();}
       else if(m.t==='peers'&&Array.isArray(m.list)){others.clear();for(const q of m.list)others.set(q.peer,peerOf(q));fire();}
-      else if(m.t==='rated')accRated(m);};
+      else if(m.t==='rated')accRated(m);
+      else if(m.t==='chat')netChatReceive(m.mid,m.row);};
     ws.onclose=()=>{const was=open;open=false;NET.connected=false;netRefresh();others.clear();fire();if(!everOpen){readyFn(false);return;}
       if(was&&NET.id)toast('Forbindelsen til serveren er afbrudt. Forbinder igen…',3000);setTimeout(connect,Math.min(15000,800*Math.pow(1.7,tries++)));};
   }
@@ -2941,11 +2943,11 @@ function netEnter(d,side){
   A.act='match';netWatch();netIncoming(d);
 }
 function netWatch(){
-  if(NET.unsubM)NET.unsubM();const id=NET.id;NET.lastK=null;NET.rsw=false;NET.rosw=false;NET.oswOn=false;netPres({mid:id,shot:null,osw:null,seq:null,emo:null});
-  NET.unsubM=NET.db.doc('matches/'+id).onSnapshot(s=>{if(NET.id!==id)return;if(!s.exists){if(G&&G.net&&!G.over){toast('Kampen er blevet slettet',4000);netLeave();leaveGame();showMenu('online');}return;}netIncoming({id,...s.data()});},()=>{toast('Forbindelsen til kampen er afbrudt',4000);});
+  if(NET.unsubM)NET.unsubM();const id=NET.id;NET.chat=[];NET.unread=0;NET.chatLoaded=false;NET.lastK=null;NET.rsw=false;NET.rosw=false;NET.oswOn=false;netPres({mid:id,shot:null,osw:null,seq:null,emo:null});
+  NET.unsubM=NET.db.doc('matches/'+id).onSnapshot(s=>{if(NET.id!==id)return;if(!s.exists){if(G&&G.net&&!G.over){toast('Kampen er blevet slettet',4000);netLeave();leaveGame();showMenu('online');}return;}netIncoming({id,...s.data()});if(!NET.chatLoaded&&NET.own&&s.data()?.guest){NET.chatLoaded=true;netChatLoad(id);}},()=>{toast('Forbindelsen til kampen er afbrudt',4000);});
 }
 function netAdv(){if(!G||!G.net)return;if(NET.advKeep==null)NET.advKeep=A.adv;const v=G.adv!==false;if(A.adv!==v){A.adv=v;A.proj=null;syncCtrl();fitFig();}}
-function netLeave(){if(NET.advKeep!=null){A.adv=NET.advKeep;NET.advKeep=null;syncCtrl();fitFig();}$('advSw').disabled=false;if(NET.unsubM){NET.unsubM();NET.unsubM=null;}NET.id=null;NET.side=null;NET.pending=null;NET.saving=false;NET.wq=null;netPres({mid:null,shot:null,osw:null,seq:null,emo:null});}
+function netLeave(){if(NET.advKeep!=null){A.adv=NET.advKeep;NET.advKeep=null;syncCtrl();fitFig();}$('advSw').disabled=false;if(NET.unsubM){NET.unsubM();NET.unsubM=null;}$('netChatPanel')?.remove();NET.chat=[];NET.chatLoaded=false;NET.unread=0;NET.id=null;NET.side=null;NET.pending=null;NET.saving=false;NET.wq=null;netPres({mid:null,shot:null,osw:null,seq:null,emo:null});}
 // ----- state sync
 function netPush(){
   if(!G||!G.net||!NET.db||!NET.id)return;
@@ -3010,8 +3012,35 @@ function netPeers(){
   netRefresh();
 }
 const EMO=['Godt kast!','Uha!','Held og lykke','Tak for kampen'];
-function netBar(){return'<div class="nbar"><span>'+(NET.oppHere?'Modstanderen er til stede':'Modstanderen har ikke spillet åbent lige nu')+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+'</div>';}
-function netBarBind(){document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast('Sendt: '+EMO[+b.dataset.emo],1500);});}
+function netBar(){return'<div class="nbar"><span>'+(NET.oppHere?'Modstanderen er til stede':'Modstanderen har ikke spillet åbent lige nu')+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+(NET.own?'<button class="hbtn" id="netChatOpen">Chat'+(NET.unread?' ('+NET.unread+')':'')+'</button>':'')+'</div>';}
+function netBarBind(){const chat=$('netChatOpen');if(chat)chat.onclick=netChatOpen;document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast('Sendt: '+EMO[+b.dataset.emo],1500);});}
+async function netChatLoad(id){
+  if(!NET.ws||NET.id!==id)return;
+  try{const rows=await NET.ws.req({t:'chat_history',path:'matches/'+id});if(NET.id!==id||!Array.isArray(rows))return;for(const row of rows)netChatReceive(id,row,true);netChatRender();}catch(e){}
+}
+function netChatReceive(id,row,history=false){
+  if(NET.id!==id||!row||!Number.isInteger(row.id))return;
+  NET.chat=NET.chat||[];if(NET.chat.some(x=>x.id===row.id))return;
+  NET.chat.push(row);NET.chat.sort((a,b)=>a.id-b.id);NET.chat=NET.chat.slice(-50);
+  if(!history&&row.side!==NET.side&&!store.get('curl-chatmute',false)&&!$('netChatPanel')){NET.unread=(NET.unread||0)+1;const b=$('netChatOpen');if(b)b.textContent='Chat ('+NET.unread+')';}
+  netChatRender();
+}
+function netChatRender(){
+  const box=$('netChatMessages');if(!box)return;
+  const muted=store.get('curl-chatmute',false);box.textContent='';
+  for(const row of NET.chat||[]){if(muted&&row.side!==NET.side)continue;const line=document.createElement('div'),name=document.createElement('b'),msg=document.createElement('span');line.className='netChatLine'+(row.side===NET.side?' mine':'');name.textContent=row.side===NET.side?'Dig':row.nick;msg.textContent=row.msg;line.append(name,msg);box.append(line);}
+  if(!box.children.length)box.textContent=muted?'Chat er slået fra.':'Ingen beskeder endnu.';
+  box.scrollTop=box.scrollHeight;
+}
+function netChatOpen(){
+  if(!NET.id||!NET.ws)return;const existing=$('netChatPanel');if(existing){existing.remove();return;}
+  const panel=document.createElement('section');panel.id='netChatPanel';panel.setAttribute('aria-label','Kampchat');
+  panel.innerHTML='<div class="netChatHead"><b>Kampchat</b><button class="hbtn" id="netChatMute" type="button"></button><button class="hbtn" id="netChatClose" type="button" aria-label="Luk chat">×</button></div><div id="netChatMessages" role="log" aria-live="polite"></div><form id="netChatForm"><input id="netChatInput" class="tin" type="text" maxlength="280" placeholder="Skriv en besked…" aria-label="Besked"><button class="btn primary" type="submit">Send</button></form><p id="netChatError" role="status"></p>';
+  document.body.append(panel);NET.unread=0;const b=$('netChatOpen');if(b)b.textContent='Chat';
+  const mute=$('netChatMute');const update=()=>{mute.textContent=store.get('curl-chatmute',false)?'Slå til':'Slå fra';$('netChatForm').hidden=store.get('curl-chatmute',false);netChatRender();};mute.onclick=()=>{store.set('curl-chatmute',!store.get('curl-chatmute',false));update();};$('netChatClose').onclick=()=>panel.remove();
+  $('netChatForm').onsubmit=async e=>{e.preventDefault();const input=$('netChatInput'),msg=input.value.trim(),id=NET.id,btn=e.currentTarget.querySelector('button');if(!msg||btn.disabled||!NET.connected)return;btn.disabled=true;try{const row=await NET.ws.req({t:'chat_send',path:'matches/'+id,text:msg});if(NET.id===id){netChatReceive(id,row);input.value='';if($('netChatError'))$('netChatError').textContent='';}}catch(x){const err=$('netChatError');if(err)err.textContent=x.code==='slow_down'?'Du skriver for hurtigt. Prøv igen om lidt.':'Beskeden kunne ikke sendes.';}finally{btn.disabled=false;}};
+  panel.addEventListener('keydown',e=>e.stopPropagation());panel.addEventListener('keyup',e=>e.stopPropagation());update();netChatLoad(NET.id);
+}
 setInterval(()=>{if(NET.pending&&performance.now()-NET.pendT>9000&&A.sim&&netView()){netViewDone();}},1000);
 
 // ---------- saving: the browser keeps a copy; inside Claude the player's private copy follows their account ----------

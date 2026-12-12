@@ -72,6 +72,8 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nkey TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL,
       elo INTEGER NOT NULL DEFAULT ${ELO_START}, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`);
+    this.sql.exec('CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY AUTOINCREMENT,mid TEXT NOT NULL,side TEXT NOT NULL,nick TEXT NOT NULL,msg TEXT NOT NULL,at INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS chat_mid ON chat(mid,id)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS deleted_matches(id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)');
@@ -227,6 +229,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM fails WHERE at < ?', now - DAY);
     this.sql.exec('DELETE FROM reports WHERE at < ?', now - 30 * DAY);
     this.sql.exec('DELETE FROM deleted_matches WHERE at < ?',now-30*DAY);
+    this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it
@@ -330,6 +333,22 @@ export class Lobby extends DurableObject {
           this.sql.exec('INSERT OR REPLACE INTO deleted_matches(id,at) VALUES (?,?)',id,Date.now());
           this.sql.exec('DELETE FROM matches WHERE id = ?',id);
         });this.docChanged(id);return reply(true);
+      }
+      case 'chat_history':
+      case 'chat_send': {
+        if(!a.authUid||a.uid!==a.authUid||!okPath(m.path))return reply(null,'permission_denied');
+        const mid=idOf(m.path),body=this.getBody(mid),d=body&&JSON.parse(body),s=d&&side(d,a.uid);
+        if(!s||d.v!==2||!d.guest)return reply(null,'permission_denied');
+        if(m.t==='chat_history')return reply(this.sql.exec('SELECT id,side,nick,msg,at FROM chat WHERE mid=? ORDER BY id DESC LIMIT 50',mid).toArray().reverse());
+        const msg=typeof m.text==='string'?m.text.trim().replace(/[\x00-\x1f\x7f]/g,' ').slice(0,280):'';
+        if(!msg)return reply(null,'invalid_argument');
+        const now=Date.now(),recent=this.sql.exec('SELECT COUNT(*) AS n FROM chat WHERE mid=? AND side=? AND at>?',mid,s,now-10000).one().n;
+        if(recent>=5)return reply(null,'slow_down');
+        const nick=(s==='r'?d.host:d.guest).nick;
+        const row=this.sql.exec('INSERT INTO chat(mid,side,nick,msg,at) VALUES (?,?,?,?,?) RETURNING id,side,nick,msg,at',mid,s,nick,msg,now).one();
+        this.sql.exec('DELETE FROM chat WHERE mid=? AND id NOT IN (SELECT id FROM chat WHERE mid=? ORDER BY id DESC LIMIT 100)',mid,mid);
+        for(const peer of this.ctx.getWebSockets())if(side(d,this.att(peer).uid))this.send(peer,{t:'chat',mid,row});
+        return reply(row);
       }
       case 'acq': return reply(null,'unsupported');
       case 'result': { // a logged-in player confirms who won a finished online match
