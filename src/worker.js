@@ -55,6 +55,9 @@ const cookieOf = (req, name) => {
   return null;
 };
 const sessionCookie = (url, v, maxAge) => `cc_s=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (url.protocol === 'https:' ? '; Secure' : '');
+// a day of the daily challenge, YYYY-MM-DD in Danish time, accepted from a day before to a day after the server's date
+const okDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Math.abs(Date.parse(d + 'T12:00:00Z') - Date.now()) <= 38 * HOUR;
+const DAILY_TRIES = 3;
 const winnerOf = g => { // the side that won a finished match, from the server's own copy of it
   if (g.forf === 'r') return 'y';
   if (g.forf === 'y') return 'r';
@@ -80,6 +83,8 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reports(mid TEXT NOT NULL, side TEXT NOT NULL, uid INTEGER NOT NULL, win TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(mid, side))');
+    // daily challenge: one row per account and day; the first three attempts count and the best of them is the score
+    this.sql.exec('CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL, uid INTEGER NOT NULL, tries INTEGER NOT NULL, best INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(day, uid))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rated(mid TEXT PRIMARY KEY, ru INTEGER NOT NULL, yu INTEGER NOT NULL, win TEXT NOT NULL, rd INTEGER NOT NULL, yd INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.pres = new Map();     // socket -> full presence, in memory only
     this.rate = new Map();     // socket -> token bucket
@@ -107,7 +112,7 @@ export class Lobby extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // ----- HTTP API: /api/register, /api/login, /api/logout, /api/me, /api/leaderboard
+  // ----- HTTP API: /api/register, /api/login, /api/logout, /api/me, /api/leaderboard, /api/daily
   json(v, status = 200, headers = {}) {
     return new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
   }
@@ -167,6 +172,11 @@ export class Lobby extends DurableObject {
         const u = await this.userOf(req);
         return this.json({ rows, me: u ? this.pub(u) : null });
       }
+      if (path === 'daily') {
+        const day = url.searchParams.get('day');
+        if (!okDay(day)) return this.json({ err: 'invalid_argument' }, 400);
+        return this.json(this.dailyView(day, await this.userOf(req)));
+      }
       return this.json({ err: 'not_found' }, 404);
     }
     if (req.method !== 'POST') return this.json({ err: 'method' }, 405);
@@ -178,6 +188,7 @@ export class Lobby extends DurableObject {
       if (tok && tok.length <= 64) this.sql.exec('DELETE FROM sessions WHERE th = ?', await sha256(tok));
       return this.json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
+    if (path === 'daily') return this.dailyPost(req);
     if(path==='friend_add'||path==='friend_remove'){
       const u=await this.userOf(req);if(!u)return this.json({err:'unauthenticated'},401);
       let b;try{const raw=await req.text();if(raw.length>1024)throw Error();b=JSON.parse(raw);}catch(e){return this.json({err:'invalid_argument'},400);}
@@ -212,6 +223,38 @@ export class Lobby extends DurableObject {
     if (!ok) { this.bump('n:' + nkey, win); this.bump('i:' + ip, win); return this.json({ err: 'bad_login' }, 401); }
     this.sql.exec('DELETE FROM fails WHERE k = ?', 'n:' + nkey);
     return this.json({ user: this.pub(u) }, 200, { 'Set-Cookie': await this.newSession(u.id, url) });
+  }
+
+  // ----- daily challenge
+  // The client sends each attempt as it finishes, numbered 1–3. A number at or below the count already stored is a repeat and
+  // changes nothing; a higher one also counts any attempt in between that never arrived. So clearing the browser or using a
+  // second device gives no extra attempts. The score itself is the client's own; the server checks only its range.
+  dailyView(day, u) {
+    const rows = this.sql.exec('SELECT u.name, d.best, d.stars, d.tries FROM daily d JOIN users u ON u.id = d.uid WHERE d.day = ? ORDER BY d.best DESC, d.at ASC, d.uid ASC LIMIT 20', day).toArray();
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM daily WHERE day = ?', day).one().n;
+    let me = null;
+    if (u) {
+      const r = this.sql.exec('SELECT tries, best, stars, at FROM daily WHERE day = ? AND uid = ?', day, u.id).toArray()[0];
+      me = r ? { tries: r.tries, best: r.best, stars: r.stars, rank: this.sql.exec('SELECT COUNT(*) AS n FROM daily WHERE day = ? AND (best > ? OR (best = ? AND (at < ? OR (at = ? AND uid < ?))))', day, r.best, r.best, r.at, r.at, u.id).one().n + 1 }
+        : { tries: 0, best: null, stars: 0, rank: null };
+    }
+    return { day, rows, n, me };
+  }
+  async dailyPost(req) {
+    const u = await this.userOf(req);
+    if (!u) return this.json({ err: 'login' }, 401);
+    let b; try { b = await req.json(); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+    const day = b && b.day, n = b && b.n, score = b && b.score, stars = b && b.stars;
+    if (!okDay(day) || !Number.isInteger(n) || n < 1 || n > DAILY_TRIES || !Number.isInteger(score) || score < 0 || score > 100
+      || !Number.isInteger(stars) || stars < 0 || stars > 3) return this.json({ err: 'invalid_argument' }, 400);
+    this.ctx.storage.transactionSync(() => {
+      const r = this.sql.exec('SELECT tries, best FROM daily WHERE day = ? AND uid = ?', day, u.id).toArray()[0];
+      if (r && n <= r.tries) return; // already counted
+      if (!r) this.sql.exec('INSERT INTO daily(day, uid, tries, best, stars, at) VALUES (?, ?, ?, ?, ?, ?)', day, u.id, n, score, stars, Date.now());
+      else if (score > r.best) this.sql.exec('UPDATE daily SET tries = ?, best = ?, stars = ?, at = ? WHERE day = ? AND uid = ?', n, score, stars, Date.now(), day, u.id);
+      else this.sql.exec('UPDATE daily SET tries = ? WHERE day = ? AND uid = ?', n, day, u.id);
+    });
+    return this.json(this.dailyView(day, u));
   }
 
   att(ws) { return ws.deserializeAttachment() || { peer: '?', uid: null, p: {}, subs: [], acct: null }; }
@@ -259,6 +302,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM deleted_matches WHERE at < ?',now-30*DAY);
     this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
     this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
+    this.sql.exec('DELETE FROM daily WHERE day < ?', new Date(now - 90 * DAY).toISOString().slice(0, 10));
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it

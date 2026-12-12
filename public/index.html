@@ -33,7 +33,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(10,16,24,.86);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
-#over{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,14,22,.55)}
+#over{position:absolute;inset:0;display:none;place-items:start center;overflow-y:auto;padding:8px 0;background:rgba(8,14,22,.55)}
+#over>.card{margin:auto 0} /* centred when it fits; when taller than the sheet it starts at the top and scrolls instead of losing its top */
 #over.on{display:grid}
 .card{background:var(--bg);color:var(--ink);border-radius:12px;padding:20px 22px;max-width:340px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .card h2{font-size:34px;margin-bottom:6px}
@@ -285,7 +286,9 @@ h1,h2,h3,.sbx,.mcard b,.big,.sbm b,.tb1 b,.tours b,.et,.es{font-weight:800}
 .mlist{gap:8px}
 .mcard{background:var(--panel);color:#fff;border-left:6px solid var(--red);border-radius:0;box-shadow:none;padding:14px 26px 14px 20px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .mlist .mcard:nth-child(even),.mgrid .mcard:nth-child(even){border-left-color:var(--yel)}
-.mcard:hover{transform:none;background:#1C2E48}.mcard:active{transform:none;box-shadow:none;background:#22385A}
+.mcard:hover{transform:none;background:#1C2E48}
+.mcard.dly{grid-column:1/-1;background:linear-gradient(90deg,#9e1b2a,#d62839);border-left-color:#fff}.mcard.dly:hover{background:linear-gradient(90deg,#b31f30,#e3394a)}.mcard.dly span{color:#ffe1e4}
+.dts{margin-top:4px}.dt{display:inline-block;min-width:2.4em;text-align:center;font-style:normal;font-weight:700;margin-left:6px;padding:0 6px;background:#243243;color:#fff}.dt.s3{background:#1f7a46}.dt.s2{background:#9a7400}.dt.s1{background:#8a4a1f}.dt.s0{background:#4a5563}.mcard:active{transform:none;box-shadow:none;background:#22385A}
 .mcard span{color:var(--mut)}
 .menu .mcard:focus-visible,.btn.primary:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #fff} /* the cut corner would clip an outline */
 .mpanel{background:var(--panel);color:#fff;border-radius:0;box-shadow:none}
@@ -1097,9 +1100,9 @@ function syncCtrl(){
   $('curlTxt').textContent=A.spin>0?'Curler nedad':'Curler opad';
   {let ov=null;if(ICE&&A.phase==='aim'&&HUM()){const p=getPath();if(!p.hit)ov=p.end[0]-C.TEE;}$('wtTxt').innerHTML=wtLabel(curV(),A.spin,ov).txt;}$('aimTxt').textContent=aimLabel(A.aim);
   const my=A.phase==='aim'&&HUM()&&!(G&&G.net&&NET.saving),mov=A.phase==='moving';
-  $('throwBtn').disabled=!(my||A.phase==='result');$('throwBtn').textContent=A.phase==='result'?(A.act==='duel'?'Næste':'Prøv igen'):'Kast';
+  $('throwBtn').disabled=!(my||A.phase==='result');$('throwBtn').textContent=A.phase==='result'?(A.act==='duel'?'Næste':A.act==='daily'?dlyBtn():'Prøv igen'):'Kast';
   $('sweepBtn').disabled=!(mov&&canSw());$('sweepBtn').classList.toggle('on',A.sweep&&mov);
-  $('hintBtn').disabled=!(my||mov);$('hintBtn').textContent=mov?'Spol frem':'Spørg træneren';
+  $('hintBtn').disabled=!(my&&A.act!=='daily'||mov);$('hintBtn').textContent=mov?'Spol frem':'Spørg træneren';
   if(A.phase==='timing'){$('throwBtn').disabled=false;$('throwBtn').textContent='Stop';}
   const lock=!!autoL();
   for(const id of['wt','aim','spinIn','spinOut'])$(id).disabled=lock||!(my||A.phase==='result');
@@ -1170,9 +1173,9 @@ function playerThrow(){
   if(!(A.phase==='aim'&&HUM()))return;
   const L=autoL();if(L){const a=L.auto;const sh=drawShot(C.TEE+a.tx,a.ty,a.s);throwNow(A.team,sh,planFor(A.stones,sh,L.plan));return;}
   const ideal={theta:thetaFromBroom(A.aim),v:curV(),s:A.spin};
-  if($('timingOn').checked&&!(A.act==='match'&&G&&G.tut)){tmStart(ideal);return;}
+  if($('timingOn').checked&&!(A.act==='match'&&G&&G.tut)&&A.act!=='daily'){tmStart(ideal);return;}
   if(A.act==='match'&&!G.lsd)recThrow(ideal);
-  throwNow(A.team,noisy(ideal,throwNoise(ideal)),planOf(A.stones,ideal));
+  throwNow(A.team,A.act==='daily'?dlyThrow(ideal):noisy(ideal,throwNoise(ideal)),planOf(A.stones,ideal));
 }
 function resolve(){
   const sim=A.sim,team=A.team,idx=ctxNow().throwIdx;
@@ -1188,6 +1191,7 @@ function resolve(){
      if(lr&&lr.e===G.end&&lr.i===G.throwIdx)crowd((lr.p===4?0.75:lr.p===3?0.4:0)+(/Dobbelt/.test(name)?0.5:/Takeout|Peel|Raise|Freeze/.test(name)&&lr.p>=3?0.25:0));}
     afterMatchThrow(team,name);}
   else if(A.act==='duel')duelDone(rr.st,sim.sh.id);
+  else if(A.act==='daily')dlyDone(rr.st,sim.sh.id,name,rr.fgz);
   else{
     const def=A.act==='lesson'?LESSONS[A.li]:TACTICS[A.ti];
     const[st,msg]=CHECK[def.check||def.goal](infoOf(rr.st,sim.sh.id,A.before,rr.fgz));
@@ -1199,6 +1203,7 @@ function resolve(){
 }
 function ctxNow(){
   setRules();if(A.act==='duel')return{throwIdx:8,hammer:'r',diff:0,lastEnd:false};
+  if(A.act==='daily')return{throwIdx:A.dly.def.throwIdx??8,hammer:'r',diff:0,lastEnd:false};
   if(A.act==='match')return{throwIdx:G.throwIdx,hammer:G.hammer,diff:tot(A.team)-tot(other(A.team)),lastEnd:G.end>=G.ends-1};
   const d=A.act==='lesson'?LESSONS[A.li]:TACTICS[A.ti];
   return{throwIdx:d.throwIdx??8,hammer:d.hammer||'r',diff:d.diff||0,lastEnd:!!d.lastEnd};
@@ -1207,7 +1212,7 @@ function ctxNow(){
 // ---------- coach hint ----------
 function applyShot(sh){A.aim=Math.max(-2.2,Math.min(2.2,Math.round(broomY(sh.theta)*100)/100));A.wt=Math.max(0,Math.min(1000,d2s(dForV(sh.v))));A.spin=sh.s;syncCtrl();}
 function hint(){
-  if(!(A.phase==='aim'&&HUM()))return;if(A.act==='duel'){toast('Ingen træner i dueller');return;}
+  if(!(A.phase==='aim'&&HUM()))return;if(A.act==='duel'){toast('Ingen træner i dueller');return;}if(A.act==='daily'){toast('Træneren er ikke med i dagens udfordring');return;}
   const L=autoL();if(L){A.swSide=L.sweepHint.side;A.swStroke=L.sweepHint.stroke;A.hintTxt='<b>Træneren:</b> '+L.sweepHint.txt;toast('Fejning er sat');syncCtrl();renderSide();return;}
   const tok=A.token;toast('Træneren regner…',0);$('hintBtn').disabled=true;
   if(A.act==='match'){
@@ -1319,6 +1324,7 @@ function setCoach(h){A.coach=h;const el=$('coachMid');if(el)el.innerHTML=h;}
 function scenarioStones(def){return def.setup.map(([t,dx,dy,tag])=>mk(t,dx,dy,tag));}
 function resetScene(){
   if(A.act==='duel'){duelNext();return;}
+  if(A.act==='daily'){dlyNext();return;}
   A.token++;A.sim=null;A.res=null;A.ai=null;overlay(null);
   if(A.act==='match'){A.stones=G?G.stones:[];setTurn();return;}
   const def=A.act==='lesson'?LESSONS[A.li]:TACTICS[A.ti];
@@ -1327,7 +1333,7 @@ function resetScene(){
   syncCtrl();renderSide();
 }
 function switchAct(act){
-  if(A.act===act||(A.act==='duel'&&act==='match'))return;
+  if(A.act===act||((A.act==='duel'||A.act==='daily')&&act==='match'))return;
   if(A.act==='match'&&G){if(A.phase==='moving'||A.phase==='ai')A.stones=A.before&&A.phase==='moving'?A.before:A.stones;G.stones=A.stones;}
   A.act=act;A.token++;A.sim=null;A.phase='aim';A.hintTxt='';A.ans=null;overlay(null);setRules();
   if(act==='match'){if(!G){A.stones=[];A.phase='end';syncCtrl();renderSide();}else if(G.over){A.stones=G.stones;A.phase='end';syncCtrl();renderSide();}else if(G.throwIdx>=NST()){endEnd();}else{A.stones=G.stones;setTurn();}}
@@ -1383,6 +1389,7 @@ function renderScore(){
   A.nosheet=A.tab==='tour'||A.tab==='rules';document.querySelector('.wrap').classList.toggle('nosheet',A.nosheet);
   if(A.tab==='lessons'||A.tab==='tactics'){trainBar();return;}
   if(A.act==='duel'&&A.tab==='match'){duelBar();return;}
+  if(A.act==='daily'&&A.tab==='match'){dlyBar();return;}
   const el=$('scoreBar'),on=A.tab==='match'&&!!G;el.hidden=!on;el.className='sbar';$('coachBar').hidden=true;
   document.querySelector('.wrap').classList.toggle('full',A.tab==='match');if(!on){fitFig();return;}
   const n=Math.max(G.ends,G.sc.r.length);
@@ -1401,6 +1408,7 @@ function renderSide(){
   const s=$('side');let h='',more='';A.op=A.op||{};
   if(A.tab==='match'){
     if(A.act==='duel'){h=duelSide();}
+    else if(A.act==='daily'){h=dlySide();}
     else if(!G){h='<div class="box"><h2>Ingen kamp i gang</h2><p>'+(A.mode==='quick'?'Start en kamp nedenfor.':A.mode==='mp'?'Start en kamp fra menuen.':'Vælg din næste kamp under fanen '+(A.mode==='career'?'Karriere':'Turnering')+'.')+'</p></div>';}
     else{
       // the score, stones left and whose turn it is are on the board above; here: the teams, the history, the menu
@@ -2171,7 +2179,7 @@ function enterMode(mode,o){
   T=mode==='tour'?(o.T!==undefined?o.T:store.get('curl-T-tour',null)):mode==='career'?(o.T!==undefined?o.T:store.get('curl-T-career',null)):null;
   TEAM_MOD=mode==='career'&&K?(K.riv||null):null;
   if(mode==='career'&&K){kFix();A.kTab='over';if(K.phase==='plan'||K.phase==='end')T=null;}
-  const tabs={quick:['match','rules'],mp:['match','rules'],tour:['tour','match','rules'],career:['tour','match','rules'],train:['lessons','tactics','rules']}[mode];
+  const tabs={quick:['match','rules'],mp:['match','rules'],tour:['tour','match','rules'],career:['tour','match','rules'],train:['lessons','tactics','rules'],daily:['match','rules']}[mode];
   document.querySelectorAll('.tabs button').forEach(b=>b.hidden=!tabs.includes(b.dataset.tab));
   $('tab-tour').textContent=mode==='career'?'Karriere':'Turnering';
   hideMenu();
@@ -2201,7 +2209,7 @@ function renderMenu(){
   const back=to=>'<button class="mback" data-go="'+to+'">← Tilbage</button>';
   const endsSel=(id,v)=>'<div><label for="'+id+'">Ender</label><select id="'+id+'">'+[2,4,6,8].map(n=>'<option'+(n===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
   let h='';
-  if(s==='main')h='<div class="mlist">'+card('single','Singleplayer','Mod computeren')+card('multi','Lokal multiplayer','Spil med venner på samme skærm')+card('online','Online multiplayer',ACC.user?'Spil online · Elo '+ACC.user.elo:'Spil online, udfordr venner og se leaderboardet')+card('stats','Statistik','Dine kampe')+card('settings','Indstillinger','Kamera, lyd og fejning')+'</div>';
+  if(s==='main')h='<div class="mlist">'+dlyCard()+card('single','Singleplayer','Mod computeren')+card('multi','Lokal multiplayer','Spil med venner på samme skærm')+card('online','Online multiplayer',ACC.user?'Spil online · Elo '+ACC.user.elo:'Spil online, udfordr venner og se leaderboardet')+card('stats','Statistik','Dine kampe')+card('settings','Indstillinger','Kamera, lyd og fejning')+'</div>';
   else if(s==='tour'){const t=store.get('curl-T-tour',null),live=t&&!t.done,nx=live?tourNext(t):null;
     h=back('single')+'<h2>Turnering</h2>'+(live?'<div class="mpanel"><p class="big">'+t.name+'</p><p>'+esc(t.me)+(nx?' · næste kamp: '+nx.label.toLowerCase()+' mod '+teamById(nx.opp).name:'')+'</p><button class="btn primary" id="toCont">Fortsæt turneringen</button></div><h3>Eller start en ny</h3>':'')
       +'<div class="mpanel"><div><label for="tMy">Dit hold</label>'+teamSel('tMy',A.mySel||'granit')+'</div><label class="chk"><input type="checkbox" id="tShort"> Korte kampe (4 ender)</label></div>'
@@ -2219,7 +2227,7 @@ function renderMenu(){
     h=back('single')+'<h2>Karriere</h2>'+careerMenu();}
   else if(/^(multi|mplocal|coop|friends|duel|online)$/.test(s))h=mpMenu(s);
   b.innerHTML=h;
-  b.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{const v=x.dataset.go;if(v==='tut'){enterMode('quick',{G:null});A.act='match';newMatch({opp:'glide',ends:2,my:'granit',tut:true});return;}A.menuScr=v;A.menuInGame=false;A.arm=false;renderMenu();});
+  b.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{const v=x.dataset.go;if(v==='daily'){dlyStart();return;}if(v==='tut'){enterMode('quick',{G:null});A.act='match';newMatch({opp:'glide',ends:2,my:'granit',tut:true});return;}A.menuScr=v;A.menuInGame=false;A.arm=false;renderMenu();});
   b.querySelectorAll('[data-tl]').forEach(x=>x.onclick=()=>{A.li=+x.dataset.tl;A.hintTxt='';A.tips=false;enterMode('train',{tab:'lessons'});});
   b.querySelectorAll('[data-tt]').forEach(x=>x.onclick=()=>{A.ti=+x.dataset.tt;A.ans=null;A.hintTxt='';enterMode('train',{tab:'tactics'});});
   bindCareerMenu(b);bindTeamSel();
@@ -2731,6 +2739,115 @@ function duelEnd(){
   overlay('<h2>'+esc(rk[0].n)+' vinder duellen</h2><ol style="text-align:left;margin:0 0 12px;padding-left:22px">'+rk.map(x=>'<li>'+esc(x.n)+': '+x.t+u+'</li>').join('')+'</ol><button class="btn primary" id="dAgain">Ny duel</button><button class="btn" id="dMenu" style="margin-top:8px">Menu</button>');
   $('dAgain').onclick=()=>{const d=D;duelStart(d.names,d.type,d.rounds);};$('dMenu').onclick=()=>{leaveGame();D=null;showMenu('duel');};$('dAgain').focus();
 }
+// ---------- daily challenge: one puzzle a day, the same for everyone ----------
+// The day follows the Danish calendar. The stones and the small errors in each attempt's throw are drawn from the date with
+// integer hashing (FNV-1a, mulberry32) and plain arithmetic, so every browser builds the same puzzle and gives the same
+// throw the same error. Three attempts count and the best one is the score; after that you can practise.
+const DLY_EPOCH=Date.UTC(2026,11,12),DLY_TRIES=3;
+function dlyDay(d){d=d||new Date();
+  try{const p={};for(const x of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d))p[x.type]=x.value;return p.year+'-'+p.month+'-'+p.day;}
+  catch(e){return new Date(d.getTime()+3600e3).toISOString().slice(0,10);}}
+const dlyNo=day=>{const[y,m,d]=day.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-DLY_EPOCH)/864e5)+1;};
+const mb32=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const hashStr=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;};
+const U=(r,a,b)=>a+(b-a)*r();
+// [team, metres from the tee (minus is in front), metres across, tag the check looks for]
+const DKINDS=[
+ {id:'draw',name:'Draw til knappen',check:'draw',goal:'Læg din sten så tæt på knappen som muligt. Guards kan stå i vejen.',
+  gen:r=>{const n=Math.floor(r()*3),s=[];for(let i=0;i<n;i++)s.push([r()<0.5?'y':'r',U(r,-4.4,-2.3),U(r,-1.3,1.3),'']);return s;}},
+ {id:'freeze',name:'Freeze',check:'freeze',goal:'Stop din sten lige foran den gule, så de rører hinanden.',
+  gen:r=>{const s=[['y',U(r,-0.9,0.5),U(r,-0.9,0.9),'a']];if(r()<0.5)s.push(['y',U(r,-0.6,1.0),U(r,-1.2,1.2),'']);return s;}},
+ {id:'takeout',name:'Takeout',check:'takeout',goal:'Slå den gule sten ud, og bliv selv i huset, gerne tæt på knappen.',
+  gen:r=>{const s=[['y',U(r,-1.1,1.1),U(r,-1.1,1.1),'a']];if(r()<0.5)s.push(['r',U(r,-1.2,1.2),U(r,-1.3,1.3),'']);return s;}},
+ {id:'hitroll',name:'Hit and roll',check:'hitroll',goal:'Slå den gule sten ud, og rul din egen sten om bag din guard.',
+  gen:r=>{const m=r()<0.5?1:-1,ay=m*U(r,-0.3,0);return[['y',U(r,0.1,0.5),ay,'a'],['r',U(r,-3.8,-3.2),ay+m*U(r,-0.65,-0.45),'g']];}},
+ {id:'raise',name:'Raise',check:'raise',goal:'Skub din egen guard ind i huset, helst helt ind til knappen.',
+  gen:r=>[['r',U(r,-3.5,-2.6),U(r,-0.5,0.5),'g']]},
+ {id:'come',name:'Come-around',check:'come',throwIdx:2,goal:'Curl rundt om den gule guard, og gem dig bag den, gerne tæt på knappen. Guarden må ikke slås ud.',
+  gen:r=>[['y',U(r,-3.5,-2.8),U(r,-0.3,0.3),'g']]},
+ {id:'double',name:'Dobbelt takeout',check:'double',goal:'Fjern begge gule sten med ét kast. Bliver din sten i huset, giver det ekstra point.',
+  gen:r=>{const m=r()<0.5?1:-1,ax=U(r,-0.85,-0.35),ay=m*U(r,-0.7,-0.25),dx=U(r,1.0,1.45),t=r()<0.5?U(r,0.42,0.53):U(r,0.78,1.1),bx=ax+dx,by=ay+m*dx*t;
+    return bx*bx+by*by<=2.56?[['y',ax,ay,'a'],['y',bx,by,'b']]:null;}}, // the line from a to b at 23–28° or 38–48° to the sheet: at 30–36° the solver found no double
+ {id:'tapback',name:'Tap back',check:'tapback',goal:'Få shot-sten: en rød sten nærmest knappen. Jo tættere på knappen, jo flere point.',
+  gen:r=>{const m=r()<0.5?1:-1;return[['r',U(r,-1.4,-1.0),m*U(r,-0.1,0.2),'m'],['y',U(r,0,0.3),m*U(r,-0.5,-0.2),'a']];}},
+ {id:'peel',name:'Peel',check:'peel',throwIdx:6,goal:'Fjern den gule guard. Ryger din egen sten også ud, er det perfekt.',
+  gen:r=>[['y',U(r,-4.0,-3.0),U(r,-0.6,0.6),'g']]}
+];
+const DCACHE={};
+function dlyDef(day){if(DCACHE[day])return DCACHE[day];
+  const no=dlyNo(day),k=DKINDS.length,cyc=Math.floor((no-1)/k);
+  const perm=c=>{const r=mb32(hashStr('cc-cycle-'+c)),p=DKINDS.map((x,i)=>i);for(let i=p.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]];}return p;};
+  const p=perm(cyc);if(p[0]===perm(cyc-1)[k-1])[p[0],p[1]]=[p[1],p[0]]; // every kind once per cycle, never the same two days running
+  const kd=DKINDS[p[((no-1)%k+k)%k]],r=mb32(hashStr('cc-day-'+day));let setup=[];
+  for(let t=0;t<30;t++){setup=kd.gen(r);if(setup&&setup.every((a,i)=>setup.every((b,j)=>j<=i||(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2])>=0.1089)))break;} // no two stones touching
+  return DCACHE[day]={day,no,kind:kd.id,name:kd.name,goal:kd.goal,check:kd.check,throwIdx:kd.throwIdx,setup};}
+function dlyNoise(day,k){const r=mb32(hashStr('cc-throw-'+day+'-'+k)),g=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};return{dt:g(),dv:g()};}
+function dlyThrow(ideal){const d=A.dly,sk=SKILL.club; // the game's "realistic" throwing error, the same for everyone on attempt k today
+  if(d.practice||dlyUsed()>=DLY_TRIES)return noisy(ideal,sk);
+  const n=dlyNoise(d.def.day,dlyUsed());return{...ideal,theta:ideal.theta+n.dt*sk.st,v:ideal.v*(1+n.dv*sk.sv)};}
+function dlyPts(def,i,s){if(!s)return 0;let f=0; // stars give 40, 70 or 90 points, precision up to 10 more
+  if(def.kind==='peel')f=s===3?1:0;
+  else if(def.kind==='freeze')f=i.sh&&i.t.a?Math.max(0,Math.min(1,1-gap(i.sh,i.t.a)/0.25)):0;
+  else{const k=def.kind==='raise'?i.t.g:def.kind==='tapback'?i.st.filter(x=>x.team==='r'&&!x.out).sort((a,b)=>dTee(a)-dTee(b))[0]:i.sh;f=k&&inHouse(k)?Math.max(0,1-dTee(k)/(C.HOUSE+C.R)):0;}
+  return[0,40,70,90][s]+Math.round(10*f);}
+// this browser's results: {day:{t:[points per attempt],s:[stars per attempt]}}
+const dlyAll=()=>store.get('curl-daily',{})||{};
+const dlyRec=day=>dlyAll()[day]||{t:[],s:[]};
+function dlyPut(day,rec){const all=dlyAll();all[day]=rec;const ks=Object.keys(all).sort();while(ks.length>120)delete all[ks.shift()];store.set('curl-daily',all);}
+const dlyPrev=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(Date.UTC(y,m-1,d-1)).toISOString().slice(0,10);};
+function dlyStreak(){const all=dlyAll();let d=dlyDay(),n=0;if(!(all[d]&&all[d].t.length))d=dlyPrev(d);while(all[d]&&all[d].t.length){n++;d=dlyPrev(d);}return n;}
+const dlyBest=rec=>rec.t.length?Math.max(...rec.t):null;
+const dlyUsed=()=>Math.max(dlyRec(A.dly.def.day).t.length,A.dly.srv||0); // attempts counted here or, when logged in, on another device
+const dlyDays=n=>n+(n===1?' dag':' dage');
+const dlySq=s=>['⬛','🟧','🟨','🟩'][s]||'⬛';
+function dlyCard(){const day=dlyDay(),def=dlyDef(day),rec=dlyRec(day),used=rec.t.length,st=dlyStreak();
+  const sub=used>=DLY_TRIES?'Klaret i dag: '+dlyBest(rec)+' point'+(st>1?' · 🔥 '+dlyDays(st)+' i træk':''):used?(DLY_TRIES-used)+' forsøg tilbage · bedst '+dlyBest(rec)+' point':'#'+def.no+' · '+def.name+' · '+DLY_TRIES+' forsøg';
+  return'<button class="mcard dly" data-go="daily"><b>Dagens udfordring</b><span>'+sub+'</span></button>';}
+function dlyStart(){const def=dlyDef(dlyDay());enterMode('daily',{G:null});A.act='daily';A.dly={def,practice:false,last:null,lb:null,srv:0};dlyNext();dlySync();}
+function dlyNext(){
+  A.token++;A.sim=null;A.res=null;A.ai=null;overlay(null);const d=A.dly;d.last=null;
+  A.stones=scenarioStones(d.def);A.team='r';
+  if(!d.practice&&dlyUsed()>=DLY_TRIES){dlyEnd();return;}
+  A.phase='aim';A.stamV=1;syncCtrl();renderSide();}
+function dlyDone(st,id,name,fgz){
+  const d=A.dly,def=d.def,info=infoOf(st,id,A.before,fgz),[s,msg]=CHECK[def.check](info),sc=dlyPts(def,info,s);
+  if(!d.practice&&dlyUsed()>=DLY_TRIES)d.practice=true; // used up on another device meanwhile
+  if(!d.practice){const n=dlyUsed()+1,rec=dlyRec(def.day);rec.t.push(sc);rec.s.push(s);dlyPut(def.day,rec);d.srv=Math.max(d.srv,n);dlySend(n,sc,s);}
+  d.last={sc,s,msg,name};A.phase='result';
+  if(!fgz)toast((d.practice?'Øvelse: ':'')+sc+' point '+'★'.repeat(s),2600);if(s>=2)auCheer(s===3?0.8:0.45,true);renderSide();}
+const dlyBtn=()=>A.dly.practice?'Prøv igen':dlyUsed()>=DLY_TRIES?'Resultat':'Næste';
+function dlyBar(){
+  const el=$('scoreBar'),d=A.dly,def=d.def,rec=dlyRec(def.day),used=dlyUsed();el.hidden=false;el.className='sbar tr';$('coachBar').hidden=true;document.querySelector('.wrap').classList.add('full');
+  const chips=Array.from({length:DLY_TRIES},(x,i)=>i<rec.t.length?'<i class="dt s'+rec.s[i]+'">'+rec.t[i]+'</i>':'<i class="dt">·</i>').join('');
+  el.innerHTML='<div class="tb1"><b>Dagens udfordring</b><span>#'+def.no+' · '+def.name+'</span></div><div class="tbm">'
+    +(d.last?'<div class="tbr '+(d.last.s>=2?'g':d.last.s?'':'b')+'"><b>'+d.last.sc+' point</b> '+'★'.repeat(d.last.s)+' '+d.last.msg+'</div>':'<b>Mål:</b> '+def.goal)
+    +'<div class="dts">'+(d.practice?'Øvelse, tæller ikke':'Forsøg '+Math.min(used+(A.phase==='result'?0:1),DLY_TRIES)+' af '+DLY_TRIES)+chips+'</div></div>'
+    +'<div class="tb3">'+(d.practice||used>=DLY_TRIES?'<button class="hbtn" id="dlRes">Resultat</button>':'')+'<button class="hbtn" id="dlQuit">Afslut</button></div>';
+  $('dlQuit').onclick=()=>{leaveGame();showMenu('main');};const rb=$('dlRes');if(rb)rb.onclick=dlyEnd;fitFig();}
+function dlyLbHtml(n){
+  if(!accOK())return'<p class="sub">Dagens liste kræver, at spillet kører fra sin egen server.</p>';
+  const lb=A.dly&&A.dly.lb;if(!lb)return'<p>Henter dagens liste…</p>';if(lb.err)return'<p>Dagens liste kunne ikke hentes. Dine forsøg gemmes her på enheden.</p>';const me=ACC.user&&ACC.user.name;
+  return(lb.rows.length?'<table class="hist"><tbody>'+lb.rows.slice(0,n).map((r,i)=>'<tr'+(r.name===me?' style="font-weight:700;color:var(--red)"':'')+'><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+r.best+' point</td><td>'+'★'.repeat(r.stars)+'</td></tr>').join('')+'</tbody></table>':'<p>Ingen er på listen endnu i dag.</p>')
+    +(lb.me&&lb.me.rank>n?'<p class="sub">Du er nr. '+lb.me.rank+' af '+lb.n+'.</p>':'')+(ACC.user?'':'<p class="sub">Log ind fra hovedmenuen for at komme på listen.</p>');}
+function dlySide(){const d=A.dly,def=d.def,st=dlyStreak();
+  return'<div class="box"><h2>Dagens udfordring #'+def.no+'</h2><p><b>'+def.name+'.</b> '+def.goal+'</p>'
+    +'<p class="sub">Du har '+DLY_TRIES+' forsøg, og det bedste tæller. Stjerner giver 40, 70 eller 90 point, og præcision op til 10 point mere. Alle får de samme sten og de samme små unøjagtigheder i kastene i dag, så sigte, vægt og fejning afgør det. Træneren er ikke med.</p>'
+    +(st?'<p>🔥 '+dlyDays(st)+' i træk</p>':'')+'</div><div class="box"><h2>Dagens bedste</h2><div id="dlLbS">'+dlyLbHtml(10)+'</div></div>';}
+function dlyEnd(){const d=A.dly,def=d.def,rec=dlyRec(def.day),st=dlyStreak(),best=dlyBest(rec)??(d.lb&&d.lb.me?d.lb.me.best:0);
+  A.sim=null;A.phase='end';syncCtrl();renderSide();if(best>=90)auCheer(0.7,true);
+  overlay('<h2 style="margin:0">Dagens udfordring #'+def.no+'</h2><p style="margin:2px 0 8px"><b style="font-size:28px">'+best+' point</b> · '+def.name+(rec.s.length?' · '+rec.s.map(dlySq).join(''):'')+(st?' · 🔥 '+dlyDays(st)+' i træk':'')+'</p>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="btn primary" id="dlShare">Del resultatet</button><button class="btn" id="dlPrac">Øv videre</button><button class="btn" id="dlMenu">Menu</button></div>'
+    +'<div id="dlLb" style="text-align:left;margin-top:8px">'+dlyLbHtml(3)+'</div><p class="sub" style="margin:4px 0 0">Øvelse tæller ikke. Ny udfordring i morgen.</p>');
+  $('dlShare').onclick=dlyShare;$('dlPrac').onclick=()=>{d.practice=true;dlyNext();};$('dlMenu').onclick=()=>{leaveGame();showMenu('main');};$('dlShare').focus({preventScroll:true});$('over').scrollTop=0;}
+async function dlyShare(){const def=A.dly.def,rec=dlyRec(def.day);
+  const txt='The Curling Club · dagens udfordring #'+def.no+'\n'+def.name+': '+rec.s.map(dlySq).join('')+' '+(dlyBest(rec)??0)+' point'+(/^https?:$/.test(location.protocol)?'\n'+location.origin+'/':'');
+  try{if(navigator.share){await navigator.share({text:txt});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(txt);toast('Resultatet er kopieret. Sæt det ind, hvor du vil dele det',3000);}catch(e){toast('Kunne ikke kopiere resultatet',2500);}}
+function dlyShow(v){const d=A.dly;d.lb=v;if(v.me)d.srv=Math.max(d.srv,v.me.tries);if(A.act!=='daily'||A.dly!==d)return;
+  if(!d.practice&&A.phase==='aim'&&dlyUsed()>=DLY_TRIES){dlyEnd();return;} // the attempts were used on another device
+  if(A.phase==='aim'||A.phase==='result')renderSide();for(const[id,n]of[['dlLb',3],['dlLbS',10]]){const e=$(id);if(e)e.innerHTML=dlyLbHtml(n);}}
+async function dlySync(){const d=A.dly;if(!accOK())return;try{const v=await accApi('daily?day='+d.def.day);if(A.dly===d)dlyShow(v);}catch(e){if(A.dly===d&&!d.lb)dlyShow({err:1,rows:[],me:null});}}
+async function dlySend(n,sc,s){const d=A.dly;if(!accOK()||!ACC.user)return;try{const v=await accApi('daily',{day:d.def.day,n,score:sc,stars:s});if(A.dly===d)dlyShow(v);}catch(e){}}
 // ----- menu screens
 const gName=(g,t)=>g.mp?g.names[t]:t==='r'?(g.duo?g.duo.r.join(' & '):'Dig'):teamById(g.opp).name,gTot=(g,t)=>g.skins?g.sk[t]:sum(g.sc[t]);
 const FORMTXT={std:'',md:'Mixed doubles: fem sten pr. hold pr. ende og én forudplaceret sten til hver. Ingen sten må slås ud før den fjerde sten. Holdet med hammer kan én gang pr. kamp vælge power play.',skins:'Skins: hver ende er en pulje. Holdet med hammer skal score mindst 2 for at vinde den, holdet uden hammer skal stjæle. Ellers ruller puljen videre til næste ende.'};

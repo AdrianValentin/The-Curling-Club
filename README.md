@@ -35,6 +35,7 @@ Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 
 
 - Login er frivilligt. Uden login kendes spillere på et tilfældigt id i deres browser, og alle med adressen kan oprette og deltage i kampe.
 - Med en konto (brugernavn og adgangskode) får man en Elo-rating på leaderboardet. En online kamp tæller, når begge spillere er logget ind og begge bekræfter det resultat, serveren har. Alle starter på 1000 (K = 32).
+- Dagens udfordring ligger øverst i hovedmenuen: én opgave om dagen, den samme for alle efter dansk dato, med 3 forsøg, hvor det bedste tæller. Stenene og de små unøjagtigheder i kastene trækkes fra datoen, så alle får samme betingelser. Logger man ind, kommer man på dagens liste. Serveren tæller kun de første 3 forsøg pr. konto og dag, men selve pointene beregnes i browseren, så listen er til venner, ikke til præmier. Dagens lister slettes efter 90 dage.
 - Adgangskoden forlader aldrig enheden: browseren kører PBKDF2-SHA256 med 600.000 iterationer, og serveren gemmer kun et saltet HMAC af resultatet. Det holder et login inden for gratisplanens 10 ms CPU. Sessionen ligger i en HttpOnly-cookie i 30 dage. Efter 8 forkerte forsøg på samme brugernavn er der lukket i et kvarter.
 - Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles.
 - Karriere, statistik og indstillinger gemmes i hver spillers egen browser. Under Indstillinger kan man tage en sikkerhedskopi og hente den ind på en anden enhed.
