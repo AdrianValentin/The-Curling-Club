@@ -303,6 +303,36 @@ h1,h2,h3,.sbx,.mcard b,.big,.sbm b,.tb1 b,.tours b,.et,.es{font-weight:800}
 input[type=range]{accent-color:var(--red)}
 .st5{width:64px;height:6px;background:var(--line);letter-spacing:0;vertical-align:middle}.st5 i{bottom:0;background:var(--blue2)}
 .sbm .fgz{display:inline-block;background:var(--yel);color:var(--bg);font-weight:700;padding:0 6px;margin-left:4px}
+/* ---------- club scoreboard ---------- */
+.sbar.hb .hbd{grid-column:1/3;grid-row:1}.sbar.hb .sbm{grid-column:3;grid-row:1}
+.hbd{display:grid;grid-template-columns:auto repeat(var(--n),minmax(0,1fr)) auto auto;font-family:"Sofia Sans Condensed",sans-serif;position:relative}
+.hbd .r1{grid-row:1}.hbd .r2{grid-row:2}.hbd .r3{grid-row:3}
+.hbd .lab{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0;max-width:220px;padding-right:14px;font-size:17px;font-weight:600;white-space:nowrap}
+.hbd .lab .nm{overflow:hidden;text-overflow:ellipsis}.hbd .lab .ham{margin-left:0}.hbd .cd{display:none}
+.hbd .hk{position:relative;height:31px;display:flex;justify-content:center;align-items:flex-start;padding-top:6px}
+.hbd .hk.r1{background:rgba(226,35,59,.17)}.hbd .hk.r3{background:rgba(255,198,41,.12)}
+.hbd .hk::before{content:"";position:absolute;top:2px;left:50%;width:2px;height:5px;margin-left:-1px;background:#41557a}
+.plt{display:block;min-width:26px;padding:3px 4px 2px;background:#fff;color:var(--bg);font:800 18px/1 "Sofia Sans Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(0,0,0,.4);transform-origin:50% -5px}
+.plt.new{animation:hang .7s cubic-bezier(.3,.7,.4,1) both}
+@keyframes hang{0%{transform:translateY(-16px) rotate(-12deg);opacity:0}45%{transform:translateY(0) rotate(7deg);opacity:1}75%{transform:rotate(-3deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.plt.new{animation:none}}
+.hbd .pt{text-align:center;font-size:13px;line-height:1.3;color:var(--mut);padding:1px 0;font-variant-numeric:tabular-nums}
+.hbd .pt.tr,.hbd .pt.ty{color:#fff;font-weight:800}
+.hbd .pt.tr{box-shadow:inset 0 2px 0 var(--red)}.hbd .pt.ty{box-shadow:inset 0 -2px 0 var(--yel)}.hbd .pt.tr.ty{box-shadow:inset 0 2px 0 var(--red),inset 0 -2px 0 var(--yel)}
+.hbd .bl{grid-column:-3/-2;grid-row:1/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.hbd .bl:not(:empty){padding-left:12px}.hbd .bl small{font-size:12px;color:var(--mut)}
+.hbd .bl span{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:70px}.hbd .bl .plt{min-width:20px;font-size:14px}
+.hbd .lf{grid-column:-2/-1;display:flex;align-items:center;gap:3px;padding-left:14px}
+.hbd .lf u{width:9px;height:9px;border-radius:50%;border:1.5px solid #7b8794}.hbd .lf u.r{background:var(--red);border-color:var(--red)}.hbd .lf u.y{background:var(--yel);border-color:var(--yel)}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+  .sbar.hb{grid-template-columns:minmax(0,1fr) 104px}.sbar.hb .hbd{grid-column:1}.sbar.hb .sbm{grid-column:2}
+  .hbd .nm,.hbd .lf{display:none}.hbd .cd{display:inline}
+  .hbd .lab{font-size:14px;gap:4px;padding-right:6px}
+  .hbd .hk{height:23px;padding-top:4px}.hbd .hk::before{height:4px}
+  .hbd .plt{min-width:0;width:calc(100% - 3px);max-width:22px;font-size:14px;padding:2px 0 1px}
+  .hbd .pt{font-size:11px;line-height:1.2;padding:0}
+  .hbd .bl:not(:empty){padding-left:6px}.hbd .bl small{font-size:10px}.hbd .bl span{max-width:46px}.hbd .bl .plt{width:auto;min-width:16px;font-size:12px}
+}
 /* ---------- phones and touch ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -1299,6 +1329,32 @@ function trainBar(){
   $('tbAll').onclick=()=>{leaveGame();showMenu('train');};
   fitFig();
 }
+// A club scoreboard as it hangs at the end of the sheet in a curling hall. The fixed numbers on the middle
+// row are points; the movable plates are end numbers. After an end, its plate is hung in the scoring
+// team's row under that team's new total, and a blank end's plate is hung to the side.
+const CODES={Danmark:'DEN',Sverige:'SWE',Skotland:'SCO',Schweiz:'SUI',Norge:'NOR',Italien:'ITA',Tyskland:'GER',Canada:'CAN',USA:'USA',Japan:'JPN',Kina:'CHN',Sydkorea:'KOR',Tjekkiet:'CZE',Polen:'POL',Tyrkiet:'TUR',Australien:'AUS'};
+const teamCode=n=>CODES[n]||(String(n).replace(/[^A-Za-zÆØÅæøåÄÖÜäöü]/g,'').slice(0,3).toUpperCase()||'?');
+let hbMatch=null,hbSeen=null;const hbAt={};
+function hallBoard(){
+  const pl={r:[],y:[]},blank=[],cum={r:0,y:0},m=Math.max(G.sc.r.length,G.sc.y.length);
+  for(let i=0;i<m;i++){const a=G.sc.r[i],b=G.sc.y[i];if(a==null&&b==null)continue;
+    if(a>0){cum.r+=a;pl.r.push([cum.r,i+1]);}else if(b>0){cum.y+=b;pl.y.push([cum.y,i+1]);}else blank.push(i+1);}
+  const N=Math.max(8,G.base+2,cum.r+2,cum.y+2),now=performance.now();
+  // a plate that was just hung swings onto its hook; re-renders during the swing keep its timing
+  const key=JSON.stringify([G.mode,G.my,G.opp,G.names,G.base]),keys=[...pl.r.map(p=>'r'+p[1]),...pl.y.map(p=>'y'+p[1]),...blank.map(e=>'b'+e)];
+  if(hbMatch===key&&hbSeen)for(const k of keys)if(!hbSeen.has(k))hbAt[k]=now;
+  hbMatch=key;hbSeen=new Set(keys);
+  const plate=k=>{const t=hbAt[k]!=null?now-hbAt[k]:1e9;return'<b class="plt'+(t<700?' new" style="animation-delay:-'+Math.round(t)+'ms':'')+'">'+k.slice(1)+'</b>';};
+  const nm=t=>t==='r'?meName():oppName();
+  const lab=(t,row)=>'<div class="lab '+row+'"><span class="dot '+t+'"></span><span class="nm">'+esc(nm(t))+'</span><span class="cd">'+esc(teamCode(nm(t)))+'</span>'+(G.hammer===t&&!G.over?'<span class="ham" title="Hammer: sidste sten i enden">H</span>':'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div>';
+  const row=(t,r)=>{let h=lab(t,r);for(let c=1;c<=N;c++){const p=pl[t].find(x=>x[0]===c);h+='<div class="hk '+r+'">'+(p?plate(t+p[1]):'')+'</div>';}return h;};
+  const left=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let x='';for(let i=0;i<SPT();i++)x+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';return x;};
+  let mid='<div class="lab r2"></div>';for(let c=1;c<=N;c++)mid+='<div class="pt r2'+(cum.r===c?' tr':'')+(cum.y===c?' ty':'')+'">'+c+'</div>';
+  const say=esc(nm('r'))+' '+cum.r+', '+esc(nm('y'))+' '+cum.y+(G.over?'':'. '+esc(nm(G.hammer))+' har hammeren');
+  return'<div class="hbd" role="img" aria-label="Stilling: '+say+'" style="--n:'+N+'">'+row('r','r1')+mid+row('y','r3')
+    +'<div class="bl">'+(blank.length?'<small>Blank</small><span>'+blank.map(e=>plate('b'+e)).join('')+'</span>':'')+'</div>'
+    +'<div class="lf r1">'+left('r')+'</div><div class="lf r3">'+left('y')+'</div></div>';
+}
 function renderScore(){
   A.nosheet=A.tab==='tour'||A.tab==='rules';document.querySelector('.wrap').classList.toggle('nosheet',A.nosheet);
   if(A.tab==='lessons'||A.tab==='tactics'){trainBar();return;}
@@ -1310,7 +1366,8 @@ function renderScore(){
     for(let i=0;i<n;i++)ends+='<i'+(i===G.end&&!G.over?' class="cur"':'')+'>'+(G.sc[t][i]??'·')+'</i>';for(let i=0;i<SPT();i++)dots+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';
     return'<div class="sbt '+t+'"><div class="sbn"><span class="dot '+t+'"></span>'+esc(t==='r'?meName():oppName())+(G.hammer===t&&!G.over?'<span class="ham" title="Hammer: sidste sten i enden">H</span>':'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div><div class="sbe">'+(t==='r'?ends+'<s></s>'+dots:dots+'<s></s>'+ends)+'</div><div class="sbx">'+tot(t)+'</div></div>';};
   const st=G.lsd?(G.mp?esc(nameOf(A.team))+': ':'')+'Last Stone Draw':G.over?'Kampen er slut':A.phase==='end'?'Enden er slut':(HUM()&&(!G.mp||G.net)?'Din tur':esc(nameOf(A.team))+' kaster')+', sten '+(G.throwIdx+1)+' af '+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?'Ingen takeouts':'Frizone')+'</span>':'')+(G.over||A.phase==='end'?'':(()=>{const d=G.duo&&G.duo[A.team],k=kThrower();return d?'<br>'+esc(d[k%2])+' kaster, '+esc(d[1-k%2])+' fejer':'';})());
-  el.innerHTML=team('r')+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?'Ekstra-ende':'Ende '+(G.end+1)+' af '+G.base)+(G.md?' · mixed doubles':'')+(G.skins?' · skins, pulje '+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?' <button class="hbtn" id="toBtn">Timeout</button>':'')+'</div>'+team('y')+lineupHtml('r')+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>'+lineupHtml('y');
+  const board=G.skins?'':hallBoard();if(board)el.className='sbar hb';
+  el.innerHTML=(board||team('r'))+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?'Ekstra-ende':'Ende '+(G.end+1)+' af '+G.base)+(G.md?' · mixed doubles':'')+(G.skins?' · skins, pulje '+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?' <button class="hbtn" id="toBtn">Timeout</button>':'')+'</div>'+(board?'':team('y'))+lineupHtml('r')+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>'+lineupHtml('y');
   if(G.net)netBarBind();
   {const tb=$('toBtn');if(tb)tb.onclick=()=>{G.to[A.team]--;G.toT=60;toast('Timeout: uret står stille i ét minut',2500);renderSide();};}
   fitFig();
@@ -1353,7 +1410,7 @@ function renderSide(){
       +'<div class="box"><h3 style="margin-top:0">Grundprincipper</h3><ul><li><b>Hammeren</b> (sidste sten) er en fordel. Med den vil du score 2 eller mere.</li><li>Med hammer: hold midten åben, læg hjørne-guards. Kun 1 point muligt? Overvej en blank ende.</li><li>Uden hammer: center-guards og trafik. Målet er at stjæle eller tvinge modstanderen til 1.</li><li>Fører du: takeouts og et rent hus.</li><li>Er du bagud: guards og mange sten i spil.</li><li>Frizonen: de første 5 sten må ikke slå modstanderens guards ud.</li></ul></div>';
   }else{
     h+='<div class="box"><h2>Banen</h2><dl><dt>Huset</dt><dd>Ringene ved enden: 12-foden (yderst, blå), 8-foden, 4-foden (rød) og knappen i midten.</dd><dt>Tee-linjen</dt><dd>Går gennem knappen. Fra den må begge hold feje.</dd><dt>Hoglinjen</dt><dd>En kastet sten skal helt over den fjerne hoglinje for at blive i spil.</dd><dt>Backlinjen</dt><dd>En sten der er helt bag den, er ude.</dd><dt>Frizonen</dt><dd>Området mellem hoglinjen og tee-linjen, uden for huset (skraveret).</dd></dl></div>'
-      +'<div class="box"><h2>Regler kort</h2><ul><li>Hvert hold har fire spillere, der hver kaster to sten i træk, skiftevis med modstanderen: 8 sten pr. hold pr. ende.</li><li><b>Scoring:</b> kun holdet med stenen nærmest knappen scorer: 1 point for hver sten i eller rørende huset, der er nærmere end modstanderens bedste.</li><li><b>I spil:</b> en sten skal ligge helt over den fjerne hoglinje, medmindre den har ramt en anden sten. Rører den sidelinjen, eller er den helt over backlinjen, er den ude.</li><li><b>Frizonen (5-stens-reglen):</b> før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.</li><li><b>No-tick-reglen:</b> før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.</li><li><b>Hammeren:</b> holdet der scorer, kaster først i næste ende. Ved blank ende beholdes rækkefølgen. I første ende afgøres den med Last Stone Draw: tættest på knappen vælger.</li><li><b>Uafgjort:</b> der spilles ekstra-ender, til et hold scorer.</li><li><b>Fejning:</b> man må feje sin egen sten hele vejen. Modstanderen må først feje den bag tee-linjen. Det sidste er ikke med i spillet.</li><li><b>Tænketid:</b> i rigtige kampe har hvert hold 38 minutter til 10 ender. Slår du uret til under Indstillinger, får du 2½ minut pr. ende, og løber tiden ud, er kampen tabt.</li><li><b>Give op:</b> et hold må give op, når det selv har turen.</li><li><b>Ikke med i spillet:</b> timeouts og hoglinje-fejl ved afleveringen.</li></ul><p class="sub">Efter World Curlings regler, 2026-udgaven.</p></div>'
+      +'<div class="box"><h2>Regler kort</h2><ul><li>Hvert hold har fire spillere, der hver kaster to sten i træk, skiftevis med modstanderen: 8 sten pr. hold pr. ende.</li><li><b>Scoring:</b> kun holdet med stenen nærmest knappen scorer: 1 point for hver sten i eller rørende huset, der er nærmere end modstanderens bedste.</li><li><b>Pointtavlen</b> er en klubtavle som i hallen: tallene i midten er point, og pladerne er endenumre. Efter hver ende hænges endens nummer i det scorende holds række ud for holdets samlede point. En blank ende hænges ude i siden.</li><li><b>I spil:</b> en sten skal ligge helt over den fjerne hoglinje, medmindre den har ramt en anden sten. Rører den sidelinjen, eller er den helt over backlinjen, er den ude.</li><li><b>Frizonen (5-stens-reglen):</b> før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.</li><li><b>No-tick-reglen:</b> før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.</li><li><b>Hammeren:</b> holdet der scorer, kaster først i næste ende. Ved blank ende beholdes rækkefølgen. I første ende afgøres den med Last Stone Draw: tættest på knappen vælger.</li><li><b>Uafgjort:</b> der spilles ekstra-ender, til et hold scorer.</li><li><b>Fejning:</b> man må feje sin egen sten hele vejen. Modstanderen må først feje den bag tee-linjen. Det sidste er ikke med i spillet.</li><li><b>Tænketid:</b> i rigtige kampe har hvert hold 38 minutter til 10 ender. Slår du uret til under Indstillinger, får du 2½ minut pr. ende, og løber tiden ud, er kampen tabt.</li><li><b>Give op:</b> et hold må give op, når det selv har turen.</li><li><b>Ikke med i spillet:</b> timeouts og hoglinje-fejl ved afleveringen.</li></ul><p class="sub">Efter World Curlings regler, 2026-udgaven.</p></div>'
       +'<div class="box"><h2>Fejeteori</h2><dl><dt>High side og low side</dt><dd>Low side er den side stenen curler hen imod, high side den side den curler væk fra. Fejning på den ene halvdel skubber stenen mod den modsatte side: low side retter ud, high side giver mere curl.</dd>'
       +'<dt>Én eller to fejere</dt><dd>Skal linjen ændres, fejer kun én: to fejere ophæver hinandens retningseffekt. Skal stenen bare længere, fejer begge med fart og tryk.</dd>'
       +'<dt>Korte eller lange strøg</dt><dd>Eliten fejer med korte, hurtige strøg (ca. 10 cm, 4 i sekundet) og stort tryk. Det vigtigste er tryk og fart i kosthovedet; lange strøg giver typisk mindre af begge.</dd>'
