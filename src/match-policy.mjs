@@ -21,7 +21,22 @@ export function validate(old,n,uid){
   if(g.throwIdx<limit)return !g.over&&!g.ov&&g.hammer===p.hammer&&g.ends===p.ends&&sameScore?null:'invalid_turn';
   if(!g.over&&!g.ov)return 'invalid_end';
   if(g.sc.r.length!==p.end+1||!['r','y'].every(t=>p.sc[t].every((x,i)=>g.sc[t][i]===x)))return 'invalid_score';
+  const sc=scoreStones(g.stones),expectedHammer=sc.team?(sc.team==='r'?'y':'r'):g.md?(p.hammer==='r'?'y':'r'):p.hammer;
+  if(g.sc.r[p.end] !== (sc.team==='r'?sc.n:0)||g.sc.y[p.end] !== (sc.team==='y'?sc.n:0)||g.hammer!==expectedHammer)return 'invalid_score';
+  if(g.skins){const winner=sc.team&&(sc.team!==p.hammer||sc.n>=2)?sc.team:null;
+    if(g.sk.r!==p.sk.r+(winner==='r'?p.sk.pot:0)||g.sk.y!==p.sk.y+(winner==='y'?p.sk.pot:0)||g.sk.pot!==(winner?1:p.sk.pot+1))return 'invalid_score';}
   const total=t=>g.skins?g.sk[t]:g.sc[t].reduce((a,b)=>a+b,0),tie=total('r')===total('y'),last=p.end>=p.ends-1;
   if(g.over!==(last&&!tie)||g.ends!==p.ends+(last&&tie?1:0))return 'invalid_end';
   return null;
 }
+
+export function canJoin(d,uid,accountId,elo){
+ if(!d||d.v!==2||d.st!=='open'||d.host.uid===uid)return false;
+ if(d.targetUid&&d.targetUid!==uid)return false;
+ if(d.host.accountId!=null&&d.host.accountId===accountId)return false;
+ if(d.cfg.rated&&(!accountId||!d.host.accountId))return false;
+ if(d.cfg.queue&&(!Number.isFinite(elo)||Math.abs(elo-d.host.elo)>200))return false;
+ return true;
+}
+
+export function scoreStones(st){const h=st.map(s=>({team:s.team,d:Math.hypot(s.x-28.35,s.y)})).filter(s=>s.d<=1.829+0.145).sort((a,b)=>a.d-b.d);if(!h.length)return {team:null,n:0};let n=0;for(const s of h){if(s.team!==h[0].team)break;n++;}return {team:h[0].team,n};}

@@ -567,3 +567,8 @@ const cases=[
   ]
 ];
 for(const [name,old,next,uid,expected] of cases)test(name,()=>assert.equal(validate(old,next,uid),expected));
+
+import {canJoin,scoreStones} from '../src/match-policy.mjs';
+const room={v:2,st:'open',host:{uid:'A',accountId:1,elo:1100},cfg:{rated:true,queue:true}};
+test('rated matchmaking and target restriction',()=>{assert.equal(canJoin(room,'B',2,1200),true);assert.equal(canJoin(room,'A',2,1200),false);assert.equal(canJoin(room,'B',null,1200),false);assert.equal(canJoin(room,'B',2,1400),false);assert.equal(canJoin({...room,targetUid:'C'},'B',2,1200),false);});
+test('score from reported stones',()=>{assert.deepEqual(scoreStones([{team:'r',x:28.35,y:0},{team:'y',x:28.35,y:1}]),{team:'r',n:1});assert.deepEqual(scoreStones([]),{team:null,n:0});});

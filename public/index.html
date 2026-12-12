@@ -2823,10 +2823,10 @@ function netWS(uid){
   connect();
   const sub=(q,cb)=>{const id=++rid;subs.set(id,{q,cb});if(open)raw({t:'sub',id,...q});return()=>{subs.delete(id);if(open)raw({t:'unsub',id});};};
   const docRef=path=>({id:path.split('/').pop(),path,
-    get:()=>req({t:'get',path}).then(v=>snapDoc(path,v)),set:d=>req({t:'set',path,data:d}).then(()=>{}),delete:()=>req({t:'del',path}).then(()=>{}),
+    get:()=>req({t:'get',path}).then(v=>snapDoc(path,v)),set:d=>req({t:'set',path,data:d}),delete:()=>req({t:'del',path}).then(()=>{}),
     acquire:o=>req({t:'acq',path,holder:o.holder,ttl:o.ttlMs||30000}),onSnapshot:next=>sub({kind:'doc',path},v=>next(snapDoc(path,v)))});
   const colRef=(path,q)=>{q=q||{};return{path,orderBy:()=>colRef(path,q),limit:k=>colRef(path,{...q,limit:k}),
-    doc:id=>docRef(path+'/'+(id||('m'+Math.random().toString(36).slice(2,12)+Date.now().toString(36)))),
+    doc:id=>docRef(path+'/'+(id||crypto.randomUUID())),
     onSnapshot:next=>sub({kind:'list',path,limit:q.limit||40},v=>next(snapList(v)))};};
   const db={doc:docRef,collection:p=>colRef(p)};
   const room={presence:p=>{const n={...myPres};for(const k in p){if(p[k]===null)delete n[k];else n[k]=p[k];}myPres=n;if(open)raw({t:'pres',p:myPres});fire();return Promise.resolve();},
@@ -2870,13 +2870,13 @@ function netMenu(){
       :'<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="'+esc(store.get('curl-nick','')||'')+'"></div>')
     +'<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>'
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+'> Avanceret fejning for begge</label>'
-    +'<button class="btn primary" id="nNew">Opret kamp</button></div><div id="netBox"></div>'+(accOK()?'<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>':'');
+    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+'> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>':'')+'<button class="btn primary" id="nNew">Opret kamp</button>'+(ACC.user?'<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>':'')+'</div><div id="netBox"></div>'+(accOK()?'<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>':'');
 }
 function netBind(){
   const nn=$('nNew');if(!nn)return;const nk=$('nNick');
   {const na=$('nAdv');if(na)na.onchange=()=>store.set('curl-nadv',na.checked);}
   if(nk)nk.onchange=()=>{NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);netPres({nick:NET.nick||null});};
-  nn.onclick=netCreate;netInit();netRefresh();netLeaderboardPreview();
+  nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);netInit();netRefresh();netLeaderboardPreview();
 }
 async function netLeaderboardPreview(){
   const box=$('netTop');if(!box)return;
@@ -2895,10 +2895,10 @@ function netRefresh(){
     h+='<div class="onlineStatus" role="status">'+(NET.own&&!NET.connected?'◌ Genopretter forbindelse…':'● Forbundet')+' · '+others.filter(p=>!p.isMe).length+' andre forbindelser</div>';
     if(NET.invite&&!NET.wait)h+='<div class="mpanel"><h3>Invitation til en kamp</h3><button class="btn primary" id="nInviteJoin">Deltag via invitation</button></div>';
     if(NET.canWrite===false)h+='<div class="mpanel"><p><b>Du har kun læseadgang.</b> Ejeren af siden skal give dig lov til at bidrage, før du kan oprette eller deltage i kampe.</p></div>';
-    if(NET.wait)h+='<div class="mpanel"><p class="big">Venter på en modstander…</p><p>Kampen står nu under "Åbne kampe" hos alle, der har spillet åbent. Bliv på denne skærm, eller send din ven et link.</p>'+(NET.own?'<button class="btn primary" id="nShare">Kopiér invitationslink</button>':'')+'<button class="btn" id="nCancel">Annullér</button></div>';
+    if(NET.wait)h+='<div class="mpanel"><p class="big">Venter på en modstander…</p><p>Bliv på denne skærm, eller send din ven et link. Private kampe er skjult fra den offentlige lobby.</p>'+(NET.own?'<button class="btn primary" id="nShare">Kopiér invitationslink</button>':'')+'<button class="btn" id="nCancel">Annullér</button></div>';
     const hostHere=d=>!NET.room||NET.peers.some(p=>!p.isMe&&p.presence&&(NET.own?p.by===d.host.uid:p.presence.pid===d.host.pid)); // a host who closed the game can't start the match
     const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&(!NET.own||d.host.uid!==NET.uid)&&hostHere(d)),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
-    const cf=d=>(d.cfg&&d.cfg.form==='md'?'Mixed doubles':d.cfg&&d.cfg.form==='skins'?'Skins':'Almindelig')+' · '+((d.cfg&&d.cfg.ends)|0)+' ender · '+(d.cfg&&d.cfg.adv===false?'simpel fejning':'avanceret fejning');
+    const cf=d=>(d.cfg?.rated?'Rated':'Casual')+(d.cfg?.private?' · Privat':'')+' · '+(d.cfg&&d.cfg.form==='md'?'Mixed doubles':d.cfg&&d.cfg.form==='skins'?'Skins':'Almindelig')+' · '+((d.cfg&&d.cfg.ends)|0)+' ender · '+(d.cfg&&d.cfg.adv===false?'simpel fejning':'avanceret fejning');
     h+='<h3>Åbne kampe</h3>'+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+'"><b>Spil mod '+esc(strip(d.host.nick||'Spiller'))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?' · oprettet af dig på en anden enhed':'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?'Ingen åbne kampe lige nu.':NET.slow?'Kampene kan ikke hentes endnu. Der forsøges stadig.':'Henter kampe…')+'</p></div>');
     if(mine.length)h+='<h3>Dine kampe</h3><div class="mlist">'+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
       return'<div class="mpanel"><p><b>'+esc(strip(d.host.nick))+' '+sc('r')+' – '+sc('y')+' '+esc(strip(d.guest.nick))+'</b> · '+cf(d)+'</p><button class="btn primary" data-nr="'+esc(d.id)+'">Fortsæt</button>'+(NET.own?'':'<button class="btn" data-nd="'+esc(d.id)+'">Slet kampen</button>')+'</div>';}).join('')+'</div>';
@@ -2919,19 +2919,19 @@ function netPick(d){ // same account on both sides (two tabs or devices): ask wh
   $('nR').onclick=()=>netEnter(d,'r');$('nY').onclick=()=>netEnter(d,'y');
 }
 function netNick(){if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});return true;}const nk=$('nNick');if(nk){NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);}if(!NET.nick){toast('Skriv dit navn først',2500);if(nk)nk.focus();return false;}netPres({nick:NET.nick});return true;}
-async function netCreate(){
+async function netCreate(quick=false){
   await netInit();if(!NET.ready||(NET.own&&!NET.connected)){netRefresh();toast('Vent på forbindelsen til serveren',2500);return;}if(!netNick()||NET.wait||NET.busy)return;NET.busy=true;const btn=$('nNew');if(btn)btn.disabled=true;
-  const ref=NET.db.collection('matches').doc(),cfg={ends:+$('nEnds').value,form:$('nForm').value,adv:$('nAdv').checked};
-  try{await ref.set({v:NET.own?2:1,st:'open',host:netMe(),guest:null,cfg,g:null,seq:0,op:NET.own?crypto.randomUUID():NET.pid+Date.now(),upd:Date.now()});if(!A.menu||A.menuScr!=='online'){await ref.delete();return;}NET.wait=ref.id;netListChanged();}
+  const ref=NET.db.collection('matches').doc(),cfg=quick?{ends:4,form:'std',adv:true,rated:true,private:false,queue:true}:{ends:+$('nEnds').value,form:$('nForm').value,adv:$('nAdv').checked,rated:!!$('nRated')?.checked,private:!!$('nPrivate')?.checked,queue:false};
+  try{const result=await ref.set({v:NET.own?2:1,st:'open',host:netMe(),guest:null,cfg,g:null,seq:0,op:NET.own?crypto.randomUUID():NET.pid+Date.now(),upd:Date.now()});if(!A.menu||A.menuScr!=='online'){if(!result?.matchId)await ref.delete();return;}if(result?.matchId){NET.busy=false;await netJoin(result.matchId);return;}NET.wait=ref.id;netListChanged();}
   catch(e){toast('Kampen kunne ikke oprettes. Prøv igen.',4000);}finally{NET.busy=false;if(btn)btn.disabled=false;}
 }
 async function netJoin(id){
   if(!NET.ready||(NET.own&&!NET.connected)||!netNick()||NET.busy)return;NET.busy=true;const ref=NET.db.doc('matches/'+id);
   try{if(!NET.own){const r=await ref.acquire({holder:NET.pid,ttlMs:8000});if(!r.acquired){toast('En anden er ved at tage pladsen',3000);return;}}
     const s=await ref.get(),d=s.exists?s.data():null;if(!d||d.st!=='open'||d.guest||(NET.own&&d.host.uid===NET.uid)){toast('Kampen er allerede taget',3000);return;}
-    const c=d.cfg||{},ends=[2,4,6,8].includes(c.ends)?c.ends:4,host={uid:strip(d.host.uid),pid:strip(d.host.pid),nick:clean(d.host.nick,'Spiller')};
+    const c=d.cfg||{};if(c.rated&&!ACC.user){toast('Log ind for at deltage i en rated kamp',3500);return;}const ends=[2,4,6,8].includes(c.ends)?c.ends:4,host={uid:strip(d.host.uid),pid:strip(d.host.pid),nick:clean(d.host.nick,'Spiller')};
     enterMode('mp',{G:null});
-    NET.invite=null;if(NET.own){const u=new URL(location.href);if(u.searchParams.has('match')){u.searchParams.delete('match');history.replaceState(null,'',u.href);}}NET.id=id;NET.side='y';NET.seq=0;NET.meta={v:NET.own?2:1,host,guest:netMe(),cfg:{ends,form:c.form==='md'?'md':c.form==='skins'?'skins':'std',adv:c.adv!==false}};
+    NET.invite=null;if(NET.own){const u=new URL(location.href);if(u.searchParams.has('match')){u.searchParams.delete('match');history.replaceState(null,'',u.href);}}NET.id=id;NET.side='y';NET.seq=0;NET.meta={v:NET.own?2:1,host,guest:netMe(),cfg:{...c,ends,form:c.form==='md'?'md':c.form==='skins'?'skins':'std',adv:c.adv!==false}};
     A.act='match';netWatch();
     newMatch({mp:true,net:{id,me:'y'},adv:c.adv!==false,names:{r:host.nick,y:NET.nick===host.nick?NET.nick+' 2':NET.nick},ends,md:c.form==='md',skins:c.form==='skins',my:'granit',opp:'nordlys',clock:'off',hammer:Math.random()<0.5?'r':'y'});
   if(NET.own&&!(await NET.wq)){leaveGame();showMenu('online');toast('Kampen kunne ikke tilsluttes. Prøv igen.',3500);}else if(NET.own)netPres({mid:id,pid:NET.pid,nick:NET.nick});
@@ -3179,7 +3179,7 @@ async function accLb(){
   catch(e){box.innerHTML='<p>Leaderboardet kunne ikke hentes.</p>';}
 }
 function accReport(){ // both players confirm the winner from their own view; the server rates the match once both agree with its copy
-  if(!ACC.user||!G||!G.net||!G.over||!NET.ws)return;
+  if(!ACC.user||!G||!G.net||!G.over||!NET.ws||!NET.meta?.cfg?.rated)return;
   const path='matches/'+G.net.id,side=G.net.me,win=G.forf?(G.forf==='r'?'y':'r'):tot('r')>tot('y')?'r':'y';
   const go=n=>NET.ws.req({t:'result',path,side,win}).catch(e=>{if(e&&(e.code==='not_done'||e.code==='unavailable')&&n<5)setTimeout(()=>go(n+1),1500);});
   (NET.wq||Promise.resolve(true)).then(ok=>{if(ok!==false)go(0);}); // after this client's last write has reached the server

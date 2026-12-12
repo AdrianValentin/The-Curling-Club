@@ -4,7 +4,7 @@
 // and relays live play between players.
 // The match protocol is the same as the Node server's, so the game itself does not change.
 import { DurableObject } from 'cloudflare:workers';
-import {side,config,validate} from './match-policy.mjs';
+import {side,config,validate,canJoin} from './match-policy.mjs';
 
 const MAX_CLIENTS = 300, MAX_MATCHES = 1500, MAX_BODY = 200000;
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -160,7 +160,7 @@ export class Lobby extends DurableObject {
       return this.json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
     if (path !== 'login' && path !== 'register') return this.json({ err: 'not_found' }, 404);
-    let b; try { b = await req.json(); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+    let b; try { const raw=await req.text();if(raw.length>4096)return this.json({err:'invalid_argument'},413);b=JSON.parse(raw);if(!b||typeof b!=='object')return this.json({err:'invalid_argument'},400); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
     const name = typeof b.name === 'string' ? b.name.trim().normalize('NFC') : '', key = typeof b.key === 'string' ? b.key : '';
     if (!NAME_RE.test(name)) return this.json({ err: 'invalid_name' }, 400);
     if (!KEY_RE.test(key)) return this.json({ err: 'invalid_argument' }, 400);
@@ -193,7 +193,7 @@ export class Lobby extends DurableObject {
     for (const o of this.ctx.getWebSockets()) {
       if (o === ws) continue;
       const a = this.att(o);
-      if (a.uid) out.push({ peer: a.peer, by: a.uid, p: this.presOf(o) });
+      if (a.uid){const p=this.presOf(o);out.push({peer:a.peer,by:a.uid,p:{nick:p.nick,pid:p.pid}});}
     }
     return out;
   }
@@ -202,8 +202,8 @@ export class Lobby extends DurableObject {
 
   // ----- matches
   getBody(id) { const r = this.sql.exec('SELECT body FROM matches WHERE id = ?', id).toArray(); return r.length ? r[0].body : null; }
-  listJson(limit) {
-    const rows = this.sql.exec("SELECT id, lite FROM matches WHERE json_extract(body, '$.v') = 2 ORDER BY upd DESC LIMIT ?", limit).toArray();
+  listJson(limit,uid) {
+    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' THEN 0 WHEN st='open' THEN 1 ELSE 2 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',limit).toArray();
     return '[' + rows.map(r => '{"id":' + JSON.stringify(r.id) + ',"data":' + r.lite + '}').join(',') + ']';
   }
   listChanged() {
@@ -211,13 +211,13 @@ export class Lobby extends DurableObject {
     this.listTimer = setTimeout(() => {
       this.listTimer = null;
       for (const ws of this.ctx.getWebSockets())
-        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit) + '}');
+        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit,this.att(ws).uid) + '}');
     }, 250);
   }
+  visibleBody(mid,uid){const body=this.getBody(mid);if(!body)return 'null';const d=JSON.parse(body);return d.v===2&&(!d.cfg?.private||side(d,uid)||(d.st==='open'&&(!d.targetUid||d.targetUid===uid)))?body:'null';}
   docChanged(mid) {
-    const body = this.getBody(mid) || 'null';
     for (const ws of this.ctx.getWebSockets())
-      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + body + '}');
+      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.visibleBody(mid,this.att(ws).uid) + '}');
     this.listChanged();
   }
   prune() {
@@ -270,10 +270,12 @@ export class Lobby extends DurableObject {
     const rid = Number.isInteger(m.rid) ? m.rid : 0;
     const reply = (v, err) => { if (rid) this.send(ws, err ? { t: 'res', rid, err } : { t: 'res', rid, v }); };
     const a = this.att(ws);
+    if(m.t!=='hello'&&(!a.authUid||a.uid!==a.authUid))return reply(null,'unauthenticated');
+    const account=()=>a.acct?.th&&this.sql.exec('SELECT u.id,u.elo FROM users u JOIN sessions s ON s.uid=u.id WHERE s.th=? AND s.uid=? AND s.exp>?',a.acct.th,a.acct.id,Date.now()).toArray()[0]||null;
     switch (m.t) {
       case 'hello':
         a.uid = a.authUid || null; ws.serializeAttachment(a);
-        if (a.uid) this.bcast({ t: 'peer', peer: a.peer, by: a.uid, p: this.presOf(ws) }, ws);
+        if (a.uid) {const p=this.presOf(ws);this.bcast({t:'peer',peer:a.peer,by:a.uid,p:{nick:p.nick,pid:p.pid}},ws);}
         return;
       case 'pres': {
         const p = m.p;
@@ -287,12 +289,18 @@ export class Lobby extends DurableObject {
         this.pres.set(ws, p);
         const st = {}; for (const k of STABLE) if (p[k] !== undefined) st[k] = p[k];
         if (JSON.stringify(st) !== JSON.stringify(a.p) && JSON.stringify(st).length < 1200) { a.p = st; ws.serializeAttachment(a); }
-        if (a.uid) this.bcast({ t: 'peer', peer: a.peer, by: a.uid, p }, ws);
+        if(a.uid){
+          for(const o of this.ctx.getWebSockets())if(o!==ws){
+            const op=this.presOf(o),q=op.mid&&op.mid===p.mid?p:{nick:p.nick,pid:p.pid};
+            this.send(o,{t:'peer',peer:a.peer,by:a.uid,p:q});
+            if(p.mid&&op.mid===p.mid)this.send(ws,{t:'peer',peer:this.att(o).peer,by:this.att(o).uid,p:op});
+          }
+        }
         return;
       }
       case 'get':
         if (!okPath(m.path)) return reply(null, 'invalid_argument');
-        { const body = this.getBody(idOf(m.path)); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
+        { const body = this.visibleBody(idOf(m.path),a.uid); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
         return;
       case 'set': {
         if(!a.authUid||a.uid!==a.authUid||!okPath(m.path)||!m.data||typeof m.data!=='object'||Array.isArray(m.data))return reply(null,'invalid_argument');
@@ -300,18 +308,29 @@ export class Lobby extends DurableObject {
         if(JSON.stringify(n).length>MAX_BODY||!Number.isSafeInteger(n.seq)||typeof n.op!=='string'||!/^[a-zA-Z0-9-]{8,80}$/.test(n.op))return reply(null,'invalid_argument');
         if(old&&old.v!==2)return reply(null,'legacy_match');
         if(old&&old.op===n.op&&old.actor===a.uid&&old.seq===n.seq)return reply(true);
-        const seat=s=>({uid:a.uid,pid:typeof s?.pid==='string'?s.pid.slice(0,48):'',nick:a.acct?.name||String(s?.nick||'Spiller').replace(/[<>&"']/g,'').trim().slice(0,18)||'Spiller',accountId:a.acct?.id??null});
+        const actor=account();
+        const seat=s=>({uid:a.uid,pid:typeof s?.pid==='string'?s.pid.slice(0,48):'',nick:a.acct?.name||String(s?.nick||'Spiller').replace(/[<>&"']/g,'').trim().slice(0,18)||'Spiller',accountId:actor?.id??null,elo:actor?.elo??null});
         let d;
         if(!old){
           if(n.st!=='open'||n.seq!==0||n.g!==null||!config(n.cfg))return reply(null,'invalid_create');
           if(this.sql.exec('SELECT 1 FROM deleted_matches WHERE id = ?',id).toArray().length||this.sql.exec('SELECT 1 FROM rated WHERE mid = ?',id).toArray().length)return reply(null,'not_found');
           if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
-          d={v:2,st:'open',host:seat(n.host),guest:null,cfg:{ends:n.cfg.ends,form:n.cfg.form,adv:n.cfg.adv},g:null,seq:0};
+          const cfg={ends:n.cfg.ends,form:n.cfg.form,adv:n.cfg.adv,rated:n.cfg.rated===true,private:n.cfg.private===true,queue:n.cfg.queue===true};
+          if(cfg.rated&&!actor)return reply(null,'unauthenticated');
+          if(cfg.queue){
+            if(!cfg.rated||cfg.private||cfg.form!=='std'||cfg.ends!==4||!cfg.adv)return reply(null,'invalid_queue');
+            const candidates=this.sql.exec("SELECT id,body FROM matches WHERE st='open' AND upd>? AND json_extract(body,'$.cfg.queue')=1 ORDER BY upd",Date.now()-3*HOUR).toArray().map(r=>({id:r.id,...JSON.parse(r.body)})).filter(d=>canJoin(d,a.uid,actor.id,actor.elo));
+            candidates.sort((x,y)=>Math.abs(x.host.elo-actor.elo)-Math.abs(y.host.elo-actor.elo)||x.upd-y.upd);
+            if(candidates.length)return reply({matchId:candidates[0].id});
+          }
+          if(cfg.private&&!/^[a-f0-9-]{36}$/.test(id))return reply(null,'invalid_invitation');
+          d={v:2,st:'open',host:seat(n.host),guest:null,cfg,g:null,seq:0};
         }else{
           if(old.st!=='open'&&!side(old,a.uid))return reply(null,'permission_denied');
           if(n.seq!==old.seq+1)return reply(null,'conflict');
+          if(old.st==='open'&&!canJoin(old,a.uid,actor?.id??null,actor?.elo??null))return reply(null,'cannot_join');
           const err=validate(old,n,a.uid);if(err)return reply(null,err);
-          d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq};
+          d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq,targetUid:old.targetUid||null};
           if(old.st==='open'){
             if(d.host.accountId!==null&&d.host.accountId===d.guest.accountId)return reply(null,'same_account');
             const r=d.host.nick,y=d.guest.nick===r?d.guest.nick+' 2':d.guest.nick;
@@ -358,6 +377,7 @@ export class Lobby extends DurableObject {
         if (!body) return reply(null, 'not_found');
         const d = JSON.parse(body), seat = m.side === 'r' ? d.host : d.guest;
         if (d.st !== 'done' || !d.g || !d.g.over) return reply(null, 'not_done');
+        if (!d.cfg?.rated)return reply({unrated:true});
         if (d.v!==2 || !seat || !a.uid || seat.uid !== a.uid || seat.accountId!==a.acct.id) return reply(null, 'permission_denied'); // only the browser that played this side
         const win = winnerOf(d.g);
         if (!win || win !== m.win) return reply(null, 'mismatch'); // the player's own view and the server's copy must agree
@@ -375,11 +395,11 @@ export class Lobby extends DurableObject {
         if (m.kind === 'doc' && okPath(m.path)) {
           const mid = idOf(m.path);
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'doc', mid }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + (this.getBody(mid) || 'null') + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.visibleBody(mid,a.uid) + '}');
         } else if (m.kind === 'list' && m.path === 'matches') {
           const limit = Math.min(50, Math.max(1, m.limit | 0 || 40));
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'list', limit }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit) + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit,a.uid) + '}');
         }
         return;
       }
