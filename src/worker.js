@@ -157,6 +157,11 @@ export class Lobby extends DurableObject {
         const rows=this.sql.exec('SELECT u.name,u.elo,u.games,u.wins FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? ORDER BY u.nkey',u.id).toArray();
         return this.json({rows});
       }
+      if(path==='season'){
+        const now=new Date(),start=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1),end=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1);
+        const rows=this.sql.exec("WITH moves AS (SELECT ru AS uid,rd AS delta,CASE WHEN win='r' THEN 1 ELSE 0 END AS won FROM rated WHERE at>=? AND at<? UNION ALL SELECT yu AS uid,yd AS delta,CASE WHEN win='y' THEN 1 ELSE 0 END AS won FROM rated WHERE at>=? AND at<?) SELECT u.name,u.elo,SUM(m.delta) AS points,COUNT(*) AS games,SUM(m.won) AS wins FROM moves m JOIN users u ON u.id=m.uid GROUP BY m.uid,u.name,u.elo ORDER BY points DESC,wins DESC,games DESC,u.name LIMIT 50",start,end,start,end).toArray();
+        return this.json({start,end,rows});
+      }
       if (path === 'leaderboard') {
         const rows = this.sql.exec('SELECT name, elo, games, wins FROM users WHERE games > 0 ORDER BY elo DESC, games DESC, id ASC LIMIT 50').toArray();
         const u = await this.userOf(req);
@@ -226,7 +231,7 @@ export class Lobby extends DurableObject {
   // ----- matches
   getBody(id) { const r = this.sql.exec('SELECT body FROM matches WHERE id = ?', id).toArray(); return r.length ? r[0].body : null; }
   listJson(limit,uid,accountId) {
-    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND json_extract(body,'$.targetAccount')=?) OR (st='open' AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' THEN 0 WHEN st='open' THEN 1 ELSE 2 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',accountId||-1,limit).toArray();
+    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND json_extract(body,'$.targetAccount')=?) OR (st IN ('open','play') AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=?) THEN 0 WHEN st='open' THEN 1 WHEN st='play' THEN 2 ELSE 3 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',accountId||-1,uid||'',uid||'',limit).toArray();
     return '[' + rows.map(r => '{"id":' + JSON.stringify(r.id) + ',"data":' + r.lite + '}').join(',') + ']';
   }
   listChanged() {

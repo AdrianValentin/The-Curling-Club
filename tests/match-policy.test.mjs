@@ -574,3 +574,6 @@ test('rated matchmaking and target restriction',()=>{assert.equal(canJoin(room,'
 test('score from reported stones',()=>{assert.deepEqual(scoreStones([{team:'r',x:28.35,y:0},{team:'y',x:28.35,y:1}]),{team:'r',n:1});assert.deepEqual(scoreStones([]),{team:null,n:0});});
 
 test('direct challenge only invited account',()=>{assert.equal(canJoin({...room,targetAccount:2},'B',2,1200),true);assert.equal(canJoin({...room,targetAccount:3},'B',2,1200),false);});
+
+const standard=cases[2][1];
+test('last stone and verified points',()=>{const old={...standard,g:{...standard.g,throwIdx:15}};const g={...old.g,throwIdx:16,sc:{r:[1],y:[0]},stones:[{id:1,team:'r',x:28.35,y:0}],ov:'Ende 1',hammer:'y'};assert.equal(validate(old,{st:'play',g},'B'),null);assert.equal(validate(old,{st:'play',g:{...g,sc:{r:[2],y:[0]}}},'B'),'invalid_score');assert.equal(validate({...old,g},{st:'play',g:{...g,end:1,throwIdx:0,ov:null,stones:[]}},'A'),null);});

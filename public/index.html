@@ -2927,6 +2927,7 @@ function netRefresh(){
     h+='<h3>Åbne kampe</h3>'+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+'"><b>Spil mod '+esc(strip(d.host.nick||'Spiller'))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?' · oprettet af dig på en anden enhed':'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?'Ingen åbne kampe lige nu.':NET.slow?'Kampene kan ikke hentes endnu. Der forsøges stadig.':'Henter kampe…')+'</p></div>');
     if(mine.length)h+='<h3>Dine kampe</h3><div class="mlist">'+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
       return'<div class="mpanel"><p><b>'+esc(strip(d.host.nick))+' '+sc('r')+' – '+sc('y')+' '+esc(strip(d.guest.nick))+'</b> · '+cf(d)+'</p><button class="btn primary" data-nr="'+esc(d.id)+'">Fortsæt</button>'+(NET.own?'':'<button class="btn" data-nd="'+esc(d.id)+'">Slet kampen</button>')+'</div>';}).join('')+'</div>';
+    if(NET.own){const watch=NET.list.filter(d=>d.st==='play'&&!d.cfg?.private&&!netMine(d)&&d.g);h+='<h3>Følg en kamp</h3>'+(watch.length?'<div class="mlist">'+watch.map(d=>'<button class="mcard" data-watch="'+esc(d.id)+'"><b>'+esc(d.host.nick)+' mod '+esc(d.guest.nick)+'</b><span>'+cf(d)+' · Se stilling og sten efter hvert kast</span></button>').join('')+'</div>':'<div class="mpanel"><p>Ingen offentlige kampe at følge lige nu.</p></div>');}
     h+='<p style="margin:12px 0 0;font-size:14px">'+(NET.room?(others.length?'Har spillet åbent lige nu: '+others.map(p=>esc(strip(p.presence&&p.presence.nick||'en spiller'))).join(', ')+'.':'Ingen andre har spillet åbent lige nu.'):'')+'</p>';
   }
   if(box._h===h)return;box._h=h;box.innerHTML=h; // only touch the list when it really changed, so buttons don't move under a click
@@ -2936,6 +2937,7 @@ function netRefresh(){
   on('#nShare',async()=>{const u=new URL(location.href);u.searchParams.set('match',NET.wait);try{await navigator.clipboard.writeText(u.href);toast('Invitationslink kopieret',2500);}catch(e){window.prompt('Kopiér invitationslinket',u.href);}});
   on('#nInviteJoin',()=>{const id=NET.invite;if(id)netJoin(id);});
   on('[data-nj]',b=>netJoin(b.dataset.nj));
+  on('[data-watch]',b=>{const d=NET.list.find(x=>x.id===b.dataset.watch);if(d&&!d.cfg?.private&&d.st==='play')netEnter(d,'spectator');});
   on('[data-nr]',b=>{const d=NET.list.find(x=>x.id===b.dataset.nr);if(!d)return;const s=netSideOf(d);if(s)netEnter(d,s);else netPick(d);});
   on('[data-nd]',b=>{if(b.dataset.arm){NET.db.doc('matches/'+b.dataset.nd).delete().catch(()=>{});}else{b.dataset.arm=1;b.textContent='Tryk igen for at slette';}});
 }
@@ -2968,14 +2970,14 @@ function netEnter(d,side){
   A.act='match';netWatch();netIncoming(d);
 }
 function netWatch(){
-  if(NET.unsubM)NET.unsubM();const id=NET.id;NET.chat=[];NET.unread=0;NET.chatLoaded=false;NET.lastK=null;NET.rsw=false;NET.rosw=false;NET.oswOn=false;netPres({mid:id,shot:null,osw:null,seq:null,emo:null});
-  NET.unsubM=NET.db.doc('matches/'+id).onSnapshot(s=>{if(NET.id!==id)return;if(!s.exists){if(G&&G.net&&!G.over){toast('Kampen er blevet slettet',4000);netLeave();leaveGame();showMenu('online');}return;}netIncoming({id,...s.data()});if(!NET.chatLoaded&&NET.own&&s.data()?.guest){NET.chatLoaded=true;netChatLoad(id);}},()=>{toast('Forbindelsen til kampen er afbrudt',4000);});
+  if(NET.unsubM)NET.unsubM();const id=NET.id;NET.chat=[];NET.unread=0;NET.chatLoaded=false;NET.lastK=null;NET.rsw=false;NET.rosw=false;NET.oswOn=false;netPres({mid:NET.side==='spectator'?null:id,shot:null,osw:null,seq:null,emo:null});
+  NET.unsubM=NET.db.doc('matches/'+id).onSnapshot(s=>{if(NET.id!==id)return;if(!s.exists){if(G&&G.net&&!G.over){toast('Kampen er blevet slettet',4000);netLeave();leaveGame();showMenu('online');}return;}netIncoming({id,...s.data()});if(NET.side!=='spectator'&&!NET.chatLoaded&&NET.own&&s.data()?.guest){NET.chatLoaded=true;netChatLoad(id);}},()=>{toast('Forbindelsen til kampen er afbrudt',4000);});
 }
 function netAdv(){if(!G||!G.net)return;if(NET.advKeep==null)NET.advKeep=A.adv;const v=G.adv!==false;if(A.adv!==v){A.adv=v;A.proj=null;syncCtrl();fitFig();}}
 function netLeave(){if(NET.advKeep!=null){A.adv=NET.advKeep;NET.advKeep=null;syncCtrl();fitFig();}$('advSw').disabled=false;if(NET.unsubM){NET.unsubM();NET.unsubM=null;}$('netChatPanel')?.remove();NET.chat=[];NET.chatLoaded=false;NET.unread=0;NET.id=null;NET.side=null;NET.pending=null;NET.saving=false;NET.wq=null;netPres({mid:null,shot:null,osw:null,seq:null,emo:null});}
 // ----- state sync
 function netPush(){
-  if(!G||!G.net||!NET.db||!NET.id)return;
+  if(!G||!G.net||!NET.db||!NET.id||NET.side==='spectator')return;
   const g=JSON.parse(JSON.stringify(G));g.net=null;g.cfg=null;g.stones=A.stones.map(s=>({id:s.id,team:s.team,x:s.x,y:s.y,vx:0,vy:0,s:0,th:s.th||0,out:false,tag:''}));
   const id=NET.id,seq=NET.seq+1,ref=NET.db.doc('matches/'+id),body={...NET.meta,st:G.over?'done':'play',g,seq,op:NET.own?crypto.randomUUID():NET.pid+Date.now(),upd:Date.now()};
   NET.seq=seq;NET.saving=true;syncCtrl();
@@ -3003,6 +3005,7 @@ function netAdopt(d){
   g.stones=g.stones.filter(s=>s&&(s.team==='r'||s.team==='y')&&s.x>0&&s.x<60&&Math.abs(s.y)<4).slice(0,20).map(s=>({id:s.id|0,team:s.team,x:s.x,y:s.y,vx:0,vy:0,s:0,th:s.th||0,out:false,tag:''}));
   A.token++;A.sim=null;A.ai=null;A.tm=null;A.sweep=false;overlay(null);
   G=g;A.act='match';A.stones=G.stones;for(const s of A.stones)if(s.id>=SID)SID=s.id+1;setRules();
+  if(NET.side==='spectator'){A.team=turnTeam();A.phase=G.over||G.ov?'end':'net';syncCtrl();renderSide();return;}
   if(G.over){A.phase='end';syncCtrl();renderSide();if(!wasOver){const win=G.forf?G.forf!=='r':tot('r')>tot('y');h2hAdd(G.names.r,G.names.y,win);endScreen(G.forf?G.forfWhy:'');}return;}
   if(G.ov){A.phase='end';syncCtrl();renderSide();
     overlay('<h2>Ende '+(G.end+1)+'</h2><p>'+esc(G.ov)+'</p><button class="btn primary" id="ovBtn">Næste ende</button>');
@@ -3025,7 +3028,7 @@ function netViewDone(){
   if(NET.pending)netAdopt(NET.pending);
 }
 function netPeers(){
-  if(NET.id){const op=NET.peers.find(p=>!p.sameTab&&p.kind!=='agent'&&p.presence&&p.presence.mid===NET.id&&(NET.own?p.by===(NET.side==='r'?NET.meta?.guest?.uid:NET.meta?.host?.uid):p.presence.pid!==NET.pid)),was=NET.oppHere;NET.oppHere=!!op;
+  if(NET.id&&NET.side!=='spectator'){const op=NET.peers.find(p=>!p.sameTab&&p.kind!=='agent'&&p.presence&&p.presence.mid===NET.id&&(NET.own?p.by===(NET.side==='r'?NET.meta?.guest?.uid:NET.meta?.host?.uid):p.presence.pid!==NET.pid)),was=NET.oppHere;NET.oppHere=!!op;
     if(op){const pr=op.presence,sh=pr.shot;NET.rosw=!!pr.osw;
       if(sh&&typeof sh==='object'&&isFinite(sh.t)){NET.rt=+sh.t;NET.rtAt=performance.now();NET.rsw=sh.sw&&typeof sh.sw==='object'?{side:['both','low','high'].includes(sh.sw.side)?sh.sw.side:'both',stroke:['short','long','press'].includes(sh.sw.stroke)?sh.sw.stroke:'short',pow:Math.max(0.3,Math.min(1.3,+sh.sw.pow||1)),dm:Math.max(0.5,Math.min(2,+sh.sw.dm||1))}:false;
         if(sh.k!==NET.lastK&&netView()&&A.phase==='net'&&!A.sim&&sh.q===NET.seq&&(sh.team==='r'||sh.team==='y')&&sh.team!==NET.side&&isFinite(sh.th)&&isFinite(sh.v)&&sh.v>0&&sh.v<6&&Math.abs(sh.th)<0.3){
@@ -3037,8 +3040,8 @@ function netPeers(){
   netRefresh();
 }
 const EMO=['Godt kast!','Uha!','Held og lykke','Tak for kampen'];
-function netBar(){return'<div class="nbar"><span>'+(NET.oppHere?'Modstanderen er til stede':'Modstanderen har ikke spillet åbent lige nu')+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+(NET.own?'<button class="hbtn" id="netChatOpen">Chat'+(NET.unread?' ('+NET.unread+')':'')+'</button>':'')+'</div>';}
-function netBarBind(){const chat=$('netChatOpen');if(chat)chat.onclick=netChatOpen;document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast('Sendt: '+EMO[+b.dataset.emo],1500);});}
+function netBar(){if(NET.side==='spectator')return '<div class="nbar"><span>Tilskuer · opdateres efter hvert kast</span><button class="hbtn" id="netWatchExit">Til lobbyen</button></div>';return'<div class="nbar"><span>'+(NET.oppHere?'Modstanderen er til stede':'Modstanderen har ikke spillet åbent lige nu')+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+(NET.own?'<button class="hbtn" id="netChatOpen">Chat'+(NET.unread?' ('+NET.unread+')':'')+'</button>':'')+'</div>';}
+function netBarBind(){const exit=$('netWatchExit');if(exit)exit.onclick=()=>{leaveGame();showMenu('online');};const chat=$('netChatOpen');if(chat)chat.onclick=netChatOpen;document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast('Sendt: '+EMO[+b.dataset.emo],1500);});}
 async function netChatLoad(id){
   if(!NET.ws||NET.id!==id)return;
   try{const rows=await NET.ws.req({t:'chat_history',path:'matches/'+id});if(NET.id!==id||!Array.isArray(rows))return;for(const row of rows)netChatReceive(id,row,true);netChatRender();}catch(e){}
@@ -3163,11 +3166,12 @@ function accSet(u){
   if(A.menu&&['main','account','online'].includes(A.menuScr))renderMenu();
 }
 async function accLoad(){if(!accOK())return;try{const v=await accApi('me');if(v.user){ACC.user=v.user;NET.nick=v.user.name;if(A.menu&&['main','online'].includes(A.menuScr))renderMenu();}}catch(e){}}
+function eloDivision(elo){return elo<1000?'Bronze':elo<1200?'Sølv':elo<1400?'Guld':elo<1600?'Platin':'Diamant';}
 function accHtml(){
   if(!accOK())return'<div class="mpanel"><p>Login kræver, at spillet kører fra sin egen server.</p></div>';
   let h;
   if(ACC.user){const u=ACC.user;
-    h='<div class="mpanel"><p>Logget ind som <b>'+esc(u.name)+'</b></p><div class="tot4"><div><b>'+u.elo+'</b><span>Elo</span></div><div><b>'+(u.rank?'#'+u.rank:'–')+'</b><span>placering</span></div><div><b>'+u.games+'</b><span>ratede kampe</span></div><div><b>'+u.wins+'</b><span>sejre</span></div></div>'
+    h='<div class="mpanel"><p>Logget ind som <b>'+esc(u.name)+'</b></p><div class="tot4"><div><b>'+u.elo+'</b><span>Elo · '+eloDivision(u.elo)+'</span></div><div><b>'+(u.rank?'#'+u.rank:'–')+'</b><span>placering</span></div><div><b>'+u.games+'</b><span>ratede kampe</span></div><div><b>'+u.wins+'</b><span>sejre</span></div></div>'
       +'<p class="sub">Tæller i online kampe, hvor I begge er logget ind.</p><button class="btn" id="accOut">Log ud</button></div>';}
   else{const nw=ACC.mode==='new';
     h='<form class="mpanel" id="accForm" novalidate><p>'+(nw?'Opret en konto':'Log ind')+' for at få en Elo-rating fra online kampe.</p>'
@@ -3176,7 +3180,7 @@ function accHtml(){
       +'<div><label for="accPw">Adgangskode</label><input class="tin" id="accPw" name="password" type="password" autocomplete="'+(nw?'new-password':'current-password')+'" minlength="8" required></div>'
       +(nw?'<p class="sub">Brugernavn: 3–18 tegn med bogstaver, tal, _ og -. Adgangskode: mindst 8 tegn. Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles. Gem den i din adgangskode-manager.</p>':'')
       +'<button class="btn primary" type="submit" id="accGo">'+(nw?'Opret konto':'Log ind')+'</button><p id="accMsg" role="status" style="font-weight:600"></p></form>';}
-  return h+'<div class="mpanel"><h3>Spillerprofil og ratede resultater</h3><div id="accHistory">'+(ACC.user?'Henter…':'Vælg en spiller fra leaderboardet.')+'</div></div><h3>Top 50</h3><div class="mpanel" id="accLb"><p>Henter…</p></div>';
+  return h+'<div class="mpanel"><h3>Spillerprofil og ratede resultater</h3><div id="accHistory">'+(ACC.user?'Henter…':'Vælg en spiller fra leaderboardet.')+'</div></div><h3>Top 50</h3><div class="mpanel" id="accLb"><p>Henter…</p></div><h3>Månedens sæson</h3><div class="mpanel" id="accSeason">Henter…</div>';
 }
 function accBind(){
   if(!A.menu||A.menuScr!=='account')return;
@@ -3193,7 +3197,13 @@ function accBind(){
         msg.textContent={bad_login:'Forkert brugernavn eller adgangskode.',taken:'Brugernavnet er taget. Vælg et andet.',slow_down:'For mange forsøg. Vent et kvarter, og prøv igen.',invalid_name:'Brugernavnet skal være 3–18 tegn: bogstaver, tal, _ og -.'}[err&&err.code]||'Det lykkedes ikke. Tjek forbindelsen, og prøv igen.';}};
   }
   const o=$('accOut');if(o)o.onclick=async()=>{try{await accApi('logout',{});}catch(e){}accSet(null);toast('Du er logget ud',2000);};
-  accLb();if(ACC.user)accHistory();
+  accLb();accSeason();if(ACC.user)accHistory();
+}
+async function accSeason(){
+  const box=$('accSeason');if(!box)return;
+  try{const v=await accApi('season');if(!box.isConnected)return;const month=new Date(v.start).toLocaleDateString('da-DK',{month:'long',year:'numeric',timeZone:'UTC'});
+    box.innerHTML='<p><b>'+esc(month)+'</b> · netto Elo-ændring i denne måned. Din samlede Elo nulstilles ikke.</p>'+(v.rows.length?'<table class="hist"><tbody>'+v.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+(r.points>0?'+':'')+esc(r.points)+'</td><td>'+esc(r.games)+' kampe</td></tr>').join('')+'</tbody></table>':'<p>Ingen ratede kampe i denne sæson endnu.</p>');
+  }catch(e){box.textContent='Sæsonranglisten kunne ikke hentes.';}
 }
 async function accHistory(name){
   const box=$('accHistory');if(!box)return;
@@ -3204,13 +3214,13 @@ async function accHistory(name){
 async function accLb(){
   const box=$('accLb');if(!box)return;
   try{const v=await accApi('leaderboard'),me=v.me&&v.me.name;
-    box.innerHTML=v.rows.length?'<table class="hist"><tbody>'+v.rows.map((r,i)=>'<tr'+(r.name===me?' style="font-weight:700;color:var(--red)"':'')+'><td>'+(i+1)+'</td><td><button class="hbtn" data-profile="'+esc(r.name)+'">'+esc(r.name)+'</button></td><td>'+r.elo+'</td><td>'+r.games+' kampe · '+r.wins+' sejre</td></tr>').join('')+'</tbody></table>'
+    box.innerHTML=v.rows.length?'<table class="hist"><tbody>'+v.rows.map((r,i)=>'<tr'+(r.name===me?' style="font-weight:700;color:var(--red)"':'')+'><td>'+(i+1)+'</td><td><button class="hbtn" data-profile="'+esc(r.name)+'">'+esc(r.name)+'</button></td><td>'+r.elo+' · '+eloDivision(r.elo)+'</td><td>'+r.games+' kampe · '+r.wins+' sejre</td></tr>').join('')+'</tbody></table>'
       +(v.me&&v.me.rank>50?'<p class="sub">Du er nr. '+v.me.rank+'.</p>':'')
        :'<p>Ingen har spillet en ratet kamp endnu. Spil en online kamp mod en anden, der er logget ind.</p>';box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{accHistory(b.dataset.profile);$('accHistory')?.scrollIntoView({block:'nearest'});});}
   catch(e){box.innerHTML='<p>Leaderboardet kunne ikke hentes.</p>';}
 }
 function accReport(){ // both players confirm the winner from their own view; the server rates the match once both agree with its copy
-  if(!ACC.user||!G||!G.net||!G.over||!NET.ws||!NET.meta?.cfg?.rated)return;
+  if(!ACC.user||!G||!G.net||!G.over||!NET.ws||NET.side==='spectator'||!NET.meta?.cfg?.rated)return;
   const path='matches/'+G.net.id,side=G.net.me,win=G.forf?(G.forf==='r'?'y':'r'):tot('r')>tot('y')?'r':'y';
   const go=n=>NET.ws.req({t:'result',path,side,win}).catch(e=>{if(e&&(e.code==='not_done'||e.code==='unavailable')&&n<5)setTimeout(()=>go(n+1),1500);});
   (NET.wq||Promise.resolve(true)).then(ok=>{if(ok!==false)go(0);}); // after this client's last write has reached the server

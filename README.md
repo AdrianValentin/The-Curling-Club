@@ -50,3 +50,5 @@ Kampchat: kun deltagere kan sende og hente beskeder. Maks. 280 tegn, fem beskede
 Rated og casual kampe, private UUID-invitationslinks og Elo-matchmaking (almindelig kamp, fire ender, ±200 Elo). Private kampe er skjult fra den offentlige liste; linket fungerer som adgangsnøgle. Matchmaking vælger nærmeste kompatible åbne kamp, ikke en global optimering. Serveren kontrollerer point, skins og hammer ud fra indsendte slutpositioner; selve fysikken er endnu klientberegnet.
 
 Revanche fra slutskærmen opretter én privat kamp, målrettet samme modstander. Vennelisten er en ensidig favoritliste (ikke gensidige venskabsanmodninger); tilføj en spiller via brugernavn, og udfordr direkte til en privat fire-endes kamp. Profiler og seneste 20 ratede resultater er synlige via leaderboardet.
+
+Offentlige igangværende kampe kan følges som skrivebeskyttet tilskuer. Banen og stillingen opdateres efter hvert afsluttet kast; liveanimation og kampchat er ikke tilgængelige for tilskuere. Månedlige sæsonranglister rangeres efter netto Elo-ændring (UTC); den samlede Elo nulstilles ikke. Divisioner: Bronze <1000, Sølv 1000–1199, Guld 1200–1399, Platin 1400–1599, Diamant ≥1600.
