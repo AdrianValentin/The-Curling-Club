@@ -486,7 +486,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
     <div class="fig" id="fig"><canvas id="cv" aria-label="Curlingbanen set ovenfra"></canvas><div id="toast" role="status"></div><div id="over"><div class="card" id="overCard"></div></div></div>
     <div class="ctrl">
       <div class="grp"><span class="lbl">Rotation</span>
-        <div class="seg"><button id="spinIn" aria-pressed="true">Inturn ↻</button><button id="spinOut" aria-pressed="false">Outturn ↺</button></div>
+        <div class="seg"><button id="spinIn" aria-pressed="true">Indefra ↻</button><button id="spinOut" aria-pressed="false">Udefra ↺</button></div>
         <div class="sub" id="curlTxt">Curler nedad</div></div>
       <div class="grp"><label for="wt">Vægt</label><input type="range" id="wt" min="0" max="1000" step="1"><div class="sub" id="wtTxt"></div></div>
       <div class="grp aim"><label for="aim">Sigte</label><input type="range" id="aim" min="-220" max="220" step="1"><div class="sub" id="aimTxt"></div></div>
@@ -783,7 +783,7 @@ const LESSONS=[
  {id:'draw',name:'Draw',goal:'Stop stenen i huset, helst i 4-foden.',check:'draw',setup:[],
   what:'Et draw er et kast, der stopper et bestemt sted, oftest i huset. Det er grundslaget alt andet bygger på.',
   when:'Når der skal scores, når en sten skal gemmes bag en guard, eller når huset er tomt.',
-  tips:['Vægt: vælg "Knappen" (ca. 14 s hog til hog).','Sigt ca. 1 m til siden for midten. Stenen curler ind mod knappen.','Inturn curler mod højre (nedad på skærmen), outturn mod venstre.','Fej hvis stenen er for let. Fejning får den til at glide længere og curle mindre.']},
+  tips:['Vægt: vælg "Knappen" (ca. 14 s hog til hog).','Sigt ca. 1 m til siden for midten. Stenen curler ind mod knappen.','Indefra curler mod højre (nedad på skærmen), udefra mod venstre.','Fej hvis stenen er for let. Fejning får den til at glide længere og curle mindre.']},
  {id:'guard',name:'Center-guard',goal:'Læg en guard foran midten af huset, 2,5–4,5 m foran.',check:'guard',setup:[],
   what:'En guard er en sten foran huset, der beskytter sten i huset eller skaber plads at gemme sig.',
   when:'Typisk tidligt i enden for holdet uden hammer: center-guards gør det svært for modstanderen at holde huset tomt.',
@@ -1218,7 +1218,7 @@ function hint(){
     const b=goalHint(A.stones,d.check||d.goal,d.throwIdx);applyShot(b);
     A.hintTxt='<b>Træneren:</b> '+recipe(b)+' Fej hvis stenen ser for let ud.';toast('Sigte og vægt er sat');renderSide();syncCtrl();},40);
 }
-function recipe(b){return aimLabel(broomY(b.theta))+', vægt «'+wtLabel(b.v,b.s).name+'», '+(b.s>0?'inturn':'outturn')+'.';}
+function recipe(b){return aimLabel(broomY(b.theta))+', vægt «'+wtLabel(b.v,b.s).name+'», '+(b.s>0?'indefra':'udefra')+'.';}
 function why(n){
   const c=ctxNow(),myH=c.hammer===A.team;
   if(/Center-guard/.test(n))return'Uden hammer skaber en center-guard trafik, så I kan stjæle.';
@@ -1266,7 +1266,7 @@ function runAI(){
     if(tok!==A.token||A.act!=='match')return;
     const name=classify(A.stones,b.res.st,'y',b.shId,b.res.fgz);
     A.ai={y:broomY(b.theta),s:b.s,name,ist:b.res.st,ish:b.shId,fgz:b.res.fgz};toast(oppName()+': '+name,2600);
-    setCoach(teamById(G.opp).skip+' kalder <b>'+name.toLowerCase()+'</b>. '+aimLabel(A.ai.y)+', '+(b.s>0?'inturn':'outturn')+'.');
+    setCoach(teamById(G.opp).skip+' kalder <b>'+name.toLowerCase()+'</b>. '+aimLabel(A.ai.y)+', '+(b.s>0?'indefra':'udefra')+'.');
     setTimeout(()=>{if(tok!==A.token||A.act!=='match')return;const sh=noisy(b,b.kind==='hit'?sk.hit:sk.draw);if(b.kind!=='hit')sh.v*=0.994;throwNow('y',sh,planOf(A.stones,b));},1300);});
 }
 function lsdDone(team){
@@ -1440,7 +1440,7 @@ function renderSide(){
       +'<dt>Regler efter Broomgate</dt><dd>Efter 2015, hvor nye kostmaterialer kunne ridse isen og styre stenen, godkendte World Curling ét fælles materiale til fejepuder. Til VM-stævner må fejere kun bruge deres egen kost.</dd>'
       +'<dt>I dette spil</dt><dd>Retningseffekten er en forenklet model og tydeligere end i virkeligheden, hvor forskerne stadig er uenige om, hvor stor den er.</dd></dl></div>'
       +'<div class="box"><h2>Styring</h2><ul><li>Klik eller træk på isen for at flytte kosten.</li><li>På telefon og tablet: hold Fej-knappen nede, eller hold fingeren på isen, mens stenen glider.</li><li>Mellemrum eller Enter kaster. Pil op/ned sigter, pil venstre/højre ændrer vægt, R skifter rotation.</li><li>Mens stenen glider: hold pil venstre for low side, pil ned for fart og pil højre for high side (eller 1, 2, 3). Uden avanceret fejning fejer alle tre bare. Mellemrum fejer med den sidst valgte side, og 4–6 skifter strøg.</li><li>Mens du fejer, vises fejernes kondition over kosten. Korte strøg tømmer den hurtigst, og når den er næsten tom, kan fejerne kun lave svagere, lange strøg. Spillere med lav fejeevne bliver hurtigere trætte. Hård fejning slider også på fejerne gennem kampen: den hvide streg på bjælken viser, hvor meget de højst kan komme op på. I en turnering følger en del af trætheden med til næste kamp.</li><li>Hold musen over en spiller i scoretavlen for at se evner, moral og kampstatistik.</li></ul></div>'
-      +'<div class="box"><h2>Ordbog</h2><dl><dt>Hammer</dt><dd>Den sidste sten i enden.</dd><dt>Shot-sten</dt><dd>Stenen nærmest knappen lige nu.</dd><dt>Stjæle</dt><dd>At score uden hammeren.</dd><dt>Blank ende</dt><dd>En ende uden point.</dd><dt>Inturn / outturn</dt><dd>Rotationen. Stenen curler i rotationens retning, mest til sidst når den er langsom.</dd><dt>Fejning</dt><dd>Smelter en tynd vandfilm: stenen glider længere og curler mindre.</dd><dt>Hog–hog tid</dt><dd>Tiden mellem hoglinjerne. Draw ca. 14 s, takeout 8–11 s.</dd><dt>Draw, guard, takeout</dt><dd>Stop et sted, læg en skjold-sten, slå en sten ud.</dd><dt>Freeze, raise, tap back</dt><dd>Stop op ad en sten, skub en sten frem, skub forsigtigt bagud.</dd><dt>Peel, double, hit and roll</dt><dd>Hård takeout af guard, to sten ud, takeout hvor din sten ruller videre.</dd><dt>Skip, third, second, lead</dt><dd>Holdets fire roller. Skippen står i huset, holder kosten og bestemmer taktikken.</dd></dl></div>';
+      +'<div class="box"><h2>Ordbog</h2><dl><dt>Hammer</dt><dd>Den sidste sten i enden.</dd><dt>Shot-sten</dt><dd>Stenen nærmest knappen lige nu.</dd><dt>Stjæle</dt><dd>At score uden hammeren.</dd><dt>Blank ende</dt><dd>En ende uden point.</dd><dt>Indefra / udefra</dt><dd>Rotationen. Stenen curler i rotationens retning, mest til sidst når den er langsom.</dd><dt>Fejning</dt><dd>Smelter en tynd vandfilm: stenen glider længere og curler mindre.</dd><dt>Hog–hog tid</dt><dd>Tiden mellem hoglinjerne. Draw ca. 14 s, takeout 8–11 s.</dd><dt>Draw, guard, takeout</dt><dd>Stop et sted, læg en skjold-sten, slå en sten ud.</dd><dt>Freeze, raise, tap back</dt><dd>Stop op ad en sten, skub en sten frem, skub forsigtigt bagud.</dd><dt>Peel, double, hit and roll</dt><dd>Hård takeout af guard, to sten ud, takeout hvor din sten ruller videre.</dd><dt>Skip, third, second, lead</dt><dd>Holdets fire roller. Skippen står i huset, holder kosten og bestemmer taktikken.</dd></dl></div>';
   }
   s.innerHTML=h;
   for(const d of s.querySelectorAll('details[data-k]'))d.ontoggle=()=>{A.op[d.dataset.k]=d.open;};
@@ -2607,7 +2607,7 @@ function replayTick(dt,now){
 }
 // ---------- guided first match ----------
 const TUT=[['Sigte og vægt','Den røde kost viser, hvor du sigter, og vægten bestemmer, hvor langt stenen glider. Den stiplede ring viser, hvor stenen ender. Træneren har sat kastet: tryk mellemrum for at kaste.'],
- ['Curl','Stenen drejer og bøjer af til sidst: inturn curler nedad på skærmen, outturn opad. Derfor står kosten til siden for målet. Kast igen.'],
+ ['Curl','Stenen drejer og bøjer af til sidst: indefra curler nedad på skærmen, udefra opad. Derfor står kosten til siden for målet. Kast igen.'],
  ['Fejning','Mens stenen glider, kan du feje: hold pil ned. Fejning får stenen til at glide længere og curle mindre. Fej, når skippen råber "Hårdt!", og stop, når han råber stop.'],
  ['Frizonen','Sten foran huset er guards. De første 5 sten i enden må modstanderens guards ikke slås ud. Derfor lægger man ofte guards tidligt.'],
  ['Takeout','Med meget vægt slår du en sten ud af spil. Se på vægten: "Normal takeout" i stedet for "Knappen". En hård sten curler næsten ikke.'],
