@@ -134,7 +134,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .lu.y{justify-content:flex-end}
 .pl{position:relative;background:#16222f;border:1.5px solid transparent;color:#c9d6e6;border-radius:999px;padding:3px 10px;font-size:13px;min-height:28px;white-space:nowrap}
 .pl b{color:#8fa3ba;font-weight:600}
-.mo{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.mo{display:inline-block;width:0;height:0;border-radius:0;border-left:4px solid transparent;border-right:4px solid transparent;margin-right:6px;vertical-align:2px}
+.mo.up{border-bottom:7px solid #5BD69A}.mo.dn{border-top:7px solid #FF9F7A}
 .nbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:6px}.nbar span{flex-basis:100%;font-size:13px}.nbar .hbtn{min-height:34px;padding:4px 10px;font-size:13px}
 .tmini .tnote{grid-column:1/-1;color:var(--mut);font-size:13px}
 .bdg{width:14px;height:14px;vertical-align:-2px;margin-left:5px;color:#5fd08f}.pl.cur .bdg{color:#ffd24a}
@@ -178,6 +179,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .wrap.full .phys{display:none}
 .wrap.full .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
 @media(min-width:601px){.wrap.full .fig{aspect-ratio:auto;max-height:none;height:clamp(340px,calc(100vh - 318px),860px)}}
+@media(min-width:981px){.wrap.full #throwBtn,.wrap.full #sweepBtn{min-width:150px}}
 @media(min-width:981px){.wrap.full .ctrl{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;margin-top:10px}.wrap.full .acts{grid-column:auto;flex-wrap:nowrap}.wrap.full .swrow{grid-column:1/-1}}
 @media(max-width:600px){.sbar{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}.brand{flex-wrap:wrap;gap:6px 8px}.brand h1{font-size:22px;white-space:nowrap}.brand svg{width:28px;height:28px}.hbtn{padding:6px 10px;min-height:40px}.sbar{padding:6px 10px;gap:6px 10px}.sbx{font-size:30px}.sbn{font-size:14px}.sbe{display:none}.sbt,.sbt.y{grid-template-columns:minmax(0,1fr);grid-template-areas:"n" "x"}.sbt.y .sbn,.sbt.y .sbx{text-align:right}.sbm b{font-size:17px}}
 .swq{display:flex;gap:6px}.swq[hidden],.btn[hidden]{display:none}.swq .btn{min-width:0;padding:10px 12px;white-space:nowrap}
@@ -264,7 +266,7 @@ select{font:inherit;font-size:16px;width:100%;min-height:44px;border:1.5px solid
 .fb{margin:6px 0 10px}
 dl{margin:0}dt{font-weight:700;margin-top:8px}dd{margin:0 0 4px;color:var(--mut)}
 @media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.ctrl{grid-template-columns:auto minmax(0,1fr)}.ctrl .grp.aim{grid-column:1/-1}}
-@media(max-width:600px){.fig{position:sticky;top:0;z-index:5}.brand h1{font-size:26px}.tabs button{padding:6px 12px}.ctrl{grid-template-columns:minmax(0,1fr)}.list{grid-template-columns:minmax(0,1fr)}.fig{aspect-ratio:auto;height:clamp(280px,84vw,420px)}.btn.primary{flex:1}}
+@media(max-width:600px){.fig{position:sticky;top:0;z-index:5}.brand h1{font-size:26px}.tabs button{padding:6px 12px}.ctrl{grid-template-columns:minmax(0,1fr)}.list{grid-template-columns:minmax(0,1fr)}.fig{aspect-ratio:auto;height:clamp(280px,84vw,420px)}.btn.primary,#sweepBtn{flex:1}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 /* ---------- look: championship TV graphics (overrides the older light look above) ---------- */
 @font-face{font-family:"Sofia Sans Condensed";src:url(/fonts/sofia-sans-condensed-latin-500-normal.woff2) format("woff2");font-weight:400 500;font-display:swap}
@@ -303,6 +305,54 @@ h1,h2,h3,.sbx,.mcard b,.big,.sbm b,.tb1 b,.tours b,.et,.es{font-weight:800}
 input[type=range]{accent-color:var(--red)}
 .st5{width:64px;height:6px;background:var(--line);letter-spacing:0;vertical-align:middle}.st5 i{bottom:0;background:var(--blue2)}
 .sbm .fgz{display:inline-block;background:var(--yel);color:var(--bg);font-weight:700;padding:0 6px;margin-left:4px}
+/* ---------- match side panel ---------- */
+.sbar .sbc{grid-column:1/-1}
+.teams .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.side .lu{flex-direction:column;align-items:stretch;gap:3px;border-top:0;padding-top:8px}
+.side .lu.r{box-shadow:inset 0 3px 0 var(--red)}.side .lu.y{box-shadow:inset 0 3px 0 var(--yel)}
+.side .pl{text-align:left;white-space:normal;padding:6px 10px}
+.side details>summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.side details>summary::-webkit-details-marker{display:none}
+.side details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 4px 4px}
+.side details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.side details>summary:focus-visible{box-shadow:inset 0 0 0 2px var(--blue2)}
+.teams .tcard{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.teams .tcard>summary{font-size:15px;color:var(--mut)}
+.teams .tcard .box{padding:8px 0 0;background:none;border:0}.teams .tcard .box h3{display:none}
+.more .mbody{display:grid;gap:10px;margin-top:10px}.more .nm h3{margin:6px 0 8px}
+@media(max-width:600px){.teams .tcols{grid-template-columns:minmax(0,1fr)}.side .pl b{display:inline}}
+/* while the stone slides, Fej is the main action: same shape as Kast, in the sheet's blue; white while sweeping */
+#sweepBtn:not(:disabled){background:var(--blue);border-color:var(--blue);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);padding-right:26px}
+#sweepBtn.on{background:#fff;border-color:#fff;color:var(--bg)}
+/* ---------- club scoreboard ---------- */
+.sbar.hb .hbd{grid-column:1/3;grid-row:1}.sbar.hb .sbm{grid-column:3;grid-row:1}
+.hbd{display:grid;grid-template-columns:auto repeat(var(--n),minmax(0,1fr)) auto auto;font-family:"Sofia Sans Condensed",sans-serif;position:relative}
+.hbd .r1{grid-row:1}.hbd .r2{grid-row:2}.hbd .r3{grid-row:3}
+.hbd .lab{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0;max-width:220px;padding-right:14px;font-size:17px;font-weight:600;white-space:nowrap}
+.hbd .lab .nm{overflow:hidden;text-overflow:ellipsis}.hbd .lab .ham{margin-left:0}.hbd .cd{display:none}
+.hbd .hk{position:relative;height:31px;display:flex;justify-content:center;align-items:flex-start;padding-top:6px}
+.hbd .hk.r1{background:rgba(226,35,59,.17)}.hbd .hk.r3{background:rgba(255,198,41,.12)}
+.hbd .hk::before{content:"";position:absolute;top:2px;left:50%;width:2px;height:5px;margin-left:-1px;background:#41557a}
+.plt{display:block;min-width:26px;padding:3px 4px 2px;background:#fff;color:var(--bg);font:800 18px/1 "Sofia Sans Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(0,0,0,.4);transform-origin:50% -5px}
+.plt.new{animation:hang .7s cubic-bezier(.3,.7,.4,1) both}
+@keyframes hang{0%{transform:translateY(-16px) rotate(-12deg);opacity:0}45%{transform:translateY(0) rotate(7deg);opacity:1}75%{transform:rotate(-3deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.plt.new{animation:none}}
+.hbd .pt{text-align:center;font-size:13px;line-height:1.3;color:var(--mut);padding:1px 0;font-variant-numeric:tabular-nums}
+.hbd .pt.tr,.hbd .pt.ty{color:#fff;font-weight:800}
+.hbd .pt.tr{box-shadow:inset 0 2px 0 var(--red)}.hbd .pt.ty{box-shadow:inset 0 -2px 0 var(--yel)}.hbd .pt.tr.ty{box-shadow:inset 0 2px 0 var(--red),inset 0 -2px 0 var(--yel)}
+.hbd .bl{grid-column:-3/-2;grid-row:1/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.hbd .bl:not(:empty){padding-left:12px}.hbd .bl small{font-size:12px;color:var(--mut)}
+.hbd .bl span{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:70px}.hbd .bl .plt{min-width:20px;font-size:14px}
+.hbd .lf{grid-column:-2/-1;display:flex;align-items:center;gap:3px;padding-left:14px}
+.hbd .lf u{width:9px;height:9px;border-radius:50%;border:1.5px solid #7b8794}.hbd .lf u.r{background:var(--red);border-color:var(--red)}.hbd .lf u.y{background:var(--yel);border-color:var(--yel)}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+  .sbar.hb{grid-template-columns:minmax(0,1fr) 104px}.sbar.hb .hbd{grid-column:1}.sbar.hb .sbm{grid-column:2}
+  .hbd .nm,.hbd .lf{display:none}.hbd .cd{display:inline}
+  .hbd .lab{font-size:14px;gap:4px;padding-right:6px}
+  .hbd .hk{height:23px;padding-top:4px}.hbd .hk::before{height:4px}
+  .hbd .plt{min-width:0;width:calc(100% - 3px);max-width:22px;font-size:14px;padding:2px 0 1px}
+  .hbd .pt{font-size:11px;line-height:1.2;padding:0}
+  .hbd .bl:not(:empty){padding-left:6px}.hbd .bl small{font-size:10px}.hbd .bl span{max-width:46px}.hbd .bl .plt{width:auto;min-width:16px;font-size:12px}
+}
 /* ---------- phones and touch ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -322,7 +372,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   .tabs button{flex:none;min-height:40px;padding:6px 12px;font-size:15px;white-space:nowrap}
   .wrap.full{padding:8px 8px 24px;gap:12px}
   .sbar{padding:6px 10px;gap:4px 8px}
-  .lu,.sbm br,.sbm br~span{display:none}
+  .thn,.sbm br,.sbm br~span{display:none}
   .sbm b{font-size:15px}
   .sbm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.3}
   .sbc{padding-top:2px}
@@ -370,7 +420,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   .wrap.full .fig{grid-column:1;grid-row:2;aspect-ratio:auto;max-height:none;min-height:0}
   .wrap.full .ctrl{grid-column:2;grid-row:1/span 2;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:0}
   .sbar{padding:4px 12px;gap:2px 12px}
-  .lu,.sbe,.sbm br,.sbm br~span{display:none}
+  .thn,.sbe,.sbm br,.sbm br~span{display:none}
   .sbm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.3}
   .wrap.full .swrow>div:first-child,.wrap.full .swrow .sub{display:none}
   .wrap.full .swrow .seg button{flex:1;padding:6px 4px;font-size:14px;min-height:38px}
@@ -1052,7 +1102,7 @@ function syncCtrl(){
   if(A.phase==='timing'){$('throwBtn').disabled=false;$('throwBtn').textContent='Stop';}
   const lock=!!autoL();
   for(const id of['wt','aim','spinIn','spinOut'])$(id).disabled=lock||!(my||A.phase==='result');
-  $('advSw').checked=A.adv;$('advSw').disabled=!!(A.act==='match'&&G&&G.net);$('swRow').hidden=!A.adv;$('sweepBtn').hidden=A.adv;$('swQuick').hidden=!A.adv;
+  $('advSw').checked=A.adv;$('advSw').disabled=!!(A.act==='match'&&G&&G.net);$('swRow').hidden=!A.adv;$('throwBtn').hidden=mov;$('sweepBtn').hidden=A.adv||!mov;$('swQuick').hidden=!A.adv||!mov;$('hintBtn').hidden=!(my||mov);
   document.querySelectorAll('#swQuick button').forEach(b=>{b.disabled=!(mov&&canSw());b.classList.toggle('on',A.sweep&&mov&&A.swSide===b.dataset.q);});
   document.querySelectorAll('#swSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===A.swSide));
   document.querySelectorAll('#swStroke button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===A.swStroke));
@@ -1079,6 +1129,7 @@ sw.addEventListener('pointerdown',sOn);sw.addEventListener('pointerup',sOff);sw.
 addEventListener('keydown',e=>{
   if(A.menu)return;
   if(e.target.tagName==='SELECT')return;
+  if(e.target.closest&&e.target.closest('#side'))return; // keys in the side panel belong to its own buttons and menus, not to the throw
   const my=A.phase==='aim'&&HUM();
   if(!$('endScr').hidden)return;
   if(e.code==='Space'){if(e.target.tagName==='INPUT'&&e.target.type==='text')return;e.preventDefault();if(e.repeat&&A.phase!=='moving')return;if(A.phase==='moving'&&canSw()){A.sweep=true;syncCtrl();}else if(A.phase==='timing')tmHit();else if(my)playerThrow();else if(A.phase==='result')resetScene();return;}
@@ -1094,7 +1145,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight'){A.wt=Math.min(1000,A.wt+(e.shiftKey?20:4));e.preventDefault();}
   else if(e.key==='r'||e.key==='R')A.spin=-A.spin;else return;
   syncCtrl();});
-addEventListener('keyup',e=>{if(e.key==='w'||e.key==='W')A.sweepO=false;if(A.menu)return;if(e.code==='Space'&&!(e.target.tagName==='INPUT'&&e.target.type==='text'))e.preventDefault();if(e.code==='Space'||/^Arrow(Left|Down|Right)$/.test(e.key)||(A.adv&&/^[1-3]$/.test(e.key)))sOff();});
+addEventListener('keyup',e=>{if(e.key==='w'||e.key==='W')A.sweepO=false;if(A.menu)return;if(e.code==='Space'&&!(e.target.tagName==='INPUT'&&e.target.type==='text')&&!(e.target.closest&&e.target.closest('#side')))e.preventDefault();if(e.code==='Space'||/^Arrow(Left|Down|Right)$/.test(e.key)||(A.adv&&/^[1-3]$/.test(e.key)))sOff();});
 let drag=false;
 const aimFrom=e=>{const r=cv.getBoundingClientRect();let y=(e.clientY-r.top-mainOY)/mainK-C.HW-0.1;A.aim=Math.max(-2.2,Math.min(2.2,Math.round(y*100)/100));syncCtrl();};
 cv.addEventListener('pointerdown',e=>{if(A.phase==='moving'&&canSw()){A.sweep=true;syncCtrl();return;}if(!(A.phase==='aim'&&HUM())||(G&&G.net&&NET.saving))return;{const Q=A.panes&&A.panes[1],r=cv.getBoundingClientRect();if(Q&&e.clientX-r.left<Q.vx+Q.vw&&e.clientY-r.top>Q.vy)return;}drag=true;cv.setPointerCapture(e.pointerId);aimFrom(e);});
@@ -1300,6 +1351,33 @@ function trainBar(){
   $('tbAll').onclick=()=>{leaveGame();showMenu('train');};
   fitFig();
 }
+// A club scoreboard as it hangs at the end of the sheet in a curling hall. The fixed numbers on the middle
+// row are points; the movable plates are end numbers. After an end, its plate is hung in the scoring
+// team's row under that team's new total, and a blank end's plate is hung to the side.
+const CODES={Danmark:'DEN',Sverige:'SWE',Skotland:'SCO',Schweiz:'SUI',Norge:'NOR',Italien:'ITA',Tyskland:'GER',Canada:'CAN',USA:'USA',Japan:'JPN',Kina:'CHN',Sydkorea:'KOR',Tjekkiet:'CZE',Polen:'POL',Tyrkiet:'TUR',Australien:'AUS'};
+const teamCode=n=>CODES[n]||(String(n).replace(/[^A-Za-zÆØÅæøåÄÖÜäöü]/g,'').slice(0,3).toUpperCase()||'?');
+let hbMatch=null,hbSeen=null;const hbAt={};
+function hallBoard(){
+  const pl={r:[],y:[]},blank=[],cum={r:0,y:0},m=Math.max(G.sc.r.length,G.sc.y.length);
+  for(let i=0;i<m;i++){const a=G.sc.r[i],b=G.sc.y[i];if(a==null&&b==null)continue;
+    if(a>0){cum.r+=a;pl.r.push([cum.r,i+1]);}else if(b>0){cum.y+=b;pl.y.push([cum.y,i+1]);}else blank.push(i+1);}
+  const N=Math.max(8,G.base+2,cum.r+2,cum.y+2),now=performance.now();
+  // a plate that was just hung swings onto its hook; re-renders during the swing keep its timing
+  const key=JSON.stringify([G.mode,G.my,G.opp,G.names,G.base]),keys=[...pl.r.map(p=>'r'+p[1]),...pl.y.map(p=>'y'+p[1]),...blank.map(e=>'b'+e)];
+  if(hbMatch===key&&hbSeen)for(const k of keys)if(!hbSeen.has(k))hbAt[k]=now;
+  hbMatch=key;hbSeen=new Set(keys);
+  const plate=k=>{const t=hbAt[k]!=null?now-hbAt[k]:1e9;return'<b class="plt'+(t<700?' new" style="animation-delay:-'+Math.round(t)+'ms':'')+'">'+k.slice(1)+'</b>';};
+  const nm=t=>t==='r'?meName():oppName();
+  const lab=(t,row)=>'<div class="lab '+row+'"><span class="dot '+t+'"></span><span class="nm">'+esc(nm(t))+'</span><span class="cd">'+esc(teamCode(nm(t)))+'</span>'+(G.hammer===t&&!G.over?'<span class="ham" title="Hammer: sidste sten i enden">H</span>':'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div>';
+  const row=(t,r)=>{let h=lab(t,r);for(let c=1;c<=N;c++){const p=pl[t].find(x=>x[0]===c);h+='<div class="hk '+r+'">'+(p?plate(t+p[1]):'')+'</div>';}return h;};
+  const left=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let x='';for(let i=0;i<SPT();i++)x+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';return x;};
+  let mid='<div class="lab r2"></div>';for(let c=1;c<=N;c++)mid+='<div class="pt r2'+(cum.r===c?' tr':'')+(cum.y===c?' ty':'')+'">'+c+'</div>';
+  const say=esc(nm('r'))+' '+cum.r+', '+esc(nm('y'))+' '+cum.y+(G.over?'':'. '+esc(nm(G.hammer))+' har hammeren');
+  return'<div class="hbd" role="img" aria-label="Stilling: '+say+'" style="--n:'+N+'">'+row('r','r1')+mid+row('y','r3')
+    +'<div class="bl">'+(blank.length?'<small>Blank</small><span>'+blank.map(e=>plate('b'+e)).join('')+'</span>':'')+'</div>'
+    +'<div class="lf r1">'+left('r')+'</div><div class="lf r3">'+left('y')+'</div></div>';
+}
+const thrName=()=>{if(G.mp||(G.duo&&G.duo[A.team])||A.phase==='end')return'';const p=(roster(A.team)||[])[kThrower()];return p&&p.n?'<span class="thn">: '+esc(p.n)+'</span>':'';};
 function renderScore(){
   A.nosheet=A.tab==='tour'||A.tab==='rules';document.querySelector('.wrap').classList.toggle('nosheet',A.nosheet);
   if(A.tab==='lessons'||A.tab==='tactics'){trainBar();return;}
@@ -1310,35 +1388,33 @@ function renderScore(){
   const team=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let ends='',dots='';
     for(let i=0;i<n;i++)ends+='<i'+(i===G.end&&!G.over?' class="cur"':'')+'>'+(G.sc[t][i]??'·')+'</i>';for(let i=0;i<SPT();i++)dots+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';
     return'<div class="sbt '+t+'"><div class="sbn"><span class="dot '+t+'"></span>'+esc(t==='r'?meName():oppName())+(G.hammer===t&&!G.over?'<span class="ham" title="Hammer: sidste sten i enden">H</span>':'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div><div class="sbe">'+(t==='r'?ends+'<s></s>'+dots:dots+'<s></s>'+ends)+'</div><div class="sbx">'+tot(t)+'</div></div>';};
-  const st=G.lsd?(G.mp?esc(nameOf(A.team))+': ':'')+'Last Stone Draw':G.over?'Kampen er slut':A.phase==='end'?'Enden er slut':(HUM()&&(!G.mp||G.net)?'Din tur':esc(nameOf(A.team))+' kaster')+', sten '+(G.throwIdx+1)+' af '+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?'Ingen takeouts':'Frizone')+'</span>':'')+(G.over||A.phase==='end'?'':(()=>{const d=G.duo&&G.duo[A.team],k=kThrower();return d?'<br>'+esc(d[k%2])+' kaster, '+esc(d[1-k%2])+' fejer':'';})());
-  el.innerHTML=team('r')+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?'Ekstra-ende':'Ende '+(G.end+1)+' af '+G.base)+(G.md?' · mixed doubles':'')+(G.skins?' · skins, pulje '+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?' <button class="hbtn" id="toBtn">Timeout</button>':'')+'</div>'+team('y')+lineupHtml('r')+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>'+lineupHtml('y');
+  const st=G.lsd?(G.mp?esc(nameOf(A.team))+': ':'')+'Last Stone Draw':G.over?'Kampen er slut':A.phase==='end'?'Enden er slut':(HUM()&&(!G.mp||G.net)?'Din tur':esc(nameOf(A.team))+' kaster')+thrName()+', sten '+(G.throwIdx+1)+' af '+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?'Ingen takeouts':'Frizone')+'</span>':'')+(G.over||A.phase==='end'?'':(()=>{const d=G.duo&&G.duo[A.team],k=kThrower();return d?'<br>'+esc(d[k%2])+' kaster, '+esc(d[1-k%2])+' fejer':'';})());
+  const board=G.skins?'':hallBoard();if(board)el.className='sbar hb';
+  el.innerHTML=(board||team('r'))+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?'Ekstra-ende':'Ende '+(G.end+1)+' af '+G.base)+(G.md?' · mixed doubles':'')+(G.skins?' · skins, pulje '+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?' <button class="hbtn" id="toBtn">Timeout</button>':'')+'</div>'+(board?'':team('y'))+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>';
   if(G.net)netBarBind();
   {const tb=$('toBtn');if(tb)tb.onclick=()=>{G.to[A.team]--;G.toT=60;toast('Timeout: uret står stille i ét minut',2500);renderSide();};}
   fitFig();
 }
 function renderSide(){
   renderScore();
-  const s=$('side');let h='';
+  const s=$('side');let h='',more='';A.op=A.op||{};
   if(A.tab==='match'){
     if(A.act==='duel'){h=duelSide();}
     else if(!G){h='<div class="box"><h2>Ingen kamp i gang</h2><p>'+(A.mode==='quick'?'Start en kamp nedenfor.':A.mode==='mp'?'Start en kamp fra menuen.':'Vælg din næste kamp under fanen '+(A.mode==='career'?'Karriere':'Turnering')+'.')+'</p></div>';}
     else{
-      const n=Math.max(G.ends,G.sc.r.length);let hd='<th></th>',rr='',ry='';
-      for(let i=0;i<n;i++){const cur=i===G.end&&!G.over?' class="cur"':'';hd+='<th'+cur+'>'+(i>=G.base?'X':i+1)+'</th>';
-        rr+='<td'+cur+'>'+(G.sc.r[i]??'')+'</td>';ry+='<td'+cur+'>'+(G.sc.y[i]??'')+'</td>';}
-      const hm=t=>G.hammer===t&&!G.over?'<span class="ham" title="Hammer: sidste sten i enden">H</span>':'';
-      const left=t=>{let x='';const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);for(let i=0;i<SPT();i++)x+='<i class="'+(i<SPT()-done?t:'g')+'"></i>';return x;};
-      const st=G.over?'Kampen er slut.':A.phase==='end'?'Enden er slut.':(HUM()&&(!G.mp||G.net)?'Din tur':nameOf(A.team)+' kaster')+': sten '+(G.throwIdx+1)+' af '+NST()+(A.mode==='career'&&K&&HUM()?' · '+ROLES[kThrower()]+' '+K.players[kThrower()].n:'');
-      h+='<div class="box">'+(G.tour&&T?'<p class="status" style="margin:0 0 6px">'+T.name+' · '+G.label+'</p>':'')+'<div style="overflow-x:auto"><table class="score"><thead><tr>'+hd+'<th>Total</th></tr></thead><tbody><tr><td><span class="dot r"></span>'+esc(meName())+hm('r')+'</td>'+rr+'<td class="tot">'+tot('r')+'</td></tr><tr><td><span class="dot y"></span>'+oppName()+hm('y')+'</td>'+ry+'<td class="tot">'+tot('y')+'</td></tr></tbody></table></div>'
-        +'<div class="left" aria-label="Dine sten tilbage">'+left('r')+'</div><div class="left" aria-label="Modstanderens sten tilbage">'+left('y')+'</div>'
-        +'<p class="status">'+st+'</p>'
-        +(G.log.length?'<ul class="log">'+G.log.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+'</div>'
-        +reviewHtml()+(G.mp?'':teamCard(teamById(G.opp)))+(!G.over&&!G.lsd&&HUM()&&A.phase==='aim'?'<div class="box"><button class="btn" id="giveUp" style="width:100%">'+(A.guArm?'Klik igen for at give op':'Giv op')+'</button><p class="sub" style="margin:6px 0 0">Man kan kun give op, når det er ens egen tur.</p></div>':'');
+      // the score, stones left and whose turn it is are on the board above; here: the teams, the history, the menu
+      const fold=(k,title,body,cls)=>'<details class="'+(cls||'box')+'" data-k="'+k+'"'+(A.op[k]?' open':'')+'><summary>'+title+'</summary>'+body+'</details>';
+      h+=reviewHtml()+'<div class="box teams"><h3>Holdene</h3><div class="tcols">'+lineupHtml('r')+lineupHtml('y')+'</div>'
+        +(G.mp?'':fold('opp','Om '+esc(oppName()),teamCard(teamById(G.opp)),'tcard'))+'</div>'
+        +(G.log.length?fold('log','Kampforløb','<ul class="log">'+G.log.map(x=>'<li>'+x+'</li>').join('')+'</ul>'):'');
+      if(!G.over&&!G.lsd&&HUM()&&A.phase==='aim')more+='<button class="btn" id="giveUp">'+(A.guArm?'Tryk igen for at give op':'Giv op')+'</button>';
     }
-    if(A.mode==='mp'){if(G&&!G.net&&!G.friend&&A.act!=='duel')h+='<div class="box"><button class="btn" id="mpNew" style="width:100%">'+(A.quitArm?'Klik igen for at starte forfra':'Start kampen forfra')+'</button></div>';}
-    else if(A.mode==='quick')h+='<div class="box"><h3 style="margin-top:0">Ny kamp</h3><div class="row"><div><label for="mEnds">Ender</label><select id="mEnds">'+[2,4,6,8].map(n=>'<option'+(n===(G?.base||6)?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+    if(A.mode==='mp'){if(G&&!G.net&&!G.friend&&A.act!=='duel')more+='<button class="btn" id="mpNew">'+(A.quitArm?'Tryk igen for at starte forfra':'Start kampen forfra')+'</button>';}
+    else if(A.mode==='quick')more+='<div class="nm"><h3>Ny kamp</h3><div class="row"><div><label for="mEnds">Ender</label><select id="mEnds">'+[2,4,6,8].map(n=>'<option'+(n===(G?.base||6)?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
       +'<div><label for="mOpp">Modstander</label><select id="mOpp">'+teamOpts('')+'</select></div></div>'
       +'<button class="btn" id="mNew" style="margin-top:10px;width:100%">Start ny kamp</button></div>';
+    // rare actions live in a closed menu during a match; with no match the new-match form is the point of the page
+    if(more)h+=G&&A.act!=='duel'?'<details class="box more" data-k="more"'+(A.op.more?' open':'')+'><summary>Kampmenu</summary><div class="mbody">'+more+'</div></details>':'<div class="box">'+more+'</div>';
   }else if(A.tab==='tour'){h+=tourHtml();
   }else if(A.tab==='lessons'){
     const L=LESSONS[A.li];
@@ -1354,7 +1430,7 @@ function renderSide(){
       +'<div class="box"><h3 style="margin-top:0">Grundprincipper</h3><ul><li><b>Hammeren</b> (sidste sten) er en fordel. Med den vil du score 2 eller mere.</li><li>Med hammer: hold midten åben, læg hjørne-guards. Kun 1 point muligt? Overvej en blank ende.</li><li>Uden hammer: center-guards og trafik. Målet er at stjæle eller tvinge modstanderen til 1.</li><li>Fører du: takeouts og et rent hus.</li><li>Er du bagud: guards og mange sten i spil.</li><li>Frizonen: de første 5 sten må ikke slå modstanderens guards ud.</li></ul></div>';
   }else{
     h+='<div class="box"><h2>Banen</h2><dl><dt>Huset</dt><dd>Ringene ved enden: 12-foden (yderst, blå), 8-foden, 4-foden (rød) og knappen i midten.</dd><dt>Tee-linjen</dt><dd>Går gennem knappen. Fra den må begge hold feje.</dd><dt>Hoglinjen</dt><dd>En kastet sten skal helt over den fjerne hoglinje for at blive i spil.</dd><dt>Backlinjen</dt><dd>En sten der er helt bag den, er ude.</dd><dt>Frizonen</dt><dd>Området mellem hoglinjen og tee-linjen, uden for huset (skraveret).</dd></dl></div>'
-      +'<div class="box"><h2>Regler kort</h2><ul><li>Hvert hold har fire spillere, der hver kaster to sten i træk, skiftevis med modstanderen: 8 sten pr. hold pr. ende.</li><li><b>Scoring:</b> kun holdet med stenen nærmest knappen scorer: 1 point for hver sten i eller rørende huset, der er nærmere end modstanderens bedste.</li><li><b>I spil:</b> en sten skal ligge helt over den fjerne hoglinje, medmindre den har ramt en anden sten. Rører den sidelinjen, eller er den helt over backlinjen, er den ude.</li><li><b>Frizonen (5-stens-reglen):</b> før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.</li><li><b>No-tick-reglen:</b> før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.</li><li><b>Hammeren:</b> holdet der scorer, kaster først i næste ende. Ved blank ende beholdes rækkefølgen. I første ende afgøres den med Last Stone Draw: tættest på knappen vælger.</li><li><b>Uafgjort:</b> der spilles ekstra-ender, til et hold scorer.</li><li><b>Fejning:</b> man må feje sin egen sten hele vejen. Modstanderen må først feje den bag tee-linjen. Det sidste er ikke med i spillet.</li><li><b>Tænketid:</b> i rigtige kampe har hvert hold 38 minutter til 10 ender. Slår du uret til under Indstillinger, får du 2½ minut pr. ende, og løber tiden ud, er kampen tabt.</li><li><b>Give op:</b> et hold må give op, når det selv har turen.</li><li><b>Ikke med i spillet:</b> timeouts og hoglinje-fejl ved afleveringen.</li></ul><p class="sub">Efter World Curlings regler, 2026-udgaven.</p></div>'
+      +'<div class="box"><h2>Regler kort</h2><ul><li>Hvert hold har fire spillere, der hver kaster to sten i træk, skiftevis med modstanderen: 8 sten pr. hold pr. ende.</li><li><b>Scoring:</b> kun holdet med stenen nærmest knappen scorer: 1 point for hver sten i eller rørende huset, der er nærmere end modstanderens bedste.</li><li><b>Pointtavlen</b> er en klubtavle som i hallen: tallene i midten er point, og pladerne er endenumre. Efter hver ende hænges endens nummer i det scorende holds række ud for holdets samlede point. En blank ende hænges ude i siden.</li><li><b>I spil:</b> en sten skal ligge helt over den fjerne hoglinje, medmindre den har ramt en anden sten. Rører den sidelinjen, eller er den helt over backlinjen, er den ude.</li><li><b>Frizonen (5-stens-reglen):</b> før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.</li><li><b>No-tick-reglen:</b> før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.</li><li><b>Hammeren:</b> holdet der scorer, kaster først i næste ende. Ved blank ende beholdes rækkefølgen. I første ende afgøres den med Last Stone Draw: tættest på knappen vælger.</li><li><b>Uafgjort:</b> der spilles ekstra-ender, til et hold scorer.</li><li><b>Fejning:</b> man må feje sin egen sten hele vejen. Modstanderen må først feje den bag tee-linjen. Det sidste er ikke med i spillet.</li><li><b>Tænketid:</b> i rigtige kampe har hvert hold 38 minutter til 10 ender. Slår du uret til under Indstillinger, får du 2½ minut pr. ende, og løber tiden ud, er kampen tabt.</li><li><b>Give op:</b> et hold må give op, når det selv har turen.</li><li><b>Ikke med i spillet:</b> timeouts og hoglinje-fejl ved afleveringen.</li></ul><p class="sub">Efter World Curlings regler, 2026-udgaven.</p></div>'
       +'<div class="box"><h2>Fejeteori</h2><dl><dt>High side og low side</dt><dd>Low side er den side stenen curler hen imod, high side den side den curler væk fra. Fejning på den ene halvdel skubber stenen mod den modsatte side: low side retter ud, high side giver mere curl.</dd>'
       +'<dt>Én eller to fejere</dt><dd>Skal linjen ændres, fejer kun én: to fejere ophæver hinandens retningseffekt. Skal stenen bare længere, fejer begge med fart og tryk.</dd>'
       +'<dt>Korte eller lange strøg</dt><dd>Eliten fejer med korte, hurtige strøg (ca. 10 cm, 4 i sekundet) og stort tryk. Det vigtigste er tryk og fart i kosthovedet; lange strøg giver typisk mindre af begge.</dd>'
@@ -1366,6 +1442,7 @@ function renderSide(){
       +'<div class="box"><h2>Ordbog</h2><dl><dt>Hammer</dt><dd>Den sidste sten i enden.</dd><dt>Shot-sten</dt><dd>Stenen nærmest knappen lige nu.</dd><dt>Stjæle</dt><dd>At score uden hammeren.</dd><dt>Blank ende</dt><dd>En ende uden point.</dd><dt>Inturn / outturn</dt><dd>Rotationen. Stenen curler i rotationens retning, mest til sidst når den er langsom.</dd><dt>Fejning</dt><dd>Smelter en tynd vandfilm: stenen glider længere og curler mindre.</dd><dt>Hog–hog tid</dt><dd>Tiden mellem hoglinjerne. Draw ca. 14 s, takeout 8–11 s.</dd><dt>Draw, guard, takeout</dt><dd>Stop et sted, læg en skjold-sten, slå en sten ud.</dd><dt>Freeze, raise, tap back</dt><dd>Stop op ad en sten, skub en sten frem, skub forsigtigt bagud.</dd><dt>Peel, double, hit and roll</dt><dd>Hård takeout af guard, to sten ud, takeout hvor din sten ruller videre.</dd><dt>Skip, third, second, lead</dt><dd>Holdets fire roller. Skippen står i huset, holder kosten og bestemmer taktikken.</dd></dl></div>';
   }
   s.innerHTML=h;
+  for(const d of s.querySelectorAll('details[data-k]'))d.ontoggle=()=>{A.op[d.dataset.k]=d.open;};
   s.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{A.li=+b.dataset.li;A.hintTxt='';A.act='lesson';resetScene();});
   s.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{A.ti=+b.dataset.ti;A.ans=null;A.hintTxt='';A.act='tactic';resetScene();});
   s.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{A.ans=+b.dataset.o;renderSide();});
@@ -1407,7 +1484,7 @@ function tourHtml(){
     T.rr.forEach((r,i)=>{if(r.some(m=>m.res))h+='<h3>Runde '+(i+1)+'</h3>'+r.map(mtRow).join('');});
     if(T.final)h+='<h3>Finale</h3>'+mtRow(T.final);}
   h+='</div>';
-  if(!T.done&&!car)h+='<div class="box"><button class="btn" id="tQuit" style="width:100%">'+(A.quitArm?'Klik igen for at opgive':'Opgiv turneringen')+'</button></div>';
+  if(!T.done&&!car)h+='<div class="box"><button class="btn" id="tQuit" style="width:100%">'+(A.quitArm?'Tryk igen for at opgive':'Opgiv turneringen')+'</button></div>';
   return h;
 }
 function bindTour(){
@@ -1442,9 +1519,10 @@ function panes(){
   const main={kind:'main',vx:0,vy:TOP,vw:W,vh:H-TOP,pip:0,rs:0};
   if(!$('skipView').checked||W<300)return[main];
   let pw=Math.round(Math.min(380,Math.max(150,W*0.28))),ph=Math.round(Math.min(pw*0.72,(H-TOP)*0.5));
-  if(W<560){const free=H-(TOP+4+SHEET*Math.min((H-TOP-8)/SHEET,W/8.5))-12;if(free>ph){pw=Math.round(Math.min(W*0.5,free/0.72));ph=Math.round(pw*0.72);} // upright phone: the skip view grows into the room under the sheet
+  if(W<560){const free=H-(TOP+4+SHEET*Math.min((H-TOP-8)/SHEET,W/8.5))-12; // upright phone: the skip view fills the room under the sheet
+    if(free>=110){pw=Math.round(W-16);ph=Math.round(Math.min(free,pw*0.62));}else if(free>ph){pw=Math.round(Math.min(W*0.5,free/0.72));ph=Math.round(pw*0.72);}
     else if(!A.sim){main.top=true;return[main];}} // no room under the sheet: show the skip view only while a stone slides, so it never covers stones in the house while you aim
-  main.pip=pw+8;main.rs=W<560?0:pw+8;main.top=W<560;
+  main.pip=W<560&&pw>=W-16?0:pw+8;main.rs=W<560?0:pw+8;main.top=W<560;
   return[main,{kind:'skip',vx:8,vy:H-ph-8,vw:pw,vh:ph}];
 }
 function fit(P){const av=P.vh-8;
@@ -1544,17 +1622,21 @@ function draw(){
   const M=PS[0],last=M;
   // HUD in main pane
   g.font='600 13px "Sofia Sans Condensed",sans-serif';g.textAlign='left';
-  if(A.sim&&M.mode!=='3d'){const s=A.sim.sh;const v=Math.hypot(s.vx,s.vy);let t='Tid '+fmt(A.sim.t,1)+' s · '+fmt(v)+' m/s';if(A.h2h)t+=' · hog–hog '+fmt(A.h2h,1)+' s';
-    if(A.slowOn)t+=' · slowmotion';if(A.sweep&&HUM())t+=' · fejer'+(A.adv?' ('+{both:'fart',low:'low side',high:'high side'}[A.swSide]+', '+{short:'korte',long:'lange',press:'pressing'}[A.swStroke]+')':'');
-    g.fillStyle='rgba(10,16,24,.8)';const w=g.measureText(t).width+16;const y=M.vy+M.vh-(M.top&&A.call?62:30);g.beginPath();g.roundRect(M.vx+8+M.pip,y,Math.min(w,M.vw-16-M.pip),22,6);g.fill();g.fillStyle='#fff';g.fillText(t,M.vx+16+M.pip,y+16,M.vw-32-M.pip);}
+  if(A.sim&&M.mode!=='3d'){const bits=[];if(A.slowOn)bits.push('slowmotion'); // the hog-to-hog time comes as a message with what it means
+    if(A.sweep&&HUM())bits.push('fejer'+(A.adv?' ('+{both:'fart',low:'low side',high:'high side'}[A.swSide]+', '+{short:'korte',long:'lange',press:'pressing'}[A.swStroke]+')':''));
+    let t=bits.join(', ');if(t){t=t[0].toUpperCase()+t.slice(1);
+    g.fillStyle='rgba(10,16,24,.8)';const w=g.measureText(t).width+16,Q=A.panes[1],y=M.top&&Q&&!M.pip?Q.vy+8:M.vy+M.vh-(M.top&&A.call?62:30),x=M.top&&Q&&!M.pip?Q.vx+8:M.vx+8+M.pip;
+    g.beginPath();g.roundRect(x,y,Math.min(w,M.vw-16-M.pip),22,6);g.fill();g.fillStyle='#fff';g.fillText(t,x+8,y+16,M.vw-32-M.pip);}}
   if(A.tm&&A.phase==='timing')tmDraw(M);
   if(A.call&&A.sim)pill((A.call.who||'Skip')+': '+A.call.t,last.vx+last.vw-8,last.vy+last.vh-32,CALLBG[A.call.k],'right');
-  // minimap
-  const mL=10,mR=W-10,mT=6,mH=18,ms=(mR-mL)/(C.END+2);const MX=x=>mL+(x+2)*ms,MY=y=>mT+(y+C.HW)/(2*C.HW)*mH;
-  g.fillStyle='#e9f2fa';g.fillRect(mL,mT,mR-mL,mH);g.fillStyle='#2a6ad6';g.beginPath();g.arc(MX(C.TEE),MY(0),Math.min(C.HOUSE*ms,mH/2),0,7);g.fill();
-  g.fillStyle=RED;g.fillRect(MX(C.HOG),mT,1.5,mH);g.fillRect(MX(0),mT,1.5,mH);
+  // whole-sheet strip: where the stones are along the sheet and which part the view shows
+  g.font='600 12px "Sofia Sans Condensed",sans-serif';g.textAlign='left';g.fillStyle='#A7B4C6';g.fillText('Hele banen',10,19);
+  const mL=10+g.measureText('Hele banen').width+10,mR=W-10,mT=6,mH=18,ms=(mR-mL)/(C.END+2);const MX=x=>mL+(x+2)*ms,MY=y=>mT+(y+C.HW)/(2*C.HW)*mH;
+  g.fillStyle='#22324a';g.fillRect(mL,mT,mR-mL,mH);
+  {const hr=Math.min(C.HOUSE*ms,mH/2);for(const[f,c]of[[1,'#2A5BA8'],[0.62,'#e9f2fa'],[0.3,'#E2233B']]){g.fillStyle=c;g.beginPath();g.arc(MX(C.TEE),MY(0),hr*f,0,7);g.fill();}}
+  g.fillStyle='#5d7090';g.fillRect(MX(C.HOG),mT,1,mH);g.fillRect(MX(0),mT,1,mH);
   for(const s of(A.sim?A.sim.st:A.stones))if(!s.out){g.fillStyle=s.team==='r'?RED:YEL;g.beginPath();g.arc(MX(s.x),MY(s.y),2.6,0,7);g.fill();}
-  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.5;g.strokeRect(MX(M.x0),mT-1,(M.vw/M.k)*ms,mH+2);
+  g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1;g.strokeRect(MX(M.x0),mT-1,(M.vw/M.k)*ms,mH+2);
 }
 function project(){
   const sh=A.sim.sh;if(sh.out||!(sh.vx||sh.vy))return null;
@@ -1636,7 +1718,7 @@ function cam3Step(dt){const t=cam3Target();if(!CAM.ready){Object.assign(CAM,t);C
   const a=Math.min(1,dt*5);for(const k2 of['x','y','h','look'])CAM[k2]+=(t[k2]-CAM[k2])*a;}
 function draw3D(P,cam){
   cam=cam||CAM;const dir=cam.dir||1,eye=dir<0;
-  const F=P.vw*(eye?0.8:0.92),cx=P.vx+P.vw/2,cy=P.vy+P.vh*(!eye&&venue()>1?0.47:0.4),ph=Math.atan2(cam.h,cam.look),cs=Math.cos(ph),sn=Math.sin(ph);
+  const F=P.kind==='skip'?Math.min(P.vw*0.8,P.vh*1.11):P.vw*(eye?0.8:0.92),cx=P.vx+P.vw/2,cy=P.vy+P.vh*(!eye&&venue()>1?0.47:0.4),ph=Math.atan2(cam.h,cam.look),cs=Math.cos(ph),sn=Math.sin(ph);
   const pr=(x,y,z)=>{const dx=(x-cam.x)*dir,dz=(z||0)-cam.h,zc=dx*cs-dz*sn;if(zc<0.15)return null;const yc=dx*sn+dz*cs;return[cx+F*(y-cam.y)*dir/zc,cy-F*yc/zc,zc];};
   const path=pts=>{const q=pts.map(p=>pr(p[0],p[1],p[2])).filter(Boolean);if(q.length<2)return false;g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();return true;};
   const poly=(pts,fill)=>{if(path(pts)){g.fillStyle=fill;g.fill();}};
@@ -1886,7 +1968,7 @@ const BADGE={thr:'<svg class="bdg" viewBox="0 0 16 16" role="img" aria-label="Ka
 function lineupHtml(t){
   const ro=G.md?roster(t).slice(0,2):roster(t),live=!G.over&&A.phase!=='end'&&!G.lsd,cur=live&&A.team===t?kThrower():-1,swp=live&&A.team===t?kSweepers():[];
   return'<div class="lu '+t+'">'+ro.map((p,i)=>{const s=plStat(t,i);
-    const mo=mor(t,i);return'<button class="pl'+(i===cur?' cur':'')+'"><i class="mo" style="background:'+morCol(mo)+'"></i><b>'+roleN(i)+'</b> '+esc(p.n)+(i===cur?BADGE.thr:swp.includes(i)?BADGE.sw:'')+(s.n?' <em>'+s.pct+' %</em>':'')
+    const mo=mor(t,i);return'<button class="pl'+(i===cur?' cur':'')+'">'+(mo>=70?'<i class="mo up" title="Høj moral"></i>':mo<45?'<i class="mo dn" title="Lav moral"></i>':'')+'<b>'+roleN(i)+'</b> '+esc(p.n)+(i===cur?BADGE.thr:swp.includes(i)?BADGE.sw:'')+(s.n?' <em>'+s.pct+' %</em>':'')
       +'<span class="pop"><strong>'+esc(p.n)+'</strong><span>'+roleN(i)+' · '+(G.md?(i?'kaster sten 2–4':'kaster sten 1 og 5'):'kaster sten '+(i*2+1)+'–'+(i*2+2))+'</span>'
       +(p.draw?'<span class="pr">Draw '+st5(p.draw)+'</span><span class="pr">Takeout '+st5(p.hit)+'</span><span class="pr">Fejning '+st5(p.sweep)+'</span>':'<span>Præcisionen følger din indstilling.</span>')
       +'<span class="pr">Moral <span style="color:'+morCol(mo)+'">'+morTxt(mo)+' ('+Math.round(mo)+')</span></span><span>Høj moral giver mere præcise kast, lav moral mindre.</span>'+(p.inj?'<span class="pr">Skadet <span style="color:#e5484d">spiller med skade</span></span>':'')+(p.form?'<span class="pr">Form <span>'+(p.form>0?'god':'dårlig')+'</span></span>':'')+(G.st?'<span class="pr">Kondition <span>'+Math.round(G.st[t][i]*100)+' %'+(G.fat&&G.fat[t][i]>0.03?' (maks '+Math.round((1-G.fat[t][i])*100)+' %)':'')+'</span></span>':'')+'<span>I denne kamp: '+(s.n?s.n+' kast, '+s.pct+' % ramt':'ingen kast endnu')+'</span></span></button>';}).join('')+'</div>';
@@ -1927,7 +2009,7 @@ function crowdTop(P,iT,iB){
   g.save();g.translate(X(11),Y(0));g.scale(k/38,k/38);g.globalAlpha=0.12;adIcon(SP_MAIN,0,0,true);g.restore(); // the main sponsor's house at centre ice
   g.globalAlpha=0.3;g.font='700 '+Math.max(10,Math.round(0.27*k))+'px "Sofia Sans Condensed",sans-serif';[[24.2,-2.1,SP_MAIN],[24.2,2.1,SP_TWO]].forEach(q=>g.fillText(ADS[q[2]][0],X(q[0]),Y(q[1])));g.restore();
   const bw=Math.max(5,0.09*k),want=[0,1,3,6][L],step=0.32,t=performance.now()/1000,ch=Math.min(1,A.cheer||0);
-  for(const sd of[-1,1]){if(L===1&&sd<0)continue;const m=sd<0?iT-bw-P.vy:P.vy+P.vh-(iB+bw),rows=Math.min(want,Math.floor((m-3)/11));if(rows<1)continue;
+  for(const sd of[-1,1]){if(L===1&&sd<0)continue;const m=sd<0?iT-bw-P.vy:P.vy+P.vh-(iB+bw),rows=Math.min(want,Math.floor((m-3)/11));if(rows<2)continue; // one row of dots in a thin strip reads as buttons, not as a stand
     const yb=sd<0?iT-bw:iB+bw;g.fillStyle='#131c29';g.fillRect(P.vx,sd<0?yb-rows*11-3:yb,P.vw,rows*11+3);
     const i0=Math.floor(x0/step),i1=Math.ceil((x0+P.vw/k)/step);
     for(let r=0;r<rows;r++)for(let i=i0;i<=i1;i++){const h=((i*73856093)^(r*19349663)^(sd*83492791))>>>0;if((h%100)/100>COCC[L])continue;
@@ -1940,7 +2022,7 @@ function mor(t,i){if(!G)return 60;if(!G.mor)G.mor=morInit();return G.mor[t][i];}
 function morAdd(t,i,d){mor(t,i);G.mor[t][i]=Math.max(5,Math.min(100,G.mor[t][i]+d));}
 const morF=m=>1.25-0.5*m/100;
 const morTxt=m=>m>=70?'Høj':m>=45?'Middel':'Lav';
-const morCol=m=>m>=70?'#3fbf7f':m>=45?'#f2b705':'#e5484d';
+const morCol=m=>m>=70?'#5BD69A':m>=45?'#A7B4C6':'#FF9F7A'; // not red or yellow: those are the stones
 
 // ---------- sponsor boards ----------
 // 0–7 are made-up brands. 8 and 9 are the club's real sponsors, added at the end so saved careers keep their sponsor numbers:
@@ -2151,7 +2233,7 @@ $('menuBtn').onclick=()=>{leaveGame();showMenu('main');};
 $('setBtn').onclick=()=>showMenu('settings',true);
 $('setBack').onclick=()=>{if(A.menuInGame)hideMenu();else showMenu('main');};
 A.noise=store.get('curl-noise','small');$('mNoise').onchange=e=>{A.noise=e.target.value;store.set('curl-noise',A.noise);};
-$('resetBtn').onclick=()=>{if(!A.arm){A.arm=true;$('resetBtn').textContent='Klik igen for at slette alt';return;}
+$('resetBtn').onclick=()=>{if(!A.arm){A.arm=true;$('resetBtn').textContent='Tryk igen for at slette alt';return;}
   for(const k of['curl-stars','curl-K','curl-G-quick','curl-G-tour','curl-G-career','curl-G-mp','curl-F','curl-h2h','curl-T-tour','curl-T-career','curl-T','curl-G','curl-hist'])store.set(k,null);
   for(const k in stars)delete stars[k];K=null;G=null;T=null;A.act='';A.stones=[];A.sim=null;A.token++;overlay(null);showMenu('main');};
 
@@ -2407,7 +2489,7 @@ function bindCareer(){
 const plRow=p=>'<td style="white-space:nowrap"><b>'+esc(p.n)+'</b><br>'+p.age+' år</td><td>'+p.draw+'</td><td>'+p.hit+'</td><td>'+p.sweep+'</td><td>'+p.pot+'</td><td style="white-space:nowrap">'+kr(pVal(p))+'<br><span style="font-size:13px;color:var(--mut)">løn '+kr(pWage(p))+'</span></td>';
 const wSum=pl=>pl.reduce((a,p)=>a+pWage(p),0);
 function careerMenu(){
-  if(K){kFix();return'<div class="mpanel"><p class="big">'+esc(K.name)+'</p><p>'+kClub().name+' · sæson '+K.season+' · '+K.wins+' sejre i '+K.played+' kampe · budget '+kr(K.money)+' · '+K.rep+' rangpoint</p><button class="btn primary" id="kCont">Fortsæt karrieren</button><button class="btn" id="kReset">'+(A.arm?'Klik igen for at slette karrieren':'Start forfra')+'</button></div>';}
+  if(K){kFix();return'<div class="mpanel"><p class="big">'+esc(K.name)+'</p><p>'+kClub().name+' · sæson '+K.season+' · '+K.wins+' sejre i '+K.played+' kampe · budget '+kr(K.money)+' · '+K.rep+' rangpoint</p><button class="btn primary" id="kCont">Fortsæt karrieren</button><button class="btn" id="kReset">'+(A.arm?'Tryk igen for at slette karrieren':'Start forfra')+'</button></div>';}
   const n=A.kn||(A.kn={step:0,pick:[]});
   if(n.step===0)return'<p style="margin:0 0 10px">1 af 6: Vælg den klub, dit hold spiller for.</p><div class="mgrid">'+CLUBS.map((c,i)=>'<button class="mcard" data-kc="'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></button>').join('')+'</div><p style="font-size:14px;margin:12px 0 0">Klubberne er rigtige danske curlingklubber. Budget, mål, spillernes evner og de fleste sponsorer i karrieren er opdigtet til spillet.</p>';
   if(n.step===0.5)return'<p style="margin:0 0 10px">2 af 6: Vælg ambitionsniveau for dit hold i '+n.clubName+'. Det bestemmer dit budget og klubbens mål.</p><div class="mlist">'+LEVELS.map(l=>'<button class="mcard" data-kl="'+l.id+'"><b>'+l.label+'</b><span>Budget '+kr(l.budget)+' · mål: '+l.goal+' sejre pr. sæson (bonus '+kr(l.bonus)+') · '+l.note+'</span></button>').join('')+'</div><button class="mback" id="knBack">← Vælg en anden klub</button>';
@@ -2673,7 +2755,7 @@ function mpMenu(s){
     if(F){const m=fNext(F);
       return back('multi')+'<h2>Vennerturnering</h2><div class="mpanel"><p class="big">'+(F.done?esc(F.names[F.champ])+' vandt turneringen':'Næste kamp: '+esc(F.names[m.a])+' mod '+esc(F.names[m.b]))+'</p>'
         +(F.done?'':'<p>'+(F.cfg.md?'Mixed doubles':'Almindelig kamp')+' · '+F.cfg.ends+' ender · indbyrdes: '+h2hTxt(F.names[m.a],F.names[m.b])+'</p><button class="btn primary" id="fPlay">Spil kampen</button>')
-        +fHtml(F)+'<button class="btn" id="fEnd">'+(F.done?'Ny turnering':A.arm?'Klik igen for at afslutte':'Afslut turneringen')+'</button></div>';}
+        +fHtml(F)+'<button class="btn" id="fEnd">'+(F.done?'Ny turnering':A.arm?'Tryk igen for at afslutte':'Afslut turneringen')+'</button></div>';}
     const fn=N.fn||[];let ins='';for(let i=0;i<8;i++)ins+=inp('fn'+i,'Spiller '+(i+1),fn[i]??(i<3?'Spiller '+(i+1):''));
     return back('multi')+'<h2>Vennerturnering</h2><div class="mpanel"><p>Skriv 3–8 navne. I spiller ved samme skærm, og stillingen gemmes.</p><div class="row">'+ins+'</div>'
       +'<div class="row">'+sel('fFmt','Form',[['rr','Alle mod alle'],['ko','Cup']],'rr')+sel('fEnds','Ender pr. kamp',[[2,'2'],[4,'4']],2)+'</div><div class="row">'+sel('fForm','Kampform',[['std','Almindelig'],['md','Mixed doubles']],'std')+'</div>'
@@ -2828,7 +2910,7 @@ function netRefresh(){
   on('#nInviteJoin',()=>{const id=NET.invite;if(id)netJoin(id);});
   on('[data-nj]',b=>netJoin(b.dataset.nj));
   on('[data-nr]',b=>{const d=NET.list.find(x=>x.id===b.dataset.nr);if(!d)return;const s=netSideOf(d);if(s)netEnter(d,s);else netPick(d);});
-  on('[data-nd]',b=>{if(b.dataset.arm){NET.db.doc('matches/'+b.dataset.nd).delete().catch(()=>{});}else{b.dataset.arm=1;b.textContent='Klik igen for at slette';}});
+  on('[data-nd]',b=>{if(b.dataset.arm){NET.db.doc('matches/'+b.dataset.nd).delete().catch(()=>{});}else{b.dataset.arm=1;b.textContent='Tryk igen for at slette';}});
 }
 function netPick(d){ // same account on both sides (two tabs or devices): ask which side this one plays
   const box=$('netBox');box._h=null;box.innerHTML='<div class="mpanel"><p>Du er med på begge sider af denne kamp. Hvilken side spiller du her?</p><button class="btn primary" id="nR">Rød: '+esc(strip(d.host.nick))+'</button><button class="btn" id="nY">Gul: '+esc(strip(d.guest.nick))+'</button></div>';
