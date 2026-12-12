@@ -5,7 +5,8 @@
   "description": "The Curling Club på Cloudflare Workers med online kamp",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/match-policy.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

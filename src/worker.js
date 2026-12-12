@@ -275,6 +275,11 @@ export class Lobby extends DurableObject {
       case 'pres': {
         const p = m.p;
         if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > 4096) return;
+        if(!a.authUid||a.uid!==a.authUid)return;
+        if(p.mid){const body=typeof p.mid==='string'&&this.getBody(p.mid),d=body&&JSON.parse(body);
+          if(!d||!side(d,a.uid)){delete p.mid;delete p.shot;delete p.osw;delete p.seq;delete p.emo;}
+        }
+        if(!p.mid){delete p.shot;delete p.osw;delete p.seq;delete p.emo;}
         if (a.acct) p.nick = a.acct.name; // a logged-in player always shows up under the account name
         this.pres.set(ws, p);
         const st = {}; for (const k of STABLE) if (p[k] !== undefined) st[k] = p[k];
