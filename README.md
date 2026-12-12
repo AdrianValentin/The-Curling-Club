@@ -33,6 +33,10 @@ Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 
 
 ## Godt at vide
 
-- Der er ingen login. Spillere kendes på et tilfældigt id i deres browser, så alle med adressen kan oprette og deltage i kampe.
+- Login er frivilligt. Uden login kendes spillere på et tilfældigt id i deres browser, og alle med adressen kan oprette og deltage i kampe.
+- Med en konto (brugernavn og adgangskode) får man en Elo-rating på leaderboardet. En online kamp tæller, når begge spillere er logget ind og begge bekræfter det resultat, serveren har. Alle starter på 1000 (K = 32).
+- Adgangskoden forlader aldrig enheden: browseren kører PBKDF2-SHA256 med 600.000 iterationer, og serveren gemmer kun et saltet HMAC af resultatet. Det holder et login inden for gratisplanens 10 ms CPU. Sessionen ligger i en HttpOnly-cookie i 30 dage. Efter 8 forkerte forsøg på samme brugernavn er der lukket i et kvarter.
+- Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles.
 - Karriere, statistik og indstillinger gemmes i hver spillers egen browser. Under Indstillinger kan man tage en sikkerhedskopi og hente den ind på en anden enhed.
 - Åbne kampe, ingen har sluttet sig til, slettes efter 3 timer, færdige kampe efter 7 dage og alle andre efter 30 dage.
+- Landsholdene (14 herre- og 13 damehold) bygger på World Curlings officielle statistik fra grundspillet ved VM 2026 for herrer (Ogden) og damer (Calgary). Takeout er skudprocenten på spillerens plads, målt mod alle 27 hold på samme plads. Draw vægter også holdets Draw Shot Challenge, og taktik bygger på force efficiency og slutplacering. Fejning er ikke målt offentligt, så den er holdets gennemsnit. Det danske herrehold var ikke med ved VM og bygger på EM 2025 i Lohja, omregnet til VM-skalaen via de 8 nationer, der spillede begge turneringer. Spillernavnene er opdigtede. Udregningen ligger i `tools/natteams.py`.
