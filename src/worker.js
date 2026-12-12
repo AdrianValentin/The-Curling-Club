@@ -4,6 +4,7 @@
 // and relays live play between players.
 // The match protocol is the same as the Node server's, so the game itself does not change.
 import { DurableObject } from 'cloudflare:workers';
+import {side,config,validate,canJoin} from './match-policy.mjs';
 
 const MAX_CLIENTS = 300, MAX_MATCHES = 1500, MAX_BODY = 200000;
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -38,6 +39,7 @@ const sha256 = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(
 const NAME_RE = /^[A-Za-z0-9ÆØÅæøå_-]{3,18}$/;
 const KEY_RE = /^[A-Za-z0-9_-]{43}$/; // the browser's 32-byte PBKDF2 result, base64url
 const nameKey = n => n.normalize('NFC').toLowerCase();
+const guestUid=async req=>{const t=cookieOf(req,'cc_g');return t&&KEY_RE.test(t)?'g'+await sha256(t):null;};
 const SESSION_DAYS = 30, ELO_START = 1000, ELO_K = 32;
 const LOGIN_FAILS_PER_NAME = 8, LOGIN_FAILS_PER_IP = 40, SIGNUPS_PER_IP = 10;
 
@@ -70,6 +72,11 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nkey TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL,
       elo INTEGER NOT NULL DEFAULT ${ELO_START}, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`);
+    this.sql.exec('CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY AUTOINCREMENT,mid TEXT NOT NULL,side TEXT NOT NULL,nick TEXT NOT NULL,msg TEXT NOT NULL,at INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS chat_mid ON chat(mid,id)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS rematches(oldid TEXT PRIMARY KEY,newid TEXT NOT NULL,at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS friends(uid INTEGER NOT NULL,friend INTEGER NOT NULL,PRIMARY KEY(uid,friend))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS deleted_matches(id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reports(mid TEXT NOT NULL, side TEXT NOT NULL, uid INTEGER NOT NULL, win TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(mid, side))');
@@ -89,10 +96,13 @@ export class Lobby extends DurableObject {
       try { return await this.api(req, url); } catch (e) { return this.json({ err: 'internal' }, 500); }
     }
     if (this.ctx.getWebSockets().length >= MAX_CLIENTS) return new Response('Serveren er fuld', { status: 503 });
+    const origin=req.headers.get('Origin');
+    if(origin&&origin!==url.origin)return new Response('Forbidden',{status:403});
+    const uid=await guestUid(req);if(!uid)return new Response('Identity required',{status:401});
     const u = await this.userOf(req); // the session cookie comes with the WebSocket handshake
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ peer: crypto.randomUUID().replace(/-/g, '').slice(0, 16), uid: null, p: {}, subs: [], acct: u ? { id: u.id, name: u.name } : null });
+    server.serializeAttachment({ peer: crypto.randomUUID().replace(/-/g, '').slice(0, 16), uid: null, authUid:uid, p: {}, subs: [], acct: u ? { id: u.id, name: u.name, th:await sha256(cookieOf(req,'cc_s')) } : null });
     this.send(server, { t: 'peers', list: this.others(server) });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -129,7 +139,29 @@ export class Lobby extends DurableObject {
     const path = url.pathname.slice(5);
     this.prune();
     if (req.method === 'GET') {
+      if(path==='identity'){
+        let uid=await guestUid(req);if(uid)return this.json({uid});
+        const token=b64u(crypto.getRandomValues(new Uint8Array(32)));uid='g'+await sha256(token);
+        return this.json({uid},200,{'Set-Cookie':'cc_g='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'+(url.protocol==='https:'?'; Secure':'')});
+      }
       if (path === 'me') { const u = await this.userOf(req); return this.json({ user: u ? this.pub(u) : null }); }
+      if(path==='profile'){
+        const me=await this.userOf(req),name=url.searchParams.get('name');
+        const u=name?this.sql.exec('SELECT * FROM users WHERE nkey=?',nameKey(name.slice(0,18))).toArray()[0]:me;
+        if(!u)return this.json({err:'not_found'},404);
+        const history=this.sql.exec("SELECT CASE WHEN r.ru=? THEN y.name ELSE x.name END AS opponent,CASE WHEN r.ru=? THEN r.rd ELSE r.yd END AS delta,CASE WHEN (r.ru=? AND r.win='r') OR (r.yu=? AND r.win='y') THEN 1 ELSE 0 END AS won,r.at FROM rated r JOIN users x ON x.id=r.ru JOIN users y ON y.id=r.yu WHERE r.ru=? OR r.yu=? ORDER BY r.at DESC LIMIT 20",u.id,u.id,u.id,u.id,u.id,u.id).toArray();
+        return this.json({user:this.pub(u),history});
+      }
+      if(path==='friends'){
+        const u=await this.userOf(req);if(!u)return this.json({err:'unauthenticated'},401);
+        const rows=this.sql.exec('SELECT u.name,u.elo,u.games,u.wins FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? ORDER BY u.nkey',u.id).toArray();
+        return this.json({rows});
+      }
+      if(path==='season'){
+        const now=new Date(),start=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1),end=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1);
+        const rows=this.sql.exec("WITH moves AS (SELECT ru AS uid,rd AS delta,CASE WHEN win='r' THEN 1 ELSE 0 END AS won FROM rated WHERE at>=? AND at<? UNION ALL SELECT yu AS uid,yd AS delta,CASE WHEN win='y' THEN 1 ELSE 0 END AS won FROM rated WHERE at>=? AND at<?) SELECT u.name,u.elo,SUM(m.delta) AS points,COUNT(*) AS games,SUM(m.won) AS wins FROM moves m JOIN users u ON u.id=m.uid GROUP BY m.uid,u.name,u.elo ORDER BY points DESC,wins DESC,games DESC,u.name LIMIT 50",start,end,start,end).toArray();
+        return this.json({start,end,rows});
+      }
       if (path === 'leaderboard') {
         const rows = this.sql.exec('SELECT name, elo, games, wins FROM users WHERE games > 0 ORDER BY elo DESC, games DESC, id ASC LIMIT 50').toArray();
         const u = await this.userOf(req);
@@ -146,8 +178,17 @@ export class Lobby extends DurableObject {
       if (tok && tok.length <= 64) this.sql.exec('DELETE FROM sessions WHERE th = ?', await sha256(tok));
       return this.json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
+    if(path==='friend_add'||path==='friend_remove'){
+      const u=await this.userOf(req);if(!u)return this.json({err:'unauthenticated'},401);
+      let b;try{const raw=await req.text();if(raw.length>1024)throw Error();b=JSON.parse(raw);}catch(e){return this.json({err:'invalid_argument'},400);}
+      const name=typeof b?.name==='string'?b.name.trim().slice(0,18):'',f=this.sql.exec('SELECT id FROM users WHERE nkey=?',nameKey(name)).toArray()[0];
+      if(!f||f.id===u.id)return this.json({err:'not_found'},404);
+      if(path==='friend_add'){if(this.sql.exec('SELECT COUNT(*) AS n FROM friends WHERE uid=?',u.id).one().n>=100)return this.json({err:'quota_exceeded'},429);this.sql.exec('INSERT OR IGNORE INTO friends(uid,friend) VALUES (?,?)',u.id,f.id);}
+      else this.sql.exec('DELETE FROM friends WHERE uid=? AND friend=?',u.id,f.id);
+      return this.json({ok:true});
+    }
     if (path !== 'login' && path !== 'register') return this.json({ err: 'not_found' }, 404);
-    let b; try { b = await req.json(); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+    let b; try { const raw=await req.text();if(raw.length>4096)return this.json({err:'invalid_argument'},413);b=JSON.parse(raw);if(!b||typeof b!=='object')return this.json({err:'invalid_argument'},400); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
     const name = typeof b.name === 'string' ? b.name.trim().normalize('NFC') : '', key = typeof b.key === 'string' ? b.key : '';
     if (!NAME_RE.test(name)) return this.json({ err: 'invalid_name' }, 400);
     if (!KEY_RE.test(key)) return this.json({ err: 'invalid_argument' }, 400);
@@ -180,7 +221,7 @@ export class Lobby extends DurableObject {
     for (const o of this.ctx.getWebSockets()) {
       if (o === ws) continue;
       const a = this.att(o);
-      if (a.uid) out.push({ peer: a.peer, by: a.uid, p: this.presOf(o) });
+      if (a.uid){const p=this.presOf(o);out.push({peer:a.peer,by:a.uid,p:{nick:p.nick,pid:p.pid}});}
     }
     return out;
   }
@@ -189,8 +230,8 @@ export class Lobby extends DurableObject {
 
   // ----- matches
   getBody(id) { const r = this.sql.exec('SELECT body FROM matches WHERE id = ?', id).toArray(); return r.length ? r[0].body : null; }
-  listJson(limit) {
-    const rows = this.sql.exec('SELECT id, lite FROM matches ORDER BY upd DESC LIMIT ?', limit).toArray();
+  listJson(limit,uid,accountId) {
+    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND json_extract(body,'$.targetAccount')=?) OR (st IN ('open','play') AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=?) THEN 0 WHEN st='open' THEN 1 WHEN st='play' THEN 2 ELSE 3 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',accountId||-1,uid||'',uid||'',limit).toArray();
     return '[' + rows.map(r => '{"id":' + JSON.stringify(r.id) + ',"data":' + r.lite + '}').join(',') + ']';
   }
   listChanged() {
@@ -198,13 +239,13 @@ export class Lobby extends DurableObject {
     this.listTimer = setTimeout(() => {
       this.listTimer = null;
       for (const ws of this.ctx.getWebSockets())
-        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit) + '}');
+        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit,this.att(ws).uid,this.att(ws).acct?.id) + '}');
     }, 250);
   }
+  visibleBody(mid,uid,accountId){const body=this.getBody(mid);if(!body)return 'null';const d=JSON.parse(body);return d.v===2&&(!d.cfg?.private||side(d,uid)||(d.st==='open'&&(!d.targetUid||d.targetUid===uid)&&(!d.targetAccount||d.targetAccount===accountId)))?body:'null';}
   docChanged(mid) {
-    const body = this.getBody(mid) || 'null';
     for (const ws of this.ctx.getWebSockets())
-      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + body + '}');
+      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.visibleBody(mid,this.att(ws).uid,this.att(ws).acct?.id) + '}');
     this.listChanged();
   }
   prune() {
@@ -215,6 +256,9 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM sessions WHERE exp < ?', now);
     this.sql.exec('DELETE FROM fails WHERE at < ?', now - DAY);
     this.sql.exec('DELETE FROM reports WHERE at < ?', now - 30 * DAY);
+    this.sql.exec('DELETE FROM deleted_matches WHERE at < ?',now-30*DAY);
+    this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
+    this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it
@@ -241,7 +285,7 @@ export class Lobby extends DurableObject {
 
   // ----- messages
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== 'string') return;
+    if (typeof raw !== 'string' || raw.length>MAX_BODY+2048) return;
     const now = Date.now(), b = this.rate.get(ws) || { n: 80, at: now };
     b.n = Math.min(80, b.n + (now - b.at) * 0.04); b.at = now; this.rate.set(ws, b); // about 40 a second, bursts of 80
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
@@ -255,61 +299,144 @@ export class Lobby extends DurableObject {
     const rid = Number.isInteger(m.rid) ? m.rid : 0;
     const reply = (v, err) => { if (rid) this.send(ws, err ? { t: 'res', rid, err } : { t: 'res', rid, v }); };
     const a = this.att(ws);
+    if(m.t!=='hello'&&(!a.authUid||a.uid!==a.authUid))return reply(null,'unauthenticated');
+    const account=()=>a.acct?.th&&this.sql.exec('SELECT u.id,u.elo FROM users u JOIN sessions s ON s.uid=u.id WHERE s.th=? AND s.uid=? AND s.exp>?',a.acct.th,a.acct.id,Date.now()).toArray()[0]||null;
     switch (m.t) {
       case 'hello':
-        a.uid = String(m.uid || '').slice(0, 48) || null; ws.serializeAttachment(a);
-        if (a.uid) this.bcast({ t: 'peer', peer: a.peer, by: a.uid, p: this.presOf(ws) }, ws);
+        a.uid = a.authUid || null; ws.serializeAttachment(a);
+        if (a.uid) {const p=this.presOf(ws);this.bcast({t:'peer',peer:a.peer,by:a.uid,p:{nick:p.nick,pid:p.pid}},ws);}
         return;
       case 'pres': {
         const p = m.p;
         if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > 4096) return;
+        if(!a.authUid||a.uid!==a.authUid)return;
+        if(p.mid){const body=typeof p.mid==='string'&&this.getBody(p.mid),d=body&&JSON.parse(body);
+          if(!d||!side(d,a.uid)){delete p.mid;delete p.shot;delete p.osw;delete p.seq;delete p.emo;}
+        }
+        if(!p.mid){delete p.shot;delete p.osw;delete p.seq;delete p.emo;}
         if (a.acct) p.nick = a.acct.name; // a logged-in player always shows up under the account name
         this.pres.set(ws, p);
         const st = {}; for (const k of STABLE) if (p[k] !== undefined) st[k] = p[k];
         if (JSON.stringify(st) !== JSON.stringify(a.p) && JSON.stringify(st).length < 1200) { a.p = st; ws.serializeAttachment(a); }
-        if (a.uid) this.bcast({ t: 'peer', peer: a.peer, by: a.uid, p }, ws);
+        if(a.uid){
+          for(const o of this.ctx.getWebSockets())if(o!==ws){
+            const op=this.presOf(o),q=op.mid&&op.mid===p.mid?p:{nick:p.nick,pid:p.pid};
+            this.send(o,{t:'peer',peer:a.peer,by:a.uid,p:q});
+            if(p.mid&&op.mid===p.mid)this.send(ws,{t:'peer',peer:this.att(o).peer,by:this.att(o).uid,p:op});
+          }
+        }
         return;
       }
       case 'get':
         if (!okPath(m.path)) return reply(null, 'invalid_argument');
-        { const body = this.getBody(idOf(m.path)); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
+        { const body = this.visibleBody(idOf(m.path),a.uid,a.acct?.id); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
         return;
       case 'set': {
-        if (!okPath(m.path) || !m.data || typeof m.data !== 'object' || Array.isArray(m.data)) return reply(null, 'invalid_argument');
-        const body = JSON.stringify(m.data);
-        if (body.length > MAX_BODY) return reply(null, 'invalid_argument');
-        const id = idOf(m.path), d = m.data;
-        const exists = this.sql.exec('SELECT 1 FROM matches WHERE id = ?', id).toArray().length > 0;
-        if (!exists && this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n >= MAX_MATCHES) return reply(null, 'quota_exceeded');
-        const lite = JSON.stringify({ ...d, g: d.g ? { sc: d.g.sc, sk: d.g.sk, skins: d.g.skins } : null }); // the lobby needs the score, not the whole state
-        this.sql.exec('INSERT OR REPLACE INTO matches(id, upd, st, lite, body) VALUES (?, ?, ?, ?, ?)', id, +d.upd || Date.now(), String(d.st || ''), lite, body);
-        this.prune();
-        this.docChanged(id);
-        return reply(true);
+        if(!a.authUid||a.uid!==a.authUid||!okPath(m.path)||!m.data||typeof m.data!=='object'||Array.isArray(m.data))return reply(null,'invalid_argument');
+        const id=idOf(m.path),n=m.data,prev=this.getBody(id),old=prev&&JSON.parse(prev);
+        if(JSON.stringify(n).length>MAX_BODY||!Number.isSafeInteger(n.seq)||typeof n.op!=='string'||!/^[a-zA-Z0-9-]{8,80}$/.test(n.op))return reply(null,'invalid_argument');
+        if(old&&old.v!==2)return reply(null,'legacy_match');
+        if(old&&old.op===n.op&&old.actor===a.uid&&old.seq===n.seq)return reply(true);
+        const actor=account();
+        const seat=s=>({uid:a.uid,pid:typeof s?.pid==='string'?s.pid.slice(0,48):'',nick:a.acct?.name||String(s?.nick||'Spiller').replace(/[<>&"']/g,'').trim().slice(0,18)||'Spiller',accountId:actor?.id??null,elo:actor?.elo??null});
+        let d;
+        if(!old){
+          if(n.st!=='open'||n.seq!==0||n.g!==null||!config(n.cfg))return reply(null,'invalid_create');
+          if(this.sql.exec('SELECT 1 FROM deleted_matches WHERE id = ?',id).toArray().length||this.sql.exec('SELECT 1 FROM rated WHERE mid = ?',id).toArray().length)return reply(null,'not_found');
+          if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
+          const cfg={ends:n.cfg.ends,form:n.cfg.form,adv:n.cfg.adv,rated:n.cfg.rated===true,private:n.cfg.private===true,queue:n.cfg.queue===true};
+          if(cfg.rated&&!actor)return reply(null,'unauthenticated');
+          if(cfg.queue){
+            if(!cfg.rated||cfg.private||cfg.form!=='std'||cfg.ends!==4||!cfg.adv)return reply(null,'invalid_queue');
+            const candidates=this.sql.exec("SELECT id,body FROM matches WHERE st='open' AND upd>? AND json_extract(body,'$.cfg.queue')=1 ORDER BY upd",Date.now()-3*HOUR).toArray().map(r=>({id:r.id,...JSON.parse(r.body)})).filter(d=>canJoin(d,a.uid,actor.id,actor.elo));
+            candidates.sort((x,y)=>Math.abs(x.host.elo-actor.elo)-Math.abs(y.host.elo-actor.elo)||x.upd-y.upd);
+            if(candidates.length)return reply({matchId:candidates[0].id});
+          }
+          if(cfg.private&&!/^[a-f0-9-]{36}$/.test(id))return reply(null,'invalid_invitation');
+          d={v:2,st:'open',host:seat(n.host),guest:null,cfg,g:null,seq:0};
+        }else{
+          if(old.st!=='open'&&!side(old,a.uid))return reply(null,'permission_denied');
+          if(n.seq!==old.seq+1)return reply(null,'conflict');
+          if(old.st==='open'&&!canJoin(old,a.uid,actor?.id??null,actor?.elo??null))return reply(null,'cannot_join');
+          const err=validate(old,n,a.uid);if(err)return reply(null,err);
+          d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq,targetUid:old.targetUid||null,targetAccount:old.targetAccount||null};
+          if(old.st==='open'){
+            if(d.host.accountId!==null&&d.host.accountId===d.guest.accountId)return reply(null,'same_account');
+            const r=d.host.nick,y=d.guest.nick===r?d.guest.nick+' 2':d.guest.nick;
+            if(d.g.names.r!==r||d.g.names.y!==y)return reply(null,'invalid_names');
+          }
+        }
+        d.upd=Date.now();d.op=n.op;d.actor=a.uid;
+        const body=JSON.stringify(d),lite=JSON.stringify({...d,g:d.g?{sc:d.g.sc,sk:d.g.sk,skins:d.g.skins}:null});
+        this.sql.exec('INSERT OR REPLACE INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,lite,body);
+        this.prune();this.docChanged(id);return reply(true);
       }
       case 'del': {
-        if (!okPath(m.path)) return reply(null, 'invalid_argument');
-        const id = idOf(m.path);
-        this.sql.exec('DELETE FROM matches WHERE id = ?', id);
+        if(!a.authUid||a.uid!==a.authUid||!okPath(m.path))return reply(null,'invalid_argument');
+        const id=idOf(m.path),body=this.getBody(id),d=body&&JSON.parse(body);
+        if(!d)return reply(true);
+        if(d.v!==2||!side(d,a.uid))return reply(null,'permission_denied');
+        if(d.st==='play')return reply(null,'active_match');
+        this.ctx.storage.transactionSync(()=>{
+          this.sql.exec('INSERT OR REPLACE INTO deleted_matches(id,at) VALUES (?,?)',id,Date.now());
+          this.sql.exec('DELETE FROM matches WHERE id = ?',id);
+        });this.docChanged(id);return reply(true);
+      }
+      case 'chat_history':
+      case 'chat_send': {
+        if(!a.authUid||a.uid!==a.authUid||!okPath(m.path))return reply(null,'permission_denied');
+        const mid=idOf(m.path),body=this.getBody(mid),d=body&&JSON.parse(body),s=d&&side(d,a.uid);
+        if(!s||d.v!==2||!d.guest)return reply(null,'permission_denied');
+        if(m.t==='chat_history')return reply(this.sql.exec('SELECT id,side,nick,msg,at FROM chat WHERE mid=? ORDER BY id DESC LIMIT 50',mid).toArray().reverse());
+        const msg=typeof m.text==='string'?m.text.trim().replace(/[\x00-\x1f\x7f]/g,' ').slice(0,280):'';
+        if(!msg)return reply(null,'invalid_argument');
+        const now=Date.now(),recent=this.sql.exec('SELECT COUNT(*) AS n FROM chat WHERE mid=? AND side=? AND at>?',mid,s,now-10000).one().n;
+        if(recent>=5)return reply(null,'slow_down');
+        const nick=(s==='r'?d.host:d.guest).nick;
+        const row=this.sql.exec('INSERT INTO chat(mid,side,nick,msg,at) VALUES (?,?,?,?,?) RETURNING id,side,nick,msg,at',mid,s,nick,msg,now).one();
+        this.sql.exec('DELETE FROM chat WHERE mid=? AND id NOT IN (SELECT id FROM chat WHERE mid=? ORDER BY id DESC LIMIT 100)',mid,mid);
+        for(const peer of this.ctx.getWebSockets())if(side(d,this.att(peer).uid))this.send(peer,{t:'chat',mid,row});
+        return reply(row);
+      }
+      case 'challenge': {
+        const actor=account(),name=typeof m.name==='string'?m.name.trim().slice(0,18):'';
+        if(!actor)return reply(null,'unauthenticated');
+        const target=this.sql.exec('SELECT u.id,u.name FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? AND u.nkey=?',actor.id,nameKey(name)).toArray()[0];
+        if(!target)return reply(null,'not_found');
+        const existing=this.sql.exec("SELECT id,body FROM matches WHERE st='open' AND json_extract(body,'$.host.uid')=? AND json_extract(body,'$.targetAccount')=? AND upd>? LIMIT 1",a.uid,target.id,Date.now()-3*HOUR).toArray()[0];
+        if(existing)return reply({id:existing.id,host:true,st:'open'});
+        if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
+        const id=crypto.randomUUID(),d={v:2,st:'open',host:{uid:a.uid,pid:'',nick:a.acct.name,accountId:actor.id,elo:actor.elo},guest:null,targetAccount:target.id,cfg:{ends:4,form:'std',adv:true,rated:m.rated===true,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
+        const raw=JSON.stringify(d);this.sql.exec('INSERT INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,raw,raw);this.docChanged(id);
+        for(const peer of this.ctx.getWebSockets())if(this.att(peer).acct?.id===target.id)this.send(peer,{t:'invite',id,nick:d.host.nick,kind:'challenge'});
+        return reply({id,host:true,st:'open'});
+      }
+      case 'rematch': {
+        if(!okPath(m.path))return reply(null,'invalid_argument');
+        const mid=idOf(m.path),body=this.getBody(mid),old=body&&JSON.parse(body),s=old&&side(old,a.uid);
+        if(!s||old.v!==2||old.st!=='done'||!old.guest)return reply(null,'permission_denied');
+        const previous=this.sql.exec('SELECT newid FROM rematches WHERE oldid=?',mid).toArray()[0];
+        if(previous){const b=this.getBody(previous.newid),d=b&&JSON.parse(b);if(d)return reply({id:previous.newid,host:d.host.uid===a.uid,st:d.st});this.sql.exec('DELETE FROM rematches WHERE oldid=?',mid);}
+        if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
+        const actor=account(),oldSeat=s==='r'?old.host:old.guest,opp=s==='r'?old.guest:old.host;
+        if(old.cfg.rated&&(!actor||actor.id!==oldSeat.accountId))return reply(null,'unauthenticated');
+        const id=crypto.randomUUID(),d={v:2,st:'open',host:{...oldSeat,accountId:actor?.id??null,elo:actor?.elo??null},guest:null,targetUid:opp.uid,cfg:{...old.cfg,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
+        const raw=JSON.stringify(d);
+        this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,raw,raw);this.sql.exec('INSERT INTO rematches(oldid,newid,at) VALUES (?,?,?)',mid,id,d.upd);});
         this.docChanged(id);
-        return reply(true);
+        for(const peer of this.ctx.getWebSockets())if(this.att(peer).uid===opp.uid)this.send(peer,{t:'invite',id,nick:d.host.nick,kind:'rematch'});
+        return reply({id,host:true,st:'open'});
       }
-      case 'acq': {
-        if (!okPath(m.path)) return reply(null, 'invalid_argument');
-        const now = Date.now(), L = this.leases.get(m.path), h = String(m.holder || '').slice(0, 48);
-        if (L && L.exp > now && L.h !== h) return reply({ acquired: false, expiresAt: new Date(L.exp).toISOString() });
-        const exp = now + Math.min(600000, Math.max(1000, +m.ttl || 30000));
-        this.leases.set(m.path, { h, exp });
-        return reply({ acquired: true, holder: h, expiresAt: new Date(exp).toISOString() });
-      }
+      case 'acq': return reply(null,'unsupported');
       case 'result': { // a logged-in player confirms who won a finished online match
-        if (!a.acct) return reply(null, 'unauthenticated');
+        if (!a.authUid || !a.acct?.th || !this.sql.exec('SELECT 1 FROM sessions WHERE th = ? AND uid = ? AND exp > ?',a.acct.th,a.acct.id,Date.now()).toArray().length) return reply(null, 'unauthenticated');
         if (!okPath(m.path) || (m.side !== 'r' && m.side !== 'y') || (m.win !== 'r' && m.win !== 'y')) return reply(null, 'invalid_argument');
         const mid = idOf(m.path), body = this.getBody(mid);
         if (!body) return reply(null, 'not_found');
         const d = JSON.parse(body), seat = m.side === 'r' ? d.host : d.guest;
         if (d.st !== 'done' || !d.g || !d.g.over) return reply(null, 'not_done');
-        if (!seat || !a.uid || seat.uid !== a.uid) return reply(null, 'permission_denied'); // only the browser that played this side
+        if (!d.cfg?.rated)return reply({unrated:true});
+        if (d.v!==2 || !seat || !a.uid || seat.uid !== a.uid || seat.accountId!==a.acct.id) return reply(null, 'permission_denied'); // only the browser that played this side
         const win = winnerOf(d.g);
         if (!win || win !== m.win) return reply(null, 'mismatch'); // the player's own view and the server's copy must agree
         if (this.sql.exec('SELECT 1 FROM rated WHERE mid = ?', mid).toArray().length) return reply({ rated: true });
@@ -326,11 +453,11 @@ export class Lobby extends DurableObject {
         if (m.kind === 'doc' && okPath(m.path)) {
           const mid = idOf(m.path);
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'doc', mid }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + (this.getBody(mid) || 'null') + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.visibleBody(mid,a.uid,a.acct?.id) + '}');
         } else if (m.kind === 'list' && m.path === 'matches') {
           const limit = Math.min(50, Math.max(1, m.limit | 0 || 40));
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'list', limit }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit) + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit,a.uid,a.acct?.id) + '}');
         }
         return;
       }

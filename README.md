@@ -40,3 +40,15 @@ Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 
 - Karriere, statistik og indstillinger gemmes i hver spillers egen browser. Under Indstillinger kan man tage en sikkerhedskopi og hente den ind på en anden enhed.
 - Åbne kampe, ingen har sluttet sig til, slettes efter 3 timer, færdige kampe efter 7 dage og alle andre efter 30 dage.
 - Landsholdene (14 herre- og 13 damehold) bygger på World Curlings officielle statistik fra grundspillet ved VM 2026 for herrer (Ogden) og damer (Calgary). Takeout er skudprocenten på spillerens plads, målt mod alle 27 hold på samme plads. Draw vægter også holdets Draw Shot Challenge, og taktik bygger på force efficiency og slutplacering. Fejning er ikke målt offentligt, så den er holdets gennemsnit. Det danske herrehold var ikke med ved VM og bygger på EM 2025 i Lohja, omregnet til VM-skalaen via de 8 nationer, der spillede begge turneringer. Spillernavnene er opdigtede. Udregningen ligger i `tools/natteams.py`.
+
+## Multiplayer v2
+
+Online multiplayer og leaderboard har nu en selvstændig indgang fra hovedmenuen. Opret en kamp og kopiér invitationslinket til en ven. Nye kampe bruger en serverudstedt HttpOnly browseridentitet, atomisk join og validerede, versionerede kampopdateringer. V1-kampe kan ikke sikkert migreres og vises ikke i den nye lobby; de udløber som hidtil. Brug forskellige browserprofiler/enheder til to spillere. For Elo skal begge være logget ind ved oprettelse/join. Fysik og slutpositioner er stadig klientberegnede, så dette er ikke fuldt snydesikkert. Aktive kampe kan ikke slettes; brug opgivelse. `npm test` tester de nye tilstandsregler.
+
+Kampchat: kun deltagere kan sende og hente beskeder. Maks. 280 tegn, fem beskeder pr. 10 sekunder pr. side. Seneste 50 vises, op til 100 gemmes pr. kamp, med oprydning efter 7 dage. Chat kan slås fra lokalt.
+
+Rated og casual kampe, private UUID-invitationslinks og Elo-matchmaking (almindelig kamp, fire ender, ±200 Elo). Private kampe er skjult fra den offentlige liste; linket fungerer som adgangsnøgle. Matchmaking vælger nærmeste kompatible åbne kamp, ikke en global optimering. Serveren kontrollerer point, skins og hammer ud fra indsendte slutpositioner; selve fysikken er endnu klientberegnet.
+
+Revanche fra slutskærmen opretter én privat kamp, målrettet samme modstander. Vennelisten er en ensidig favoritliste (ikke gensidige venskabsanmodninger); tilføj en spiller via brugernavn, og udfordr direkte til en privat fire-endes kamp. Profiler og seneste 20 ratede resultater er synlige via leaderboardet.
+
+Offentlige igangværende kampe kan følges som skrivebeskyttet tilskuer. Banen og stillingen opdateres efter hvert afsluttet kast; liveanimation og kampchat er ikke tilgængelige for tilskuere. Månedlige sæsonranglister rangeres efter netto Elo-ændring (UTC); den samlede Elo nulstilles ikke. Divisioner: Bronze <1000, Sølv 1000–1199, Guld 1200–1399, Platin 1400–1599, Diamant ≥1600.
