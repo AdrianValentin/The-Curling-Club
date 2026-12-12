@@ -41,6 +41,14 @@ const KEY_RE = /^[A-Za-z0-9_-]{43}$/; // the browser's 32-byte PBKDF2 result, ba
 const nameKey = n => n.normalize('NFC').toLowerCase();
 const guestUid=async req=>{const t=cookieOf(req,'cc_g');return t&&KEY_RE.test(t)?'g'+await sha256(t):null;};
 const SESSION_DAYS = 30, ELO_START = 1000, ELO_K = 32;
+// ----- play time: active seconds per account, Copenhagen day and kind of play (uid 0 is everyone without an account, as one total)
+const PLAY_KINDS = ['quick', 'tour', 'career', 'train', 'local', 'online'], PLAY_MAX = 120, PLAY_KEEP_DAYS = 400;
+let dayFmt = null;
+const dayOf = t => { // YYYY-MM-DD in Danish time, so a day in the admin page is a day for the club
+  try { dayFmt = dayFmt || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' }); return dayFmt.format(t); }
+  catch (e) { return new Date(t).toISOString().slice(0, 10); }
+};
+const dayBack = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); };
 const LOGIN_FAILS_PER_NAME = 8, LOGIN_FAILS_PER_IP = 40, SIGNUPS_PER_IP = 10;
 
 async function keyHash(key, salt) {
@@ -86,6 +94,9 @@ export class Lobby extends DurableObject {
     // daily challenge: one row per account and day; the first three attempts count and the best of them is the score
     this.sql.exec('CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL, uid INTEGER NOT NULL, tries INTEGER NOT NULL, best INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(day, uid))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rated(mid TEXT PRIMARY KEY, ru INTEGER NOT NULL, yu INTEGER NOT NULL, win TEXT NOT NULL, rd INTEGER NOT NULL, yd INTEGER NOT NULL, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS play(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, secs INTEGER NOT NULL, PRIMARY KEY(uid, day, kind))');
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN seen INTEGER'); } catch (e) {} // last time the account was in use; already there after the first run
+    this.playAt = new Map();   // who reported play time when (account or address), in memory only: caps what a report can add
     this.pres = new Map();     // socket -> full presence, in memory only
     this.rate = new Map();     // socket -> token bucket
     this.leases = new Map();
@@ -105,6 +116,7 @@ export class Lobby extends DurableObject {
     if(origin&&origin!==url.origin)return new Response('Forbidden',{status:403});
     const uid=await guestUid(req);if(!uid)return new Response('Identity required',{status:401});
     const u = await this.userOf(req); // the session cookie comes with the WebSocket handshake
+    if (u) this.touch(u);
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ peer: crypto.randomUUID().replace(/-/g, '').slice(0, 16), uid: null, authUid:uid, p: {}, subs: [], acct: u ? { id: u.id, name: u.name, th:await sha256(cookieOf(req,'cc_s')) } : null });
@@ -122,6 +134,12 @@ export class Lobby extends DurableObject {
     const r = this.sql.exec('SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.th = ? AND s.exp > ?', await sha256(tok), Date.now()).toArray();
     return r.length ? r[0] : null;
   }
+  touch(u) { const now = Date.now(); if (!u.seen || now - u.seen > 5 * 60e3) { this.sql.exec('UPDATE users SET seen = ? WHERE id = ?', now, u.id); u.seen = now; } }
+  isAdmin(u) { // admins are the account names in the ADMIN_USERS secret; without it nobody is
+    const list = String(this.env.ADMIN_USERS || '').split(',').map(n => nameKey(n.trim())).filter(Boolean);
+    return !!u && list.includes(u.nkey);
+  }
+  playOf(uid) { const o = {}; for (const r of this.sql.exec('SELECT kind, SUM(secs) AS s FROM play WHERE uid = ? GROUP BY kind', uid)) o[r.kind] = r.s; return o; }
   pub(u) {
     const rank = u.games > 0 ? this.sql.exec('SELECT COUNT(*) AS n FROM users WHERE games > 0 AND elo > ?', u.elo).one().n + 1 : null;
     return { name: u.name, elo: u.elo, games: u.games, wins: u.wins, rank };
@@ -149,7 +167,16 @@ export class Lobby extends DurableObject {
         const token=b64u(crypto.getRandomValues(new Uint8Array(32)));uid='g'+await sha256(token);
         return this.json({uid},200,{'Set-Cookie':'cc_g='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'+(url.protocol==='https:'?'; Secure':'')});
       }
-      if (path === 'me') { const u = await this.userOf(req); return this.json({ user: u ? this.pub(u) : null }); }
+      if (path === 'me') {
+        const u = await this.userOf(req); if (u) this.touch(u);
+        return this.json({ user: u ? this.pub(u) : null, play: u ? this.playOf(u.id) : null, admin: this.isAdmin(u) });
+      }
+      if (path === 'admin') {
+        const u = await this.userOf(req);
+        if (!u) return this.json({ err: 'unauthenticated' }, 401);
+        if (!this.isAdmin(u)) return this.json({ err: 'permission_denied' }, 403);
+        this.touch(u); return this.json(this.adminStats());
+      }
       if(path==='profile'){
         const me=await this.userOf(req),name=url.searchParams.get('name');
         const u=name?this.sql.exec('SELECT * FROM users WHERE nkey=?',nameKey(name.slice(0,18))).toArray()[0]:me;
@@ -198,6 +225,24 @@ export class Lobby extends DurableObject {
       else this.sql.exec('DELETE FROM friends WHERE uid=? AND friend=?',u.id,f.id);
       return this.json({ok:true});
     }
+    if (path === 'play') { // a page reports the active play time it has counted since its last report
+      let b; try { const raw = await req.text(); if (raw.length > 512) throw Error(); b = JSON.parse(raw); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+      const s = b && typeof b.secs === 'object' && !Array.isArray(b.secs) ? b.secs : null;
+      if (!s) return this.json({ err: 'invalid_argument' }, 400);
+      const add = {}; let sum = 0;
+      for (const k of PLAY_KINDS) { const v = Math.floor(+s[k]); if (Number.isFinite(v) && v > 0) { add[k] = Math.min(v, PLAY_MAX); sum += add[k]; } }
+      if (!sum) return this.json({ added: 0 });
+      const u = await this.userOf(req), now = Date.now(), key = u ? 'u' + u.id : 'i' + (req.headers.get('CF-Connecting-IP') || 'local');
+      // a report adds at most the time that has passed since the same player's last one, so no page (or several tabs) can inflate it
+      const last = this.playAt.get(key), budget = Math.min(PLAY_MAX, last ? (now - last) / 1000 + 10 : PLAY_MAX), f = Math.min(1, budget / sum);
+      this.playAt.delete(key); this.playAt.set(key, now); if (this.playAt.size > 5000) this.playAt.delete(this.playAt.keys().next().value);
+      const day = dayOf(now), uid = u ? u.id : 0; let added = 0;
+      this.ctx.storage.transactionSync(() => {
+        for (const k in add) { const v = Math.floor(add[k] * f); if (v > 0) { this.sql.exec('INSERT INTO play(uid, day, kind, secs) VALUES (?, ?, ?, ?) ON CONFLICT(uid, day, kind) DO UPDATE SET secs = secs + excluded.secs', uid, day, k, v); added += v; } }
+      });
+      if (u) this.touch(u);
+      return this.json({ added });
+    }
     if (path !== 'login' && path !== 'register') return this.json({ err: 'not_found' }, 404);
     let b; try { const raw=await req.text();if(raw.length>4096)return this.json({err:'invalid_argument'},413);b=JSON.parse(raw);if(!b||typeof b!=='object')return this.json({err:'invalid_argument'},400); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
     const name = typeof b.name === 'string' ? b.name.trim().normalize('NFC') : '', key = typeof b.key === 'string' ? b.key : '';
@@ -211,7 +256,7 @@ export class Lobby extends DurableObject {
       const hash = b64u(await keyHash(key, salt));
       this.sql.exec('INSERT INTO users(name, nkey, salt, hash, created) VALUES (?, ?, ?, ?, ?)', name, nkey, salt, hash, Date.now());
       this.bump('s:' + ip, HOUR);
-      const u = this.sql.exec('SELECT * FROM users WHERE nkey = ?', nkey).one();
+      const u = this.sql.exec('SELECT * FROM users WHERE nkey = ?', nkey).one(); this.touch(u);
       return this.json({ user: this.pub(u) }, 200, { 'Set-Cookie': await this.newSession(u.id, url) });
     }
     // login: rate limits per name and per address, checked before any hashing
@@ -221,7 +266,7 @@ export class Lobby extends DurableObject {
     const got = await keyHash(key, u ? u.salt : 'no-such-user');
     const ok = !!u && crypto.subtle.timingSafeEqual(got, unb64u(u.hash));
     if (!ok) { this.bump('n:' + nkey, win); this.bump('i:' + ip, win); return this.json({ err: 'bad_login' }, 401); }
-    this.sql.exec('DELETE FROM fails WHERE k = ?', 'n:' + nkey);
+    this.sql.exec('DELETE FROM fails WHERE k = ?', 'n:' + nkey); this.touch(u);
     return this.json({ user: this.pub(u) }, 200, { 'Set-Cookie': await this.newSession(u.id, url) });
   }
 
@@ -303,6 +348,39 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
     this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
     this.sql.exec('DELETE FROM daily WHERE day < ?', new Date(now - 90 * DAY).toISOString().slice(0, 10));
+    this.sql.exec('DELETE FROM play WHERE day < ?', dayBack(dayOf(now), PLAY_KEEP_DAYS));
+  }
+
+  // ----- admin: what the club needs to see, from the server's own records
+  adminStats() {
+    const now = Date.now(), today = dayOf(now), days = []; for (let i = 29; i >= 0; i--) days.push(dayBack(today, i));
+    const since = days[0], week = dayBack(today, 6), q = (sql, ...a) => this.sql.exec(sql, ...a).toArray();
+    const users = q('SELECT id, name, created, seen, elo, games, wins FROM users ORDER BY COALESCE(seen, created) DESC LIMIT 2000');
+    const tot = {}, wk = {};
+    for (const r of q('SELECT uid, kind, SUM(secs) AS s FROM play WHERE uid > 0 GROUP BY uid, kind')) (tot[r.uid] = tot[r.uid] || {})[r.kind] = r.s;
+    for (const r of q('SELECT uid, SUM(secs) AS s FROM play WHERE uid > 0 AND day >= ? GROUP BY uid', week)) wk[r.uid] = r.s;
+    const series = days.map(day => ({ day, signups: 0, active: 0, rated: 0, acct: {}, anon: {} })), at = Object.fromEntries(days.map((d, i) => [d, series[i]]));
+    for (const u of users) { const d = at[dayOf(u.created)]; if (d) d.signups++; }
+    for (const r of q('SELECT day, COUNT(DISTINCT uid) AS n FROM play WHERE uid > 0 AND day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].active = r.n;
+    for (const r of q('SELECT day, kind, uid > 0 AS acct, SUM(secs) AS s FROM play WHERE day >= ? GROUP BY day, kind, acct', since)) if (at[r.day]) at[r.day][r.acct ? 'acct' : 'anon'][r.kind] = r.s;
+    for (const r of q('SELECT at FROM rated WHERE at >= ?', now - 31 * DAY)) { const d = at[dayOf(r.at)]; if (d) d.rated++; }
+    const seenIn = n => users.filter(u => u.seen && now - u.seen < n * DAY).length, anon = {};
+    for (const r of q('SELECT kind, SUM(secs) AS s FROM play WHERE uid = 0 GROUP BY kind')) anon[r.kind] = r.s;
+    const st = {}; for (const r of q('SELECT st, COUNT(*) AS n FROM matches GROUP BY st')) st[r.st] = r.n;
+    const socks = this.ctx.getWebSockets().map(w => this.att(w)), inMatch = new Set();
+    for (const w of this.ctx.getWebSockets()) { const p = this.presOf(w), a = this.att(w); if (p.mid && a.authUid) inMatch.add(a.authUid); }
+    return {
+      now, today, kinds: PLAY_KINDS,
+      kpi: {
+        users: users.length, ranked: users.filter(u => u.games > 0).length, active1: seenIn(1), active7: seenIn(7), active30: seenIn(30),
+        new7: users.filter(u => now - u.created < 7 * DAY).length, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
+        open: st.open || 0, live: st.play || 0, done7: st.done || 0,
+        online: new Set(socks.map(a => a.authUid).filter(Boolean)).size, onlineAccounts: new Set(socks.map(a => a.acct && a.acct.id).filter(Boolean)).size, inMatch: inMatch.size,
+      },
+      series, anon,
+      users: users.map(u => ({ name: u.name, created: u.created, seen: u.seen, elo: u.elo, games: u.games, wins: u.wins, play: tot[u.id] || {}, week: wk[u.id] || 0 })),
+      recent: q('SELECT r.at, r.win, r.rd, r.yd, x.name AS rn, y.name AS yn FROM rated r JOIN users x ON x.id = r.ru JOIN users y ON y.id = r.yu ORDER BY r.at DESC LIMIT 25'),
+    };
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it

@@ -138,6 +138,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .mo{display:inline-block;width:0;height:0;border-radius:0;border-left:4px solid transparent;border-right:4px solid transparent;margin-right:6px;vertical-align:2px}
 .mo.up{border-bottom:7px solid #5BD69A}.mo.dn{border-top:7px solid #FF9F7A}
 .nbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:6px}.nbar span{flex-basis:100%;font-size:13px}.nbar .hbtn{min-height:34px;padding:4px 10px;font-size:13px}
+a.btn{text-decoration:none;text-align:center;display:block}
+.ptime{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:6px 0 8px}.ptime dt{color:var(--mut)}.ptime dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .tmini .tnote{grid-column:1/-1;color:var(--mut);font-size:13px}
 .bdg{width:14px;height:14px;vertical-align:-2px;margin-left:5px;color:#5fd08f}.pl.cur .bdg{color:#ffd24a}
 .pl em{font-style:normal;color:#fff;font-weight:600;margin-left:4px}
@@ -3278,29 +3280,36 @@ async function accApi(path,body){
   if(!r.ok)throw{code:v.err||'http'};return v;
 }
 function accSet(u){
-  ACC.user=u||null;if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});}
+  ACC.user=u||null;if(ACC.user)accLoad();else{ACC.play=null;ACC.admin=false;}if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});}
   if(NET.ws){NET.connected=false;NET.ws.reconnect();}
   if(A.menu&&['main','account','online'].includes(A.menuScr))renderMenu();
 }
-async function accLoad(){if(!accOK())return;try{const v=await accApi('me');if(v.user){ACC.user=v.user;NET.nick=v.user.name;if(A.menu&&['main','online'].includes(A.menuScr))renderMenu();}}catch(e){}}
+async function accLoad(){if(!accOK())return;ACC.at=Date.now();try{const v=await accApi('me');if(v.user){ACC.user=v.user;ACC.play=v.play||{};ACC.admin=!!v.admin;NET.nick=v.user.name;if(A.menu&&['main','online','account'].includes(A.menuScr))renderMenu();}}catch(e){}}
+const PT_KINDS=[['quick','Hurtig kamp'],['tour','Turnering'],['career','Karriere'],['train','Træning'],['local','Lokal multiplayer'],['online','Online']];
+const fmtDur=s=>{const m=Math.round(s/60);return m<1?'under 1 min':m<60?m+' min':Math.floor(m/60)+' t'+(m%60?' '+m%60+' min':'');};
+function ptHtml(p){const rows=PT_KINDS.filter(([k])=>p[k]>0),sp=['quick','tour','career','train'].reduce((a,k)=>a+(p[k]||0),0);
+  if(!rows.length)return'<p class="sub">Ingen spilletid endnu. Den tæller, når du spiller med kontoen logget ind.</p>';
+  return'<dl class="ptime">'+(sp?'<dt>Singleplayer i alt</dt><dd>'+fmtDur(sp)+'</dd>':'')+rows.map(([k,l])=>'<dt>'+l+'</dt><dd>'+fmtDur(p[k])+'</dd>').join('')+'</dl>';}
 function eloDivision(elo){return elo<1000?'Bronze':elo<1200?'Sølv':elo<1400?'Guld':elo<1600?'Platin':'Diamant';}
 function accHtml(){
   if(!accOK())return'<div class="mpanel"><p>Login kræver, at spillet kører fra sin egen server.</p></div>';
   let h;
   if(ACC.user){const u=ACC.user;
     h='<div class="mpanel"><p>Logget ind som <b>'+esc(u.name)+'</b></p><div class="tot4"><div><b>'+u.elo+'</b><span>Elo · '+eloDivision(u.elo)+'</span></div><div><b>'+(u.rank?'#'+u.rank:'–')+'</b><span>placering</span></div><div><b>'+u.games+'</b><span>ratede kampe</span></div><div><b>'+u.wins+'</b><span>sejre</span></div></div>'
-      +'<p class="sub">Tæller i online kampe, hvor I begge er logget ind.</p><button class="btn" id="accOut">Log ud</button></div>';}
+      +'<p class="sub">Tæller i online kampe, hvor I begge er logget ind.</p><button class="btn" id="accOut">Log ud</button>'+(ACC.admin?' <a class="btn" href="/admin">Admin</a>':'')+'</div>'
+      +'<div class="mpanel"><h3>Din spilletid</h3>'+(ACC.play?ptHtml(ACC.play):'<p class="sub">Henter…</p>')+'<p class="sub">Aktiv spilletid gemmes på din konto pr. spiltype og dag, så du kan se den her.</p></div>';}
   else{const nw=ACC.mode==='new';
     h='<form class="mpanel" id="accForm" novalidate><p>'+(nw?'Opret en konto':'Log ind')+' for at få en Elo-rating fra online kampe.</p>'
       +'<div class="seg"><button type="button" data-am="login" aria-pressed="'+!nw+'" style="flex:1">Log ind</button><button type="button" data-am="new" aria-pressed="'+nw+'" style="flex:1">Opret konto</button></div>'
       +'<div><label for="accName">Brugernavn</label><input class="tin" id="accName" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="18" required></div>'
       +'<div><label for="accPw">Adgangskode</label><input class="tin" id="accPw" name="password" type="password" autocomplete="'+(nw?'new-password':'current-password')+'" minlength="8" required></div>'
-      +(nw?'<p class="sub">Brugernavn: 3–18 tegn med bogstaver, tal, _ og -. Adgangskode: mindst 8 tegn. Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles. Gem den i din adgangskode-manager.</p>':'')
+      +(nw?'<p class="sub">Brugernavn: 3–18 tegn med bogstaver, tal, _ og -. Adgangskode: mindst 8 tegn. Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles. Gem den i din adgangskode-manager. Din aktive spilletid gemmes på kontoen.</p>':'')
       +'<button class="btn primary" type="submit" id="accGo">'+(nw?'Opret konto':'Log ind')+'</button><p id="accMsg" role="status" style="font-weight:600"></p></form>';}
   return h+'<div class="mpanel"><h3>Spillerprofil og ratede resultater</h3><div id="accHistory">'+(ACC.user?'Henter…':'Vælg en spiller fra leaderboardet.')+'</div></div><h3>Top 50</h3><div class="mpanel" id="accLb"><p>Henter…</p></div><h3>Månedens sæson</h3><div class="mpanel" id="accSeason">Henter…</div>';
 }
 function accBind(){
   if(!A.menu||A.menuScr!=='account')return;
+  if(ACC.user&&Date.now()-(ACC.at||0)>10e3)accLoad(); // fresh play time when the account screen opens
   const f=$('accForm');
   if(f){
     f.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{ACC.mode=b.dataset.am;renderMenu();});
@@ -3348,6 +3357,20 @@ function accRated(m){
   const e=$('endScr');if(e&&!e.hidden){const p=document.createElement('p');p.className='ex';p.innerHTML='<b>'+esc(t)+'</b>';const btns=e.querySelector('.ebtn');if(btns)btns.before(p);}
 }
 accLoad();
+
+// ---------- play time ----------
+// Active play per kind: counted only while a game screen is open, the tab is visible and the player has used it in the
+// last 2 minutes (a stone in motion counts). Sent every minute and when the page closes; with an account the server keeps
+// it per account and day, without one only in a total for everyone.
+const PT={acc:{},t:performance.now(),act:performance.now()};
+const ptKind=()=>{if(A.menu||document.hidden||!$('endScr').hidden)return null; // an end screen is not play, even with the page left open
+  if(A.mode==='mp')return G?(G.net?'online':'local'):null;if(A.mode==='quick')return G?'quick':null;return{tour:'tour',career:'career',train:'train'}[A.mode]||null;};
+for(const ev of['pointerdown','keydown','wheel'])addEventListener(ev,()=>{PT.act=performance.now();},{passive:true,capture:true});
+setInterval(()=>{const now=performance.now(),dt=Math.min(now-PT.t,15e3)/1000;PT.t=now;if(A.phase==='moving')PT.act=now;
+  const k=ptKind();if(k&&now-PT.act<120e3)PT.acc[k]=(PT.acc[k]||0)+dt;},5000);
+function ptFlush(){if(!accOK())return;const secs={};let n=0;for(const k in PT.acc){const v=Math.floor(PT.acc[k]);if(v>0){secs[k]=v;PT.acc[k]-=v;n+=v;}}if(!n)return;
+  fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({secs}),keepalive:true,credentials:'same-origin'}).catch(()=>{});}
+setInterval(ptFlush,60e3);addEventListener('pagehide',ptFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)ptFlush();});
 
 // ---------- boot ----------
 function start(d){
