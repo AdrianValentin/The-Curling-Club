@@ -2131,11 +2131,12 @@ function endScreen(extra){
     +(G.tour&&T&&T.done?'<p class="ex">'+tourPlacement(T)+'</p>':'')+(extra?'<p class="ex">'+extra+'</p>':'')
     +'<p class="ex" style="font-size:14px;color:#9fb0c5">'+(G.mp?'':'Kampen er gemt under Statistik i menuen.')+'</p>'
     +'<div class="ebtn">'+(G.tour&&T?'<button class="btn primary" id="eNext">'+(car?'Til karrieren':'Til turneringen')+'</button>':'<button class="btn primary" id="eNext">'+(G.friend?'Til turneringen':G.net?'Til lobbyen':G.mp?'Revanche':'Ny kamp')+'</button>')
-    +'<button class="btn" id="eRev">Se gennemgang</button><button class="btn" id="eMenu">Menu</button></div></div>';
+    +(G.net&&NET.own?'<button class="btn" id="eRematch">Revanche</button>':'')+'<button class="btn" id="eRev">Se gennemgang</button><button class="btn" id="eMenu">Menu</button></div></div>';
   if(G.mp||win){let c='';for(let i=0;i<70;i++)c+='<i class="cf" style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+CCOL[i%CCOL.length]+';animation-duration:'+(2.6+Math.random()*3).toFixed(2)+'s;animation-delay:'+(Math.random()*1.6).toFixed(2)+'s"></i>';el.insertAdjacentHTML('beforeend',c);}
   el.hidden=false;el.scrollTop=0;
   const hide=()=>{el.hidden=true;el.innerHTML='';};
   $('eNext').onclick=()=>{hide();if(G.tour&&T)openTab('tour');else if(G.friend){leaveGame();showMenu('friends');}else if(G.net){netLeave();showMenu('online');}else newMatch(G.cfg?{...G.cfg}:{opp:G.opp,ends:G.base,mp:G.mp,names:G.names,my:G.my});};
+  const rem=$('eRematch');if(rem)rem.onclick=netRematch;
   $('eRev').onclick=()=>{hide();openTab('match');setTimeout(()=>$('side').scrollIntoView({behavior:'smooth'}),60);};
   $('eMenu').onclick=()=>{hide();if(G.net)netLeave();leaveGame();showMenu('main');};
   $('eNext').focus();
@@ -2816,7 +2817,8 @@ function netWS(uid){
       else if(m.t==='peer'){if(m.gone)others.delete(m.peer);else others.set(m.peer,peerOf(m));fire();}
       else if(m.t==='peers'&&Array.isArray(m.list)){others.clear();for(const q of m.list)others.set(q.peer,peerOf(q));fire();}
       else if(m.t==='rated')accRated(m);
-      else if(m.t==='chat')netChatReceive(m.mid,m.row);};
+      else if(m.t==='chat')netChatReceive(m.mid,m.row);
+      else if(m.t==='invite'){NET.invite=m.id;toast(String(m.nick)+' inviterer til '+(m.kind==='rematch'?'revanche':'en kamp'),4000);netRefresh();const b=$('eRematch');if(b&&m.kind==='rematch')b.textContent='Acceptér revanche';}};
     ws.onclose=()=>{const was=open;open=false;NET.connected=false;netRefresh();others.clear();fire();if(!everOpen){readyFn(false);return;}
       if(was&&NET.id)toast('Forbindelsen til serveren er afbrudt. Forbinder igen…',3000);setTimeout(connect,Math.min(15000,800*Math.pow(1.7,tries++)));};
   }
@@ -2864,19 +2866,42 @@ function netListChanged(){
   netRefresh();
 }
 // ----- lobby
+async function netRematch(){
+  if(!NET.id||!NET.ws||NET.saving||NET.rematchBusy)return;
+  NET.rematchBusy=true;const id=NET.id;
+  try{const r=await NET.ws.req({t:'rematch',path:'matches/'+id});if(NET.id!==id)return;
+    const snap=await NET.db.doc('matches/'+r.id).get();if(!snap.exists)throw Error('missing');
+    const d={id:r.id,...snap.data()};leaveGame();showMenu('online');
+    if(d.st==='play'&&netSideOf(d)){netEnter(d,netSideOf(d));return;}
+    if(r.host){NET.wait=r.id;netRefresh();}else{NET.invite=r.id;await netJoin(r.id);}
+  }catch(e){toast('Kunne ikke starte revanche. Prøv igen.',3500);}finally{NET.rematchBusy=false;}
+}
 function netMenu(){
   return '<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>'+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+'</b><span>Elo</span></div><div><b>'+(ACC.user.rank?'#'+ACC.user.rank:'–')+'</b><span>Placering</span></div><div><b>'+ACC.user.games+'</b><span>Kampe</span></div><div><b>'+ACC.user.wins+'</b><span>Sejre</span></div></div>':'<p>Spil som gæst eller log ind for at få Elo.</p>')+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?'Leaderboard og min profil':'Leaderboard · Log ind / Opret konto')+'</button>':'')+'</div><div class="mpanel"><h3>Opret en kamp</h3>'+(inClaude()?'<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>':'')
     +(ACC.user?'<p>Du spiller som <b>'+esc(ACC.user.name)+'</b> · Elo '+ACC.user.elo+'. Kampen tæller på leaderboardet, hvis din modstander også er logget ind.</p>'
       :'<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="'+esc(store.get('curl-nick','')||'')+'"></div>')
     +'<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>'
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+'> Avanceret fejning for begge</label>'
-    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+'> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>':'')+'<button class="btn primary" id="nNew">Opret kamp</button>'+(ACC.user?'<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>':'')+'</div><div id="netBox"></div>'+(accOK()?'<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>':'');
+    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+'> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>':'')+'<button class="btn primary" id="nNew">Opret kamp</button>'+(ACC.user?'<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>':'')+'</div><div id="netBox"></div>'+(ACC.user?'<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>':'')+(accOK()?'<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>':'');
 }
 function netBind(){
   const nn=$('nNew');if(!nn)return;const nk=$('nNick');
   {const na=$('nAdv');if(na)na.onchange=()=>store.set('curl-nadv',na.checked);}
   if(nk)nk.onchange=()=>{NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);netPres({nick:NET.nick||null});};
-  nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);netInit();netRefresh();netLeaderboardPreview();
+  nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);netInit();netRefresh();netLeaderboardPreview();netFriendsLoad();const fa=$('netFriendAdd');if(fa)fa.onsubmit=async e=>{e.preventDefault();const input=$('netFriendName');try{await accApi('friend_add',{name:input.value});input.value='';netFriendsLoad();}catch(x){toast('Spilleren kunne ikke tilføjes. Tjek brugernavnet.',3500);}};
+}
+async function netFriendsLoad(){
+  const box=$('netFriends');if(!box)return;
+  try{const v=await accApi('friends');if(!box.isConnected)return;
+    box.innerHTML=v.rows.length?v.rows.map(f=>'<div class="mpanel"><p><b>'+esc(f.name)+'</b> · '+esc(f.elo)+' Elo</p><button class="btn" data-challenge="'+esc(f.name)+'">Udfordr</button><button class="btn" data-unfriend="'+esc(f.name)+'">Fjern</button></div>').join(''):'<p>Tilføj en spiller for at udfordre direkte.</p>';
+    box.querySelectorAll('[data-unfriend]').forEach(b=>b.onclick=async()=>{try{await accApi('friend_remove',{name:b.dataset.unfriend});netFriendsLoad();}catch(e){toast('Kunne ikke fjerne spilleren',3000);}});
+    box.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=()=>netChallenge(b.dataset.challenge));
+  }catch(e){box.textContent='Kunne ikke hente venner.';}
+}
+async function netChallenge(name){
+  if(NET.busy||NET.wait){toast('Annullér den eksisterende kamp først',3000);return;}
+  if(!NET.ws||!NET.connected){toast('Vent på forbindelse',3000);return;}
+  NET.busy=true;try{const r=await NET.ws.req({t:'challenge',name,rated:!!$('nRated')?.checked});if(A.menu&&A.menuScr==='online'){NET.wait=r.id;netRefresh();toast('Udfordring sendt til '+name,3000);}}catch(e){toast('Udfordringen kunne ikke oprettes',3000);}finally{NET.busy=false;}
 }
 async function netLeaderboardPreview(){
   const box=$('netTop');if(!box)return;
@@ -2897,7 +2922,7 @@ function netRefresh(){
     if(NET.canWrite===false)h+='<div class="mpanel"><p><b>Du har kun læseadgang.</b> Ejeren af siden skal give dig lov til at bidrage, før du kan oprette eller deltage i kampe.</p></div>';
     if(NET.wait)h+='<div class="mpanel"><p class="big">Venter på en modstander…</p><p>Bliv på denne skærm, eller send din ven et link. Private kampe er skjult fra den offentlige lobby.</p>'+(NET.own?'<button class="btn primary" id="nShare">Kopiér invitationslink</button>':'')+'<button class="btn" id="nCancel">Annullér</button></div>';
     const hostHere=d=>!NET.room||NET.peers.some(p=>!p.isMe&&p.presence&&(NET.own?p.by===d.host.uid:p.presence.pid===d.host.pid)); // a host who closed the game can't start the match
-    const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&(!NET.own||d.host.uid!==NET.uid)&&hostHere(d)),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
+    const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&(!NET.own||d.host.uid!==NET.uid)&&(d.targetUid===NET.uid||d.targetAccount||hostHere(d))),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
     const cf=d=>(d.cfg?.rated?'Rated':'Casual')+(d.cfg?.private?' · Privat':'')+' · '+(d.cfg&&d.cfg.form==='md'?'Mixed doubles':d.cfg&&d.cfg.form==='skins'?'Skins':'Almindelig')+' · '+((d.cfg&&d.cfg.ends)|0)+' ender · '+(d.cfg&&d.cfg.adv===false?'simpel fejning':'avanceret fejning');
     h+='<h3>Åbne kampe</h3>'+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+'"><b>Spil mod '+esc(strip(d.host.nick||'Spiller'))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?' · oprettet af dig på en anden enhed':'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?'Ingen åbne kampe lige nu.':NET.slow?'Kampene kan ikke hentes endnu. Der forsøges stadig.':'Henter kampe…')+'</p></div>');
     if(mine.length)h+='<h3>Dine kampe</h3><div class="mlist">'+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
@@ -3151,7 +3176,7 @@ function accHtml(){
       +'<div><label for="accPw">Adgangskode</label><input class="tin" id="accPw" name="password" type="password" autocomplete="'+(nw?'new-password':'current-password')+'" minlength="8" required></div>'
       +(nw?'<p class="sub">Brugernavn: 3–18 tegn med bogstaver, tal, _ og -. Adgangskode: mindst 8 tegn. Der er ingen e-mail tilknyttet, så en glemt adgangskode kan ikke nulstilles. Gem den i din adgangskode-manager.</p>':'')
       +'<button class="btn primary" type="submit" id="accGo">'+(nw?'Opret konto':'Log ind')+'</button><p id="accMsg" role="status" style="font-weight:600"></p></form>';}
-  return h+'<h3>Top 50</h3><div class="mpanel" id="accLb"><p>Henter…</p></div>';
+  return h+'<div class="mpanel"><h3>Spillerprofil og ratede resultater</h3><div id="accHistory">'+(ACC.user?'Henter…':'Vælg en spiller fra leaderboardet.')+'</div></div><h3>Top 50</h3><div class="mpanel" id="accLb"><p>Henter…</p></div>';
 }
 function accBind(){
   if(!A.menu||A.menuScr!=='account')return;
@@ -3168,14 +3193,20 @@ function accBind(){
         msg.textContent={bad_login:'Forkert brugernavn eller adgangskode.',taken:'Brugernavnet er taget. Vælg et andet.',slow_down:'For mange forsøg. Vent et kvarter, og prøv igen.',invalid_name:'Brugernavnet skal være 3–18 tegn: bogstaver, tal, _ og -.'}[err&&err.code]||'Det lykkedes ikke. Tjek forbindelsen, og prøv igen.';}};
   }
   const o=$('accOut');if(o)o.onclick=async()=>{try{await accApi('logout',{});}catch(e){}accSet(null);toast('Du er logget ud',2000);};
-  accLb();
+  accLb();if(ACC.user)accHistory();
+}
+async function accHistory(name){
+  const box=$('accHistory');if(!box)return;
+  try{const v=await accApi('profile'+(name?'?name='+encodeURIComponent(name):''));if(!box.isConnected)return;
+    box.innerHTML='<p><b>'+esc(v.user.name)+'</b> · '+esc(v.user.elo)+' Elo · '+esc(v.user.wins)+' sejre af '+esc(v.user.games)+' kampe</p>'+(v.history.length?'<table class="hist"><tbody>'+v.history.map(r=>'<tr><td>'+esc(r.opponent)+'</td><td>'+(r.won?'Sejr':'Nederlag')+'</td><td>'+(r.delta>0?'+':'')+esc(r.delta)+'</td><td>'+new Date(r.at).toLocaleDateString('da-DK')+'</td></tr>').join('')+'</tbody></table>':'<p>Ingen ratede kampe endnu.</p>');
+  }catch(e){box.textContent='Kamphistorikken kunne ikke hentes.';}
 }
 async function accLb(){
   const box=$('accLb');if(!box)return;
   try{const v=await accApi('leaderboard'),me=v.me&&v.me.name;
-    box.innerHTML=v.rows.length?'<table class="hist"><tbody>'+v.rows.map((r,i)=>'<tr'+(r.name===me?' style="font-weight:700;color:var(--red)"':'')+'><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+r.elo+'</td><td>'+r.games+' kampe · '+r.wins+' sejre</td></tr>').join('')+'</tbody></table>'
+    box.innerHTML=v.rows.length?'<table class="hist"><tbody>'+v.rows.map((r,i)=>'<tr'+(r.name===me?' style="font-weight:700;color:var(--red)"':'')+'><td>'+(i+1)+'</td><td><button class="hbtn" data-profile="'+esc(r.name)+'">'+esc(r.name)+'</button></td><td>'+r.elo+'</td><td>'+r.games+' kampe · '+r.wins+' sejre</td></tr>').join('')+'</tbody></table>'
       +(v.me&&v.me.rank>50?'<p class="sub">Du er nr. '+v.me.rank+'.</p>':'')
-      :'<p>Ingen har spillet en ratet kamp endnu. Spil en online kamp mod en anden, der er logget ind.</p>';}
+       :'<p>Ingen har spillet en ratet kamp endnu. Spil en online kamp mod en anden, der er logget ind.</p>';box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{accHistory(b.dataset.profile);$('accHistory')?.scrollIntoView({block:'nearest'});});}
   catch(e){box.innerHTML='<p>Leaderboardet kunne ikke hentes.</p>';}
 }
 function accReport(){ // both players confirm the winner from their own view; the server rates the match once both agree with its copy

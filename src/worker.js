@@ -74,6 +74,8 @@ export class Lobby extends DurableObject {
       elo INTEGER NOT NULL DEFAULT ${ELO_START}, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY AUTOINCREMENT,mid TEXT NOT NULL,side TEXT NOT NULL,nick TEXT NOT NULL,msg TEXT NOT NULL,at INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS chat_mid ON chat(mid,id)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS rematches(oldid TEXT PRIMARY KEY,newid TEXT NOT NULL,at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS friends(uid INTEGER NOT NULL,friend INTEGER NOT NULL,PRIMARY KEY(uid,friend))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS deleted_matches(id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)');
@@ -143,6 +145,18 @@ export class Lobby extends DurableObject {
         return this.json({uid},200,{'Set-Cookie':'cc_g='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'+(url.protocol==='https:'?'; Secure':'')});
       }
       if (path === 'me') { const u = await this.userOf(req); return this.json({ user: u ? this.pub(u) : null }); }
+      if(path==='profile'){
+        const me=await this.userOf(req),name=url.searchParams.get('name');
+        const u=name?this.sql.exec('SELECT * FROM users WHERE nkey=?',nameKey(name.slice(0,18))).toArray()[0]:me;
+        if(!u)return this.json({err:'not_found'},404);
+        const history=this.sql.exec("SELECT CASE WHEN r.ru=? THEN y.name ELSE x.name END AS opponent,CASE WHEN r.ru=? THEN r.rd ELSE r.yd END AS delta,CASE WHEN (r.ru=? AND r.win='r') OR (r.yu=? AND r.win='y') THEN 1 ELSE 0 END AS won,r.at FROM rated r JOIN users x ON x.id=r.ru JOIN users y ON y.id=r.yu WHERE r.ru=? OR r.yu=? ORDER BY r.at DESC LIMIT 20",u.id,u.id,u.id,u.id,u.id,u.id).toArray();
+        return this.json({user:this.pub(u),history});
+      }
+      if(path==='friends'){
+        const u=await this.userOf(req);if(!u)return this.json({err:'unauthenticated'},401);
+        const rows=this.sql.exec('SELECT u.name,u.elo,u.games,u.wins FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? ORDER BY u.nkey',u.id).toArray();
+        return this.json({rows});
+      }
       if (path === 'leaderboard') {
         const rows = this.sql.exec('SELECT name, elo, games, wins FROM users WHERE games > 0 ORDER BY elo DESC, games DESC, id ASC LIMIT 50').toArray();
         const u = await this.userOf(req);
@@ -158,6 +172,15 @@ export class Lobby extends DurableObject {
       const tok = cookieOf(req, 'cc_s');
       if (tok && tok.length <= 64) this.sql.exec('DELETE FROM sessions WHERE th = ?', await sha256(tok));
       return this.json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
+    }
+    if(path==='friend_add'||path==='friend_remove'){
+      const u=await this.userOf(req);if(!u)return this.json({err:'unauthenticated'},401);
+      let b;try{const raw=await req.text();if(raw.length>1024)throw Error();b=JSON.parse(raw);}catch(e){return this.json({err:'invalid_argument'},400);}
+      const name=typeof b?.name==='string'?b.name.trim().slice(0,18):'',f=this.sql.exec('SELECT id FROM users WHERE nkey=?',nameKey(name)).toArray()[0];
+      if(!f||f.id===u.id)return this.json({err:'not_found'},404);
+      if(path==='friend_add'){if(this.sql.exec('SELECT COUNT(*) AS n FROM friends WHERE uid=?',u.id).one().n>=100)return this.json({err:'quota_exceeded'},429);this.sql.exec('INSERT OR IGNORE INTO friends(uid,friend) VALUES (?,?)',u.id,f.id);}
+      else this.sql.exec('DELETE FROM friends WHERE uid=? AND friend=?',u.id,f.id);
+      return this.json({ok:true});
     }
     if (path !== 'login' && path !== 'register') return this.json({ err: 'not_found' }, 404);
     let b; try { const raw=await req.text();if(raw.length>4096)return this.json({err:'invalid_argument'},413);b=JSON.parse(raw);if(!b||typeof b!=='object')return this.json({err:'invalid_argument'},400); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
@@ -202,8 +225,8 @@ export class Lobby extends DurableObject {
 
   // ----- matches
   getBody(id) { const r = this.sql.exec('SELECT body FROM matches WHERE id = ?', id).toArray(); return r.length ? r[0].body : null; }
-  listJson(limit,uid) {
-    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' THEN 0 WHEN st='open' THEN 1 ELSE 2 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',limit).toArray();
+  listJson(limit,uid,accountId) {
+    const rows=this.sql.exec("SELECT id,lite FROM matches WHERE json_extract(body,'$.v')=2 AND (json_extract(body,'$.host.uid')=? OR json_extract(body,'$.guest.uid')=? OR json_extract(body,'$.targetUid')=? OR (st='open' AND json_extract(body,'$.targetAccount')=?) OR (st='open' AND COALESCE(json_extract(body,'$.cfg.private'),0)=0)) ORDER BY CASE WHEN st='play' THEN 0 WHEN st='open' THEN 1 ELSE 2 END,upd DESC LIMIT ?",uid||'',uid||'',uid||'',accountId||-1,limit).toArray();
     return '[' + rows.map(r => '{"id":' + JSON.stringify(r.id) + ',"data":' + r.lite + '}').join(',') + ']';
   }
   listChanged() {
@@ -211,13 +234,13 @@ export class Lobby extends DurableObject {
     this.listTimer = setTimeout(() => {
       this.listTimer = null;
       for (const ws of this.ctx.getWebSockets())
-        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit,this.att(ws).uid) + '}');
+        for (const s of this.att(ws).subs) if (s.kind === 'list') this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.listJson(s.limit,this.att(ws).uid,this.att(ws).acct?.id) + '}');
     }, 250);
   }
-  visibleBody(mid,uid){const body=this.getBody(mid);if(!body)return 'null';const d=JSON.parse(body);return d.v===2&&(!d.cfg?.private||side(d,uid)||(d.st==='open'&&(!d.targetUid||d.targetUid===uid)))?body:'null';}
+  visibleBody(mid,uid,accountId){const body=this.getBody(mid);if(!body)return 'null';const d=JSON.parse(body);return d.v===2&&(!d.cfg?.private||side(d,uid)||(d.st==='open'&&(!d.targetUid||d.targetUid===uid)&&(!d.targetAccount||d.targetAccount===accountId)))?body:'null';}
   docChanged(mid) {
     for (const ws of this.ctx.getWebSockets())
-      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.visibleBody(mid,this.att(ws).uid) + '}');
+      for (const s of this.att(ws).subs) if (s.kind === 'doc' && s.mid === mid) this.send(ws, '{"t":"snap","id":' + s.id + ',"v":' + this.visibleBody(mid,this.att(ws).uid,this.att(ws).acct?.id) + '}');
     this.listChanged();
   }
   prune() {
@@ -230,6 +253,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM reports WHERE at < ?', now - 30 * DAY);
     this.sql.exec('DELETE FROM deleted_matches WHERE at < ?',now-30*DAY);
     this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
+    this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it
@@ -300,7 +324,7 @@ export class Lobby extends DurableObject {
       }
       case 'get':
         if (!okPath(m.path)) return reply(null, 'invalid_argument');
-        { const body = this.visibleBody(idOf(m.path),a.uid); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
+        { const body = this.visibleBody(idOf(m.path),a.uid,a.acct?.id); if (rid) this.send(ws, '{"t":"res","rid":' + rid + ',"v":' + (body || 'null') + '}'); }
         return;
       case 'set': {
         if(!a.authUid||a.uid!==a.authUid||!okPath(m.path)||!m.data||typeof m.data!=='object'||Array.isArray(m.data))return reply(null,'invalid_argument');
@@ -330,7 +354,7 @@ export class Lobby extends DurableObject {
           if(n.seq!==old.seq+1)return reply(null,'conflict');
           if(old.st==='open'&&!canJoin(old,a.uid,actor?.id??null,actor?.elo??null))return reply(null,'cannot_join');
           const err=validate(old,n,a.uid);if(err)return reply(null,err);
-          d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq,targetUid:old.targetUid||null};
+          d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq,targetUid:old.targetUid||null,targetAccount:old.targetAccount||null};
           if(old.st==='open'){
             if(d.host.accountId!==null&&d.host.accountId===d.guest.accountId)return reply(null,'same_account');
             const r=d.host.nick,y=d.guest.nick===r?d.guest.nick+' 2':d.guest.nick;
@@ -369,6 +393,35 @@ export class Lobby extends DurableObject {
         for(const peer of this.ctx.getWebSockets())if(side(d,this.att(peer).uid))this.send(peer,{t:'chat',mid,row});
         return reply(row);
       }
+      case 'challenge': {
+        const actor=account(),name=typeof m.name==='string'?m.name.trim().slice(0,18):'';
+        if(!actor)return reply(null,'unauthenticated');
+        const target=this.sql.exec('SELECT u.id,u.name FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? AND u.nkey=?',actor.id,nameKey(name)).toArray()[0];
+        if(!target)return reply(null,'not_found');
+        const existing=this.sql.exec("SELECT id,body FROM matches WHERE st='open' AND json_extract(body,'$.host.uid')=? AND json_extract(body,'$.targetAccount')=? AND upd>? LIMIT 1",a.uid,target.id,Date.now()-3*HOUR).toArray()[0];
+        if(existing)return reply({id:existing.id,host:true,st:'open'});
+        if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
+        const id=crypto.randomUUID(),d={v:2,st:'open',host:{uid:a.uid,pid:'',nick:a.acct.name,accountId:actor.id,elo:actor.elo},guest:null,targetAccount:target.id,cfg:{ends:4,form:'std',adv:true,rated:m.rated===true,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
+        const raw=JSON.stringify(d);this.sql.exec('INSERT INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,raw,raw);this.docChanged(id);
+        for(const peer of this.ctx.getWebSockets())if(this.att(peer).acct?.id===target.id)this.send(peer,{t:'invite',id,nick:d.host.nick,kind:'challenge'});
+        return reply({id,host:true,st:'open'});
+      }
+      case 'rematch': {
+        if(!okPath(m.path))return reply(null,'invalid_argument');
+        const mid=idOf(m.path),body=this.getBody(mid),old=body&&JSON.parse(body),s=old&&side(old,a.uid);
+        if(!s||old.v!==2||old.st!=='done'||!old.guest)return reply(null,'permission_denied');
+        const previous=this.sql.exec('SELECT newid FROM rematches WHERE oldid=?',mid).toArray()[0];
+        if(previous){const b=this.getBody(previous.newid),d=b&&JSON.parse(b);if(d)return reply({id:previous.newid,host:d.host.uid===a.uid,st:d.st});this.sql.exec('DELETE FROM rematches WHERE oldid=?',mid);}
+        if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
+        const actor=account(),oldSeat=s==='r'?old.host:old.guest,opp=s==='r'?old.guest:old.host;
+        if(old.cfg.rated&&(!actor||actor.id!==oldSeat.accountId))return reply(null,'unauthenticated');
+        const id=crypto.randomUUID(),d={v:2,st:'open',host:{...oldSeat,accountId:actor?.id??null,elo:actor?.elo??null},guest:null,targetUid:opp.uid,cfg:{...old.cfg,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
+        const raw=JSON.stringify(d);
+        this.ctx.storage.transactionSync(()=>{this.sql.exec('INSERT INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,raw,raw);this.sql.exec('INSERT INTO rematches(oldid,newid,at) VALUES (?,?,?)',mid,id,d.upd);});
+        this.docChanged(id);
+        for(const peer of this.ctx.getWebSockets())if(this.att(peer).uid===opp.uid)this.send(peer,{t:'invite',id,nick:d.host.nick,kind:'rematch'});
+        return reply({id,host:true,st:'open'});
+      }
       case 'acq': return reply(null,'unsupported');
       case 'result': { // a logged-in player confirms who won a finished online match
         if (!a.authUid || !a.acct?.th || !this.sql.exec('SELECT 1 FROM sessions WHERE th = ? AND uid = ? AND exp > ?',a.acct.th,a.acct.id,Date.now()).toArray().length) return reply(null, 'unauthenticated');
@@ -395,11 +448,11 @@ export class Lobby extends DurableObject {
         if (m.kind === 'doc' && okPath(m.path)) {
           const mid = idOf(m.path);
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'doc', mid }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.visibleBody(mid,a.uid) + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.visibleBody(mid,a.uid,a.acct?.id) + '}');
         } else if (m.kind === 'list' && m.path === 'matches') {
           const limit = Math.min(50, Math.max(1, m.limit | 0 || 40));
           a.subs = a.subs.filter(s => s.id !== m.id).concat([{ id: m.id, kind: 'list', limit }]); ws.serializeAttachment(a);
-          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit,a.uid) + '}');
+          this.send(ws, '{"t":"snap","id":' + m.id + ',"v":' + this.listJson(limit,a.uid,a.acct?.id) + '}');
         }
         return;
       }

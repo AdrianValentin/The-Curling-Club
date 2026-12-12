@@ -33,6 +33,7 @@ export function validate(old,n,uid){
 export function canJoin(d,uid,accountId,elo){
  if(!d||d.v!==2||d.st!=='open'||d.host.uid===uid)return false;
  if(d.targetUid&&d.targetUid!==uid)return false;
+ if(d.targetAccount&&d.targetAccount!==accountId)return false;
  if(d.host.accountId!=null&&d.host.accountId===accountId)return false;
  if(d.cfg.rated&&(!accountId||!d.host.accountId))return false;
  if(d.cfg.queue&&(!Number.isFinite(elo)||Math.abs(elo-d.host.elo)>200))return false;
