@@ -93,6 +93,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .mlist{display:grid;gap:12px}
 .mcard{text-align:left;background:var(--bg);color:var(--ink);border:0;border-radius:14px;padding:16px 20px;min-height:44px;box-shadow:0 6px 0 rgba(6,22,56,.45)}
 .mcard:hover{transform:translateY(-1px)}.mcard:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(6,22,56,.45)}
+/* the card moves when hovered or pressed; these strips keep the pointer on it, so a pointer resting on the edge doesn't make it flicker */
+.mcard{position:relative}.mcard:hover::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px}.mcard:active::after{top:-4px;bottom:auto;height:4px}
 .mcard b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:32px;line-height:1.05}
 .mcard span{color:var(--mut);font-size:15px}
 .mback{background:transparent;border:0;color:#fff;font-weight:600;padding:10px 0;min-height:44px}
@@ -1439,7 +1441,8 @@ function panes(){
   const main={kind:'main',vx:0,vy:TOP,vw:W,vh:H-TOP,pip:0,rs:0};
   if(!$('skipView').checked||W<300)return[main];
   let pw=Math.round(Math.min(380,Math.max(150,W*0.28))),ph=Math.round(Math.min(pw*0.72,(H-TOP)*0.5));
-  if(W<560){const free=H-(TOP+4+SHEET*Math.min((H-TOP-8)/SHEET,W/8.5))-12;if(free>ph){pw=Math.round(Math.min(W*0.5,free/0.72));ph=Math.round(pw*0.72);}} // upright phone: the skip view grows into the room under the sheet
+  if(W<560){const free=H-(TOP+4+SHEET*Math.min((H-TOP-8)/SHEET,W/8.5))-12;if(free>ph){pw=Math.round(Math.min(W*0.5,free/0.72));ph=Math.round(pw*0.72);} // upright phone: the skip view grows into the room under the sheet
+    else if(!A.sim){main.top=true;return[main];}} // no room under the sheet: show the skip view only while a stone slides, so it never covers stones in the house while you aim
   main.pip=pw+8;main.rs=W<560?0:pw+8;main.top=W<560;
   return[main,{kind:'skip',vx:8,vy:H-ph-8,vw:pw,vh:ph}];
 }
@@ -1850,7 +1853,23 @@ const roleN=i=>G&&G.md?['Spiller 1','Spiller 2'][i]:ROLES[i];
 // ---------- rosters and lineup ----------
 const FIRSTS=['Anders','Bo','Clara','Dagny','Erik','Frida','Gustav','Helle','Ivan','Julie','Kasper','Lone','Magnus','Nanna','Ole','Pia','Rasmus','Sara','Troels','Ulla'],LASTS=['Bak','Dam','Engel','Falk','Gram','Høj','Juhl','Kjær','Lau','Mørk','Nygaard','Rahbek','Skov','Thy','Vester','Winther'];
 const ROFF=[[1,-1,1],[0,1,1],[0,0,0],[1,1,-3]],c10=v=>Math.max(1,Math.min(10,v));
-function oppRoster(t){if(t.pl)return t.pl.map(p=>({...p}));const ti=TEAMS.findIndex(q=>q.id===t.id);return ROFF.map((o,j)=>({n:j===3?t.skip:FIRSTS[(ti*4+j*5+3)%20]+' '+LASTS[(ti*5+j*7)%16],draw:c10(t.draw+o[0]),hit:c10(t.hit+o[1]),sweep:c10(t.sweep+o[2])}));}
+// Friends of the club: real people who turn up as players. Each browser draws once which club team
+// and position (lead, second or third) each of them plays on, so they stay put and become familiar rivals.
+const FRIENDS=['Adrian Valentin','Mathilde Halse','Bjarke Erichsen','August Birch','Alfred Hmz','Gregers Bast','Kristian Kofoed-Brasted','Peter From Søgaard','Tomas Perez Alvarez','Wino Rajkumar','Yifan Liu'];
+let FSLOTS=null;
+function fSlots(){if(FSLOTS)return FSLOTS;
+  let s=store.get('curl-fs',0);if(!(Number.isInteger(s)&&s>0&&s<2147483647)){s=1+Math.floor(Math.random()*2147483645);store.set('curl-fs',s);}
+  const r=()=>(s=s*16807%2147483647)/2147483647,mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const clubs=mix(TEAMS.filter(t=>!t.nat).map(t=>t.id)),fr=mix(FRIENDS.slice()),first={};FSLOTS={};
+  fr.forEach((n,i)=>{const c=clubs[i%clubs.length];if(first[c]===undefined)first[c]=Math.floor(r()*3);const j=(first[c]+Math.floor(i/clubs.length))%3;if(i<clubs.length*3)FSLOTS[c+':'+j]=n;});
+  return FSLOTS;}
+const fTeam=n=>{const k=Object.keys(fSlots()).find(k=>FSLOTS[k]===n);return k?k.split(':')[0]:null;};
+const kNames=()=>K&&K.players?K.players.concat(K.aca&&K.aca.jr||[],K.market||[]).map(p=>p.n):[];
+const freeFriends=()=>{const used=kNames();return FRIENDS.filter(n=>!used.includes(n));};
+const rosName=(ti,j)=>TEAMS[ti].pl?TEAMS[ti].pl[j].n:j===3?TEAMS[ti].skip:FIRSTS[(ti*4+j*5+3)%20]+' '+LASTS[(ti*5+j*7)%16];
+let ROSN=null;const rosNames=()=>ROSN||(ROSN=TEAMS.flatMap((t,ti)=>t.pl?t.pl.map(p=>p.n):ROFF.map((o,j)=>rosName(ti,j)))); // names already playing for the other teams
+function oppRoster(t){if(t.pl)return t.pl.map(p=>({...p}));const ti=TEAMS.findIndex(q=>q.id===t.id),fs=fSlots(),mine=A.mode==='career'?kNames():[]; // a friend in your squad or on the market is not with his club
+  return ROFF.map((o,j)=>{const f=j<3&&fs[t.id+':'+j];return{n:f&&!mine.includes(f)?f:rosName(ti,j),draw:c10(t.draw+o[0]),hit:c10(t.hit+o[1]),sweep:c10(t.sweep+o[2])};});}
 function roster(t){
   if(!G)return[];
   if(G.mp&&!G.my)return ROLES.map(()=>({n:G.names[t]}));
@@ -1902,6 +1921,10 @@ function crowd3D(pr,F,cam,dir,poly){
 }
 function crowdTop(P,iT,iB){
   const L=venue();if(!L)return;
+  g.save();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#0b3d91'; // the club's two sponsors on the ice
+  g.globalAlpha=0.1;g.font='700 '+Math.round(0.6*k)+'px "Sofia Sans Condensed",sans-serif';[[5,SP_MAIN,-0.9],[17,SP_TWO,0.9]].forEach(q=>g.fillText(ADS[q[1]][0],X(q[0]),Y(q[2])));
+  g.save();g.translate(X(11),Y(0));g.scale(k/38,k/38);g.globalAlpha=0.12;adIcon(SP_MAIN,0,0,true);g.restore(); // the main sponsor's house at centre ice
+  g.globalAlpha=0.3;g.font='700 '+Math.max(10,Math.round(0.27*k))+'px "Sofia Sans Condensed",sans-serif';[[24.2,-2.1,SP_MAIN],[24.2,2.1,SP_TWO]].forEach(q=>g.fillText(ADS[q[2]][0],X(q[0]),Y(q[1])));g.restore();
   const bw=Math.max(5,0.09*k),want=[0,1,3,6][L],step=0.32,t=performance.now()/1000,ch=Math.min(1,A.cheer||0);
   for(const sd of[-1,1]){if(L===1&&sd<0)continue;const m=sd<0?iT-bw-P.vy:P.vy+P.vh-(iB+bw),rows=Math.min(want,Math.floor((m-3)/11));if(rows<1)continue;
     const yb=sd<0?iT-bw:iB+bw;g.fillStyle='#131c29';g.fillRect(P.vx,sd<0?yb-rows*11-3:yb,P.vw,rows*11+3);
@@ -1918,17 +1941,24 @@ const morF=m=>1.25-0.5*m/100;
 const morTxt=m=>m>=70?'Høj':m>=45?'Middel':'Lav';
 const morCol=m=>m>=70?'#3fbf7f':m>=45?'#f2b705':'#e5484d';
 
-// ---------- sponsor boards (made-up brands) ----------
-const ADS=[['PEBBLE COLA','#c8102e','#fff'],['HAMMER FORSIKRING','#0b3d91','#fff'],['KNAPPEN KAFFE','#3b2416','#f5d76e'],['FEJ & FLYT','#f2b705','#111'],['GRANITBANKEN','#2f3640','#fff'],['HOGLINE AIR','#e8f1fa','#0b3d91'],['BLANK ENDE BRYG','#14532d','#fff'],['TEE-LINJEN EL','#fff','#c8102e']];
+// ---------- sponsor boards ----------
+// 0–7 are made-up brands. 8 and 9 are the club's real sponsors, added at the end so saved careers keep their sponsor numbers:
+// 37 Real Estate is the main sponsor (the most boards, centre ice, the best offer), ChokoladeHuset Sarah the second.
+// [name, background, text, text on the boards]
+const ADS=[['PEBBLE COLA','#c8102e','#fff'],['HAMMER FORSIKRING','#0b3d91','#fff'],['KNAPPEN KAFFE','#3b2416','#f5d76e'],['FEJ & FLYT','#f2b705','#111'],['GRANITBANKEN','#2f3640','#fff'],['HOGLINE AIR','#e8f1fa','#0b3d91'],['BLANK ENDE BRYG','#14532d','#fff'],['TEE-LINJEN EL','#fff','#c8102e'],
+  ['37 REAL ESTATE','#10263f','#fff','REAL ESTATE'],['CHOKOLADEHUSET SARAH','#4a2516','#f6d9c7']];
+const SP_MAIN=8,SP_TWO=9,BOARDS=[8,-1,9,-1,8,-1,-1,-1]; // board order around the sheet; -1 is a made-up brand or your career sponsor
+const spLogo=i=>i===SP_MAIN?'<svg viewBox="0 0 120 120" width="1.15em" height="1.15em" aria-hidden="true" style="vertical-align:-0.22em;margin-right:.35em"><rect width="120" height="120" rx="16" fill="#10263f"/><path d="M18 58L60 20L102 58" fill="none" stroke="#c8a24a" stroke-width="9" stroke-linecap="square"/><rect x="76" y="26" width="9" height="18" fill="#c8a24a"/><path d="M28 56V104H92V56" fill="none" stroke="#c8a24a" stroke-width="5"/><text x="60" y="96" text-anchor="middle" font-family="Sofia Sans Condensed,sans-serif" font-weight="700" font-size="44" fill="#fff">37</text></svg>'
+  :i===SP_TWO?'<svg viewBox="0 0 120 120" width="1.15em" height="1.15em" aria-hidden="true" style="vertical-align:-0.22em;margin-right:.35em"><rect width="120" height="120" rx="16" fill="#4a2516"/><path d="M60 96C20 70 34 30 60 50C86 30 100 70 60 96Z" fill="#f6d9c7"/><path d="M44 58q8-10 16 2t16-2" fill="none" stroke="#4a2516" stroke-width="5" stroke-linecap="round"/></svg>':'';
 function ads3D(pr,cam,dir){
-  const L=venue();if(!L)return;let n=0;
+  const L=venue();if(!L)return;let n=0,o=0;
   const sp=A.mode==='career'&&K&&K.sp?ADS[K.sp.ad]:null;
-  for(const sd of[-1,1])for(let x=0;x<C.END;x+=5){let ad=ADS[(n++)%ADS.length];if(L===1&&n%2)continue;if(sp&&n%4<2)ad=sp;
+  for(const sd of[-1,1])for(let x=0;x<C.END;x+=5){const i=n++;if(L===1&&i%2)continue;let ad=BOARDS[i%BOARDS.length];if(ad<0){ad=sp&&o%2===0?sp:ADS[o%8];o++;}else ad=ADS[ad];
     const xa=x+0.3,xb=x+4.7;if((xa-cam.x)*dir<0.6||(xb-cam.x)*dir<0.6)continue;
     let p0=pr(xa,sd*8.0,0.8),p1=pr(xb,sd*8.0,0.8),p2=pr(xa,sd*8.0,0.06);if(!p0||!p1||!p2||Math.min(p0[2],p1[2])>50)continue;
     if(p1[0]<p0[0]){const q=pr(xb,sd*8.0,0.06);[p0,p1]=[p1,p0];p2=q;}
     const w=440,h=72;g.save();g.transform((p1[0]-p0[0])/w,(p1[1]-p0[1])/w,(p2[0]-p0[0])/h,(p2[1]-p0[1])/h,p0[0],p0[1]);
-    g.fillStyle=ad[1];g.fillRect(0,0,w,h);g.fillStyle=ad[2];g.strokeStyle=ad[2];adIcon(ADS.indexOf(ad),40,h/2);g.font='700 44px "Sofia Sans Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ad[0],w/2+30,h/2+2,w-110);g.restore();}
+    g.fillStyle=ad[1];g.fillRect(0,0,w,h);g.fillStyle=ad[2];g.strokeStyle=ad[2];adIcon(ADS.indexOf(ad),40,h/2);g.font='700 44px "Sofia Sans Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ad[3]||ad[0],w/2+30,h/2+2,w-110);g.restore();}
 }
 const mqPhone=matchMedia('(max-width:600px)'),mqSide=matchMedia('(orientation:landscape) and (max-height:500px)');
 function fitFig(){ // size the sheet so that it and the throw controls fit on one screen
@@ -1961,8 +1991,14 @@ function muTick(){
     MU.next+=sd;MU.step++;}
 }
 
-function adIcon(i,x,y){ // simple made-up marks, drawn in the current fill colour
+function adIcon(i,x,y,mono){ // simple made-up marks, drawn in the current fill colour (37 Real Estate in its own colours unless mono)
   g.lineWidth=5;g.beginPath();
+  if(i===SP_MAIN){const s=0.56,P=(a,b)=>[x+(a-60)*s,y+(b-62)*s],ink=g.fillStyle;g.save();if(!mono)g.fillStyle='#c8a24a';g.strokeStyle=g.fillStyle; // the house holding 37, as in the logo
+    g.lineCap='square';g.lineWidth=9*s;g.moveTo(...P(18,58));g.lineTo(...P(60,20));g.lineTo(...P(102,58));g.stroke();g.fillRect(...P(76,26),9*s,18*s);
+    g.beginPath();g.lineCap='butt';g.lineWidth=5*s;g.moveTo(...P(28,56));g.lineTo(...P(28,104));g.lineTo(...P(92,104));g.lineTo(...P(92,56));g.stroke();
+    g.fillStyle=mono?ink:'#fff';g.font='700 '+Math.round(44*s)+'px "Sofia Sans Condensed",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('37',x,P(0,96)[1]);g.restore();return;}
+  if(i===SP_TWO){g.moveTo(x,y+24);g.bezierCurveTo(x-34,y+2,x-20,y-30,x,y-12);g.bezierCurveTo(x+20,y-30,x+34,y+2,x,y+24);g.fill(); // a chocolate heart with a drizzle
+    g.beginPath();g.save();g.strokeStyle=ADS[SP_TWO][1];g.lineWidth=3;g.lineCap='round';g.moveTo(x-13,y-5);g.quadraticCurveTo(x-6,y-13,x,y-3);g.quadraticCurveTo(x+6,y+7,x+13,y-5);g.stroke();g.restore();return;}
   if(i===0){g.arc(x,y,22,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x+7,y-6,9,0,7);g.fill();g.globalCompositeOperation='source-over';}
   else if(i===1){g.moveTo(x-20,y-22);g.lineTo(x+20,y-22);g.lineTo(x+20,y+2);g.quadraticCurveTo(x+18,y+20,x,y+26);g.quadraticCurveTo(x-18,y+20,x-20,y+2);g.closePath();g.fill();}
   else if(i===2){g.rect(x-16,y-10,28,26);g.fill();g.beginPath();g.arc(x+14,y+2,9,-1.4,1.4);g.stroke();g.beginPath();g.moveTo(x-8,y-16);g.quadraticCurveTo(x-2,y-24,x-8,y-30);g.stroke();}
@@ -1975,7 +2011,7 @@ function adIcon(i,x,y){ // simple made-up marks, drawn in the current fill colou
 
 // ---------- end of match screen and saved statistics ----------
 function teamStats(t){
-  const rv=(G.rev||[]).filter(x=>x.t===t),sp=rv.reduce((a,x)=>a+x.p,0),o=other(t);let won=0,steal=0,big=0;
+  const rv=(G.rev||[]).filter(x=>x.t===t),sp=rv.reduce((a,x)=>a+x.p,0);let won=0,steal=0,big=0;
   G.sc[t].forEach((v,i)=>{if(v>0){won++;big=Math.max(big,v);if(G.hh&&G.hh[i]&&G.hh[i]!==t)steal++;}});
   return{n:rv.length,sp,pct:rv.length?Math.round(sp/(4*rv.length)*100):null,won,steal,big};
 }
@@ -2029,14 +2065,14 @@ function statsHtml(){
 }
 
 // ---------- menu, modes, career ----------
-const STAGES=['klub','dm','masters'],STAGE_NAMES={klub:'Klubmesterskabet',dm:'Danmarksmesterskabet',masters:'Nordic Masters'};
 let K=store.get('curl-K',null);
 function saveK(){store.set('curl-K',K);}
 const upCost=l=>l>=8?3:l>=5?2:1;
 const clean=(v,d)=>(String(v||'').replace(/[<>&"']/g,'').trim().slice(0,18))||d;
 const sum=a=>a.reduce((x,y)=>x+(y||0),0);
 function showMenu(scr,inGame){if(!inGame)saveApplyDeferred();$('endScr').hidden=true;A.menu=true;A.menuScr=scr;A.menuInGame=!!inGame;A.arm=false;$('menu').hidden=false;renderMenu();scrollTo(0,0);}
-function hideMenu(){A.menu=false;$('menu').hidden=true;}
+function hideMenu(){netDropWait();A.menu=false;$('menu').hidden=true;}
+function netDropWait(){if(!NET.wait)return;const id=NET.wait;NET.wait=null;if(NET.db)NET.db.doc('matches/'+id).delete().catch(()=>{});}
 function liveG(mode){const g=store.get('curl-G-'+mode,null);return g&&!g.over?g:null;}
 function leaveGame(){
   if(G&&G.net)netLeave();
@@ -2073,6 +2109,7 @@ const teamMini=id=>{const t=teamById(id);return t?'<span>Draw</span>'+st5(t.draw
 const teamSel=(id,sel)=>'<select id="'+id+'" data-team>'+teamOpts(sel)+'</select><div class="tmini">'+teamMini(sel)+'</div>';
 function bindTeamSel(){document.querySelectorAll('select[data-team]').forEach(s=>{s.addEventListener('change',()=>{s.nextElementSibling.innerHTML=teamMini(s.value);});});}
 function renderMenu(){
+  if(A.menuScr!=='online')netDropWait();
   const b=$('menuBody'),sp=$('setPanel'),s=A.menuScr;sp.hidden=s!=='settings';b.hidden=s==='settings';
   if(s==='settings'){$('mNoise').value=A.noise;$('resetBtn').textContent='Nulstil alt fremskridt';$('impState').textContent='';saveNote();syncCtrl();return;}
   const card=(go,t,d)=>'<button class="mcard" data-go="'+go+'"><b>'+t+'</b><span>'+d+'</span></button>';
@@ -2151,8 +2188,7 @@ const kClub=()=>{const lv=LEVELS.find(l=>l.id===K.lvl)||LEVELS.find(l=>l.old===K
 const ACA=[{name:'Juniorholdet',cost:0,up:0,pot:[7,8],dev:1,take:2},{name:'Talentskolen',cost:6000,up:20000,pot:[8,9],dev:2,take:2},{name:'Eliteakademiet',cost:14000,up:45000,pot:[9,10],dev:2,take:3}];
 const FOCN={all:'Alsidig',draw:'Draw',hit:'Takeout',sweep:'Fejning'};
 const kAca=()=>ACA[((K&&K.aca&&K.aca.lvl)||1)-1];
-function genJr(lvl){const a=ACA[lvl-1],pot=rnd(a.pot[0],a.pot[1]),used=K&&K.players?K.players.concat(K.aca?K.aca.jr:[],K.market||[]).map(p=>p.n):[];let n;
-  do n=FIRSTS[rnd(0,19)]+' '+LASTS[rnd(0,15)];while(used.includes(n));
+function genJr(lvl){const a=ACA[lvl-1],pot=rnd(a.pot[0],a.pot[1]),n=genName([],0);
   const s=()=>Math.min(pot,rnd(lvl>1?2:1,2+lvl));return{n,age:rnd(14,16),draw:s(),hit:s(),sweep:s(),pot,foc:'all'};}
 const atTop=p=>['draw','hit','sweep'].every(k=>p[k]>=p.pot);
 const devPts=p=>(p.age<=18?2:p.age<=21?1:0)+(p.age<=27?((p.gp||0)>=5?1:0)+kCoach().dev:0);
@@ -2174,12 +2210,16 @@ const pVal=p=>Math.round((80*Math.pow(p.draw+p.hit+p.sweep,2)*ageF(p.age)+(POTV[
 const mkP=(a,pot)=>({n:a[0],age:a[1],draw:a[2],hit:a[3],sweep:a[4],pot:pot||Math.max(a[2],a[3],a[4]),mor:60,con:2,form:0,inj:0});
 const POOL=()=>SQUADS.flatMap(q=>q.pl.map(a=>mkP(a,q.pot))).concat(VETS.map(a=>mkP(a,0)));
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function genName(taken,friendCh){ // a made-up name nobody in the career has, or now and then one of the friends
+  const fr=freeFriends().filter(n=>!taken.includes(n));if(fr.length&&Math.random()<(friendCh||0))return fr[rnd(0,fr.length-1)];
+  const used=kNames().concat(taken,rosNames());let n,k=0;do n=FIRSTS[rnd(0,19)]+' '+LASTS[rnd(0,15)];while(used.includes(n)&&++k<200);return n;}
 function genMarket(rep){const vb=4+Math.min(4,Math.floor(rep/20)),tb=1+Math.min(3,Math.floor(rep/25)),out=[];
-  for(let i=0;i<7;i++){const vet=i>=4,age=vet?rnd(26,36):rnd(16,22),pot=vet?9:rnd(7,10),lo=vet?vb:tb+Math.floor((age-16)/3),s=()=>Math.min(pot,lo+rnd(0,3)),p={n:FIRSTS[rnd(0,19)]+' '+LASTS[rnd(0,15)],age,draw:s(),hit:s(),sweep:s(),pot,mor:60,con:2,form:0,inj:0};
+  for(let i=0;i<7;i++){const vet=i>=4,age=vet?rnd(26,36):rnd(16,22),pot=vet?9:rnd(7,10),lo=vet?vb:tb+Math.floor((age-16)/3),s=()=>Math.min(pot,lo+rnd(0,3)),p={n:genName(out.map(q=>q.n),vet?0.35:0),age,draw:s(),hit:s(),sweep:s(),pot,mor:60,con:2,form:0,inj:0};
     if(vet){if(age>=31)p.sweep=Math.max(1,p.sweep-1);p.pot=Math.max(p.draw,p.hit,p.sweep);}out.push(p);}return out;}
 const GOALS=[{t:'wins',n:2,m:0.8,b:6000},{t:'wins',n:4,m:1,b:12000},{t:'final',n:1,m:1.1,b:15000},{t:'title',n:1,m:1.25,b:25000},{t:'qual',id:'vinter',m:0.9,b:8000},{t:'qual',id:'dm',m:1.05,b:15000},{t:'wins',n:6,m:1.2,b:20000}];
-function genOffers(rep){const gs=shuffle(GOALS.filter(g=>!(g.id==='dm'&&rep<10)&&!(g.n===6&&rep<15))).slice(0,3),ads=shuffle([0,1,2,3,4,5,6,7]);
-  return gs.map((gl,i)=>({ad:ads[i],pay:Math.round((12000+rep*300)*gl.m/500)*500,goal:gl,bonus:gl.b+Math.round(rep*100/500)*500}));}
+function genOffers(rep){const gs=shuffle(GOALS.filter(g=>!(g.id==='dm'&&rep<10)&&!(g.n===6&&rep<15))).slice(0,3),ads=[SP_MAIN].concat(shuffle([SP_TWO,shuffle([0,1,2,3,4,5,6,7])[0]])); // both club sponsors bid every season
+  const o=gs.map((gl,i)=>({ad:ads[i],pay:Math.round((12000+rep*300)*gl.m*(ads[i]===SP_MAIN?1.3:1)/500)*500,goal:gl,bonus:Math.round((gl.b+Math.round(rep*100/500)*500)*(ads[i]===SP_MAIN?1.2:1)/500)*500}));
+  o[0].pay=Math.max(o[0].pay,o[1].pay+2000,o[2].pay+2000);return o;} // the main sponsor always pays the most
 const goalTxt=gl=>gl.t==='wins'?'Vind '+gl.n+' kampe i sæsonen':gl.t==='final'?'Nå en finale':gl.t==='title'?'Vind en turnering':'Kvalificér dig til '+ctById(gl.id).name;
 const goalNow=gl=>gl.t==='wins'?K.ss.wins+' af '+gl.n:gl.t==='final'?(K.ss.finals?'nået':'ikke endnu'):gl.t==='title'?(K.ss.titles?'nået':'ikke endnu'):(K.ss.quals.includes(gl.id)?'nået':'ikke endnu');
 const goalDone=gl=>gl.t==='wins'?K.ss.wins>=gl.n:gl.t==='final'?K.ss.finals>0:gl.t==='title'?K.ss.titles>0:K.ss.quals.includes(gl.id);
@@ -2203,7 +2243,7 @@ function kRivals(){ // between seasons: rivals train, sign talents and age
   K.riv=K.riv||{};const up=[],dn=[];
   for(const t of CLUBT()){const cur=teamById(t.id),r=Math.random(),k2=['draw','hit','sweep','tac'][rnd(0,3)],nv={draw:cur.draw,hit:cur.hit,sweep:cur.sweep,tac:cur.tac};
     if(r<0.45&&nv[k2]<10){nv[k2]++;up.push(t.name);}else if(r<0.65&&nv[k2]>2){nv[k2]--;dn.push(t.name);}K.riv[t.id]=nv;}
-  const out=[];if(K.market.length){const best=K.market.slice().sort((a,b)=>pVal(b)-pVal(a))[0],tm=CLUBT()[rnd(0,CLUBT().length-1)];K.market.splice(K.market.indexOf(best),1);out.push(tm.name+' har hentet '+(best.age<=22?'talentet ':'')+best.n+'.');}
+  const out=[];if(K.market.length){const best=K.market.slice().sort((a,b)=>pVal(b)-pVal(a))[0],ft=fTeam(best.n),tm=CLUBT().find(t=>t.id===ft)||CLUBT()[rnd(0,CLUBT().length-1)];K.market.splice(K.market.indexOf(best),1);out.push(tm.name+' har hentet '+(best.age<=22?'talentet ':'')+best.n+'.');}
   if(up.length)out.push('Stærkere til den nye sæson: '+up.join(', ')+'.');if(dn.length)out.push('Svækket: '+dn.join(', ')+'.');
   for(const id in K.rank)K.rank[id]=Math.round(K.rank[id]*0.8);K.rep=Math.round(K.rep*0.8);TEAM_MOD=K.riv;return out;
 }
@@ -2295,9 +2335,9 @@ function kSeason(){
 }
 function kTableHtml(){return'<div class="box"><h2>Ranglisten</h2><table class="score" style="font-size:17px"><tbody>'+kTable().map((x,i)=>'<tr><td'+(x.id==='me'?' style="color:var(--red);font-weight:700"':'')+'>'+(i+1)+'. '+esc(x.name)+'</td><td style="text-align:right">'+x.pts+'</td></tr>').join('')+'</tbody></table><p class="sub">De andre hold samler også point i sæsonens turneringer.</p></div>';}
 function kSpons(){
-  if(K.sp){const a=ADS[K.sp.ad];return'<div class="box"><h2>Hovedsponsor</h2><p class="big" style="display:inline-block;background:'+a[1]+';color:'+a[2]+';padding:6px 14px;border-radius:8px">'+a[0]+'</p><dl><dt>Betaling denne sæson</dt><dd>'+kr(K.sp.pay)+'</dd><dt>Sponsorens mål</dt><dd>'+goalTxt(K.sp.goal)+' ('+goalNow(K.sp.goal)+')</dd><dt>Bonus hvis målet nås</dt><dd>'+kr(K.sp.bonus)+'</dd></dl><p class="sub">Sponsorens navn står på banderne i dine kampe. Aftalen gælder én sæson.</p></div>';}
+  if(K.sp){const a=ADS[K.sp.ad];return'<div class="box"><h2>Hovedsponsor</h2><p class="big" style="display:inline-block;background:'+a[1]+';color:'+a[2]+';padding:6px 14px;border-radius:8px">'+spLogo(K.sp.ad)+a[0]+'</p><dl><dt>Betaling denne sæson</dt><dd>'+kr(K.sp.pay)+'</dd><dt>Sponsorens mål</dt><dd>'+goalTxt(K.sp.goal)+' ('+goalNow(K.sp.goal)+')</dd><dt>Bonus hvis målet nås</dt><dd>'+kr(K.sp.bonus)+'</dd></dl><p class="sub">Sponsorens navn står på banderne i dine kampe. Aftalen gælder én sæson.</p></div>';}
   return'<div class="box" style="grid-column:1/-1"><h2>Vælg sponsor for sæson '+K.season+'</h2><p>Hver sponsor betaler et beløb ved sæsonstart og en bonus, hvis du når deres mål. Sværere mål giver flere penge.</p><div class="tours">'
-    +K.offers.map((o,i)=>'<button data-sp="'+i+'"><b>'+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+' nu · mål: '+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+'</div></div>';
+    +K.offers.map((o,i)=>'<button data-sp="'+i+'"><b>'+spLogo(o.ad)+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+' nu · mål: '+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+'</div></div>';
 }
 // ----- season flow
 function qualTour(ct){const d=TOURS.find(t=>t.id===ct.tour),opp=d.pool[Math.floor(Math.random()*d.pool.length)];
@@ -2356,7 +2396,7 @@ function bindCareer(){
   document.querySelectorAll('[data-foc]').forEach(s=>s.onchange=()=>{const[w,i]=s.dataset.foc.split(':'),p=(w==='j'?K.aca.jr:K.players)[+i];if(p){p.foc=s.value;saveK();}});
   document.querySelectorAll('[data-pro]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pro,j=K.aca.jr[i];if(!j||j.age<16||K.players.length>=6)return;K.aca.jr.splice(i,1);K.players.push({...j,mor:60,con:3,form:0,inj:0,gp:0});rs();});
   const au=$('acaUp');if(au)au.onclick=()=>{const nx=ACA[K.aca.lvl];if(!nx||K.money<nx.up)return;K.money-=nx.up;K.aca.lvl++;rs();};
-  const fr=$('kFree');if(fr)fr.onclick=()=>{if(K.players.length>=6)return;let n;do n=FIRSTS[rnd(0,19)]+' '+LASTS[rnd(0,15)];while(K.players.some(p=>p.n===n));K.players.push({n,age:rnd(24,30),draw:2,hit:2,sweep:2,pot:4,mor:60,con:1,form:0,inj:0,gp:0});rs();};
+  const fr=$('kFree');if(fr)fr.onclick=()=>{if(K.players.length>=6)return;const n=genName([],0.3);K.players.push({n,age:rnd(24,30),draw:2,hit:2,sweep:2,pot:4,mor:60,con:1,form:0,inj:0,gp:0});rs();};
   document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mv;[K.players[i-1],K.players[i]]=[K.players[i],K.players[i-1]];rs();});
   document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const p=K.players[+b.dataset.ren],c=renewCost(p);if(K.money<c)return;K.money-=c;p.con=Math.max(0,pCon(p))+2;rs();});
   document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{if(K.players.length<=4)return;const p=K.players.splice(+b.dataset.sell,1)[0];K.money+=Math.round(pVal(p)/2);rs();});
@@ -2368,7 +2408,7 @@ const wSum=pl=>pl.reduce((a,p)=>a+pWage(p),0);
 function careerMenu(){
   if(K){kFix();return'<div class="mpanel"><p class="big">'+esc(K.name)+'</p><p>'+kClub().name+' · sæson '+K.season+' · '+K.wins+' sejre i '+K.played+' kampe · budget '+kr(K.money)+' · '+K.rep+' rangpoint</p><button class="btn primary" id="kCont">Fortsæt karrieren</button><button class="btn" id="kReset">'+(A.arm?'Klik igen for at slette karrieren':'Start forfra')+'</button></div>';}
   const n=A.kn||(A.kn={step:0,pick:[]});
-  if(n.step===0)return'<p style="margin:0 0 10px">1 af 6: Vælg den klub, dit hold spiller for.</p><div class="mgrid">'+CLUBS.map((c,i)=>'<button class="mcard" data-kc="'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></button>').join('')+'</div><p style="font-size:14px;margin:12px 0 0">Klubberne er rigtige danske curlingklubber. Budget, mål, spillere og sponsorer i karrieren er opdigtet til spillet.</p>';
+  if(n.step===0)return'<p style="margin:0 0 10px">1 af 6: Vælg den klub, dit hold spiller for.</p><div class="mgrid">'+CLUBS.map((c,i)=>'<button class="mcard" data-kc="'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></button>').join('')+'</div><p style="font-size:14px;margin:12px 0 0">Klubberne er rigtige danske curlingklubber. Budget, mål, spillernes evner og de fleste sponsorer i karrieren er opdigtet til spillet.</p>';
   if(n.step===0.5)return'<p style="margin:0 0 10px">2 af 6: Vælg ambitionsniveau for dit hold i '+n.clubName+'. Det bestemmer dit budget og klubbens mål.</p><div class="mlist">'+LEVELS.map(l=>'<button class="mcard" data-kl="'+l.id+'"><b>'+l.label+'</b><span>Budget '+kr(l.budget)+' · mål: '+l.goal+' sejre pr. sæson (bonus '+kr(l.bonus)+') · '+l.note+'</span></button>').join('')+'</div><button class="mback" id="knBack">← Vælg en anden klub</button>';
   const club={...LEVELS.find(l=>l.id===n.lvl),name:n.clubName},pool=POOL();
   if(n.step===1)return'<p style="margin:0 0 10px">3 af 6: Vælg et færdigt hold, eller byg dit eget. Du har '+kr(club.budget)+', og de skal række til køb af spillerne, første sæsons løn og en træner.</p><div class="mlist">'
@@ -2383,7 +2423,7 @@ function careerMenu(){
   if(n.step===1.8){const left=club.budget-price-wg;
     return'<p style="margin:0 0 10px">4 af 6: Vælg træner til første sæson. Efter spillere ('+kr(price)+') og løn ('+kr(wg)+') har du <b>'+kr(left)+'</b> tilbage. Træneren kan skiftes før hver sæson.</p><div class="mlist">'+COACHES.map(x=>'<button class="mcard" data-kco="'+x.id+'"'+(x.cost>left?' disabled':'')+'><b>'+x.name+' · '+x.who+' · '+kr(x.cost)+'</b><span>'+x.note+'</span></button>').join('')+'</div><button class="mback" id="knBack">← Tilbage til holdet</button>';}
   if(n.step===2){if(!n.offers)n.offers=genOffers(0);
-    return'<p style="margin:0 0 10px">5 af 6: Vælg en hovedsponsor til første sæson. De betaler nu og giver en bonus, hvis du når deres mål.</p><div class="mlist">'+n.offers.map((o,i)=>'<button class="mcard" data-ko="'+i+'"><b>'+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+' nu · mål: '+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+'</div><button class="mback" id="knBack">← Tilbage til træneren</button>';}
+    return'<p style="margin:0 0 10px">5 af 6: Vælg en hovedsponsor til første sæson. De betaler nu og giver en bonus, hvis du når deres mål.</p><div class="mlist">'+n.offers.map((o,i)=>'<button class="mcard" data-ko="'+i+'"><b>'+spLogo(o.ad)+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+' nu · mål: '+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+'</div><button class="mback" id="knBack">← Tilbage til træneren</button>';}
   const dn=n.squad==='own'?'Dit hold':SQUADS.find(q=>q.id===n.squad).name;
   return'<div class="mpanel"><p>6 af 6: Giv holdet et navn.</p><p><b>'+club.name+'</b> · træner '+co.name+' · sponsor '+ADS[n.offers[n.sp].ad][0]+'</p><p class="status">Budget '+kr(club.budget)+' · spillere −'+kr(price)+' · løn −'+kr(wg)+' · træner −'+kr(co.cost)+' · sponsor +'+kr(n.offers[n.sp].pay)+' · <b>til turneringsgebyrer og træning: '+kr(club.budget-price-wg-co.cost+n.offers[n.sp].pay)+'</b></p><table class="ros"><thead><tr><th></th><th>Draw</th><th>Takeout</th><th>Fejning</th><th>Loft</th><th>Pris</th></tr></thead><tbody>'
     +pls.map(p=>'<tr>'+plRow(p)+'</tr>').join('')+'</tbody></table><label for="kName">Holdets navn</label><input class="tin" id="kName" maxlength="18" value="'+dn+'"><button class="btn primary" id="kStart">Start karrieren</button><button class="btn" id="knBack">Tilbage</button></div>';
@@ -2400,7 +2440,8 @@ function bindCareerMenu(b){
   const bk=$('knBack');if(bk)bk.onclick=()=>{n.step=n.step===3?2:n.step===2?1.8:n.step===1.8?(n.squad==='own'?1.5:1):n.step===1.5?1:n.step===1?0.5:0;renderMenu();};
   const st=$('kStart');if(st)st.onclick=()=>{const club=LEVELS.find(l=>l.id===n.lvl),pool=POOL(),sq=SQUADS.find(q=>q.id===n.squad),pls=n.squad==='own'?n.pick.map(i=>pool[i]):sq.pl.map(a=>mkP(a,sq.pot));
     K={v:4,name:clean($('kName').value,'Dit hold'),lvl:club.id,clubName:n.clubName,tickets:[],players:pls,money:club.budget-pls.reduce((a,p)=>a+pVal(p),0),rep:0,season:1,phase:'plan',plan:[],pi:0,played:0,wins:0,titles:[],log:[],endTxt:[],hist:[],
-      ss:{wins:0,finals:0,titles:0,quals:[]},sp:n.offers[n.sp],offers:n.offers,market:genMarket(0),coach:n.coach||'fri',aca:{lvl:1,jr:[genJr(1),genJr(1)]}};
+      ss:{wins:0,finals:0,titles:0,quals:[]},sp:n.offers[n.sp],offers:n.offers,market:[],coach:n.coach||'fri',aca:{lvl:1,jr:[]}};
+    K.market=genMarket(0);K.aca.jr.push(genJr(1));K.aca.jr.push(genJr(1)); // after K is set, so the new names steer clear of the squad and each other
     A.kn=null;A.kTab='over';saveK();store.set('curl-T-career',null);store.set('curl-G-career',null);enterMode('career',{G:null,T:null});};
   const kc=$('kCont');if(kc)kc.onclick=()=>{A.kTab='over';enterMode('career');};
   const kx=$('kReset');if(kx)kx.onclick=()=>{if(!A.arm){A.arm=true;renderMenu();return;}K=null;saveK();store.set('curl-T-career',null);store.set('curl-G-career',null);A.arm=false;A.kn=null;renderMenu();};
@@ -2734,6 +2775,7 @@ const netSideOf=d=>d.host&&d.host.pid===NET.pid?'r':d.guest&&d.guest.pid===NET.p
 const netMine=d=>!!d.host&&(d.host.uid===NET.uid||(!!d.guest&&d.guest.uid===NET.uid));
 const netFresh=d=>Date.now()-(d.upd||0)<3*3600e3;
 function netListChanged(){
+  if(!NET.wait&&!NET.id&&A.menu&&A.menuScr==='online'){const d=NET.list.find(x=>x.st==='open'&&x.host&&x.host.pid===NET.pid&&netFresh(x));if(d)NET.wait=d.id;} // back after a reload: keep waiting for the match this tab opened
   if(NET.wait){const d=NET.list.find(x=>x.id===NET.wait);if(d&&d.st==='play'&&d.g){NET.wait=null;netEnter(d,'r');return;}}
   netRefresh();
 }
@@ -2761,7 +2803,8 @@ function netRefresh(){
   else{
     if(NET.canWrite===false)h+='<div class="mpanel"><p><b>Du har kun læseadgang.</b> Ejeren af siden skal give dig lov til at bidrage, før du kan oprette eller deltage i kampe.</p></div>';
     if(NET.wait)h+='<div class="mpanel"><p class="big">Venter på en modstander…</p><p>Kampen står nu under "Åbne kampe" hos alle, der har spillet åbent. Bliv på denne skærm.</p><button class="btn" id="nCancel">Annullér</button></div>';
-    const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
+    const hostHere=d=>!NET.room||NET.peers.some(p=>!p.isMe&&p.presence&&p.presence.pid===d.host.pid); // a host who closed the game can't start the match
+    const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&hostHere(d)),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
     const cf=d=>(d.cfg&&d.cfg.form==='md'?'Mixed doubles':d.cfg&&d.cfg.form==='skins'?'Skins':'Almindelig')+' · '+((d.cfg&&d.cfg.ends)|0)+' ender · '+(d.cfg&&d.cfg.adv===false?'simpel fejning':'avanceret fejning');
     h+='<h3>Åbne kampe</h3>'+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+'"><b>Spil mod '+esc(strip(d.host.nick||'Spiller'))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?' · oprettet af dig på en anden enhed':'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?'Ingen åbne kampe lige nu.':NET.slow?'Kampene kan ikke hentes endnu. Der forsøges stadig.':'Henter kampe…')+'</p></div>');
     if(mine.length)h+='<h3>Dine kampe</h3><div class="mlist">'+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
