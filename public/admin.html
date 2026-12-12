@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E1A2B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1A2B'/%3E%3Cellipse cx='16' cy='21' rx='13' ry='7' fill='%23A7B4C6'/%3E%3Cellipse cx='16' cy='19' rx='13' ry='7' fill='%23E2233B'/%3E%3Crect x='10' y='8' width='12' height='4' fill='%23FFF'/%3E%3Crect x='14' y='11' width='4' height='6' fill='%23FFF'/%3E%3C/svg%3E">
+<title>Admin · The Curling Club</title>
+<style>
+/* The club's admin page: the game's broadcast look, with numbers from the server's own records. */
+@font-face{font-family:"Sofia Sans Condensed";src:url(/fonts/sofia-sans-condensed-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Sofia Sans Condensed";src:url(/fonts/sofia-sans-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Sofia Sans Condensed";src:url(/fonts/sofia-sans-condensed-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{color-scheme:dark;--bg:#0E1A2B;--panel:#152338;--line:#2B3D58;--grid:#22324a;--ink:#fff;--mut:#A7B4C6;--red:#E2233B;--accent:#9FD3F0;--quiet:#5d7090;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888} /* series: singleplayer, online, local (validated together on --panel) */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Sofia Sans Condensed",system-ui,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 48px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:20px}
+header h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.01em}
+header h1 span{color:var(--mut);font-weight:600}
+header .stamp{color:var(--mut);margin-left:auto}
+.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:8px 14px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--mut)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.msg{background:var(--panel);border-left:6px solid var(--red);padding:20px 22px;max-width:640px}
+.msg h2{margin:0 0 6px;font-size:22px}
+.msg p{margin:0 0 12px;color:var(--mut)}
+#app[aria-busy=true] .live{opacity:.55;transition:opacity .2s}
+/* stat tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:24px}
+.tile{background:var(--panel);padding:14px 16px 12px;border-left:4px solid var(--line);min-height:112px;display:flex;flex-direction:column}
+.tile .lab{color:var(--mut);font-size:15px}
+.tile .val{font-size:40px;font-weight:800;line-height:1.05;margin:2px 0 4px}
+.tile .sub{color:var(--mut);font-size:14px;margin-top:auto}
+.tile svg{display:block;margin-top:6px}
+/* panels */
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.panel{background:var(--panel);padding:16px 18px;margin-bottom:16px;min-width:0}
+.grid2 .panel{margin-bottom:0}
+.panel h2{margin:0 0 2px;font-size:21px;font-weight:800}
+.panel .note{margin:0 0 10px;color:var(--mut);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.tip{position:absolute;pointer-events:none;background:#09111D;border:1px solid var(--line);padding:8px 10px;font-size:14px;min-width:150px;z-index:2;display:none}
+.tip .d{color:var(--mut);margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:8px}
+.tip .r b{min-width:62px;font-weight:800}
+.tip .r i{width:12px;height:2px;display:inline-block}
+.tip .r span{color:var(--mut)}
+details.tv{margin-top:8px;color:var(--mut);font-size:14px}
+details.tv summary{cursor:pointer}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td .s{display:block;color:var(--mut);font-size:13px}
+th button{all:unset;cursor:pointer}
+th button:focus-visible{outline:2px solid var(--accent)}
+th[aria-sort] button::after{content:" ↓";color:var(--ink)}
+th[aria-sort=ascending] button::after{content:" ↑"}
+tr:hover td{background:#1a2a42}
+.bar{height:8px;background:var(--grid);border-radius:4px;min-width:120px}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}
+.tools input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:7px 10px;width:220px}
+.tools .count{color:var(--mut)}
+.empty{color:var(--mut);padding:12px 0}
+.recent li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--grid)}
+.recent ul{list-style:none;margin:0;padding:0}
+.recent .t{color:var(--mut)}
+.recent .w{font-weight:800}
+.foot{color:var(--mut);font-size:14px;max-width:820px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.grid2 .panel{margin-bottom:0}}
+@media(max-width:520px){.wrap{padding:14px 12px 40px}header h1{font-size:24px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .val{font-size:32px}.recent li{grid-template-columns:minmax(0,1fr) auto}.recent .t{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>The Curling Club <span>Admin</span></h1>
+    <span class="stamp" id="stamp" aria-live="polite"></span>
+    <button class="btn" id="reload" hidden>Opdater</button>
+    <a class="btn" href="/">Til spillet</a>
+  </header>
+  <main id="app" aria-busy="true"><p class="empty">Henter tal…</p></main>
+</div>
+<script>
+'use strict';
+const SP=['quick','tour','career','train'];
+const KIND={quick:'Hurtig kamp',tour:'Turnering',career:'Karriere',train:'Træning',local:'Lokal multiplayer',online:'Online'};
+const GROUPS=[{k:'sp',name:'Singleplayer',col:'var(--s1)',of:SP},{k:'online',name:'Online',col:'var(--s2)',of:['online']},{k:'local',name:'Lokal multiplayer',col:'var(--s3)',of:['local']}];
+const TZ='Europe/Copenhagen',DAYMS=864e5;
+const $=id=>document.getElementById(id);
+// all text goes in through textContent: names come from players
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v);}
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c instanceof Node?c:document.createTextNode(String(c)));return e;}
+const SVG='http://www.w3.org/2000/svg';
+function s(tag,attrs){const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const nf=new Intl.NumberFormat('da-DK');
+const sum=(o,keys)=>keys.reduce((a,k)=>a+((o&&o[k])||0),0);
+const dur=sec=>{const m=Math.round((sec||0)/60);if(!m)return sec>0?'< 1 min':'–';if(m<60)return m+' min';const t=Math.floor(m/60);return t>=100?nf.format(t)+' t':t+' t'+(m%60?' '+m%60+' min':'');};
+const hours=sec=>{const t=(sec||0)/3600;return t>=10?nf.format(Math.round(t)):nf.format(Math.round(t*10)/10);};
+const dShort=day=>{const[y,m,d]=day.split('-').map(Number);return d+'/'+m;};
+const dLong=day=>{const[y,m,d]=day.split('-').map(Number);return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});};
+const when=t=>{if(!t)return'–';const d=Date.now()-t;if(d<90e3)return'lige nu';if(d<3600e3)return Math.round(d/60e3)+' min siden';if(d<DAYMS)return Math.round(d/3600e3)+' t siden';
+  return new Date(t).toLocaleDateString('da-DK',{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric',timeZone:TZ});};
+const clock=t=>new Date(t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});
+
+// ---------- charts ----------
+function ticks(max,int){ // clean steps of 1, 2 or 5 × 10^k; whole steps for things counted in wholes
+  const raw=Math.max(max,int?1:1e-9)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;let step=(f<=1?1:f<=2?2:f<=5?5:10)*p;if(int)step=Math.max(1,Math.round(step));
+  const top=Math.max(step,Math.ceil(max/step)*step),out=[];for(let v=0;v<=top+step/2;v+=step)out.push(+v.toFixed(6));return out;}
+// columns by day; stacked when there is more than one series. Hover, focus and arrow keys show one tooltip for the day.
+function columns(box,days,series,opt){
+  const W=opt.w||720,H=opt.h||220,L=44,R=8,T=10,B=26,pw=W-L-R,ph=H-T-B,n=days.length,slot=pw/n,bw=Math.min(24,Math.max(4,slot*0.66));
+  const tot=days.map((_,i)=>series.reduce((a,se)=>a+se.v[i],0)),tk=ticks(Math.max(...tot),opt.int),max=tk[tk.length-1],unit=opt.unit||(v=>nf.format(v)),axis=opt.axis||(v=>nf.format(v));
+  const svg=s('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':opt.label,tabindex:'0'});
+  for(const v of tk){const y=T+ph-ph*v/max;svg.append(s('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#22324a','stroke-width':1}));
+    const t=s('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'#A7B4C6','font-size':12});t.textContent=axis(v);svg.append(t);}
+  days.forEach((d,i)=>{if(i%7===(n-1)%7){const t=s('text',{x:L+slot*i+slot/2,y:H-8,'text-anchor':'middle',fill:'#A7B4C6','font-size':12});t.textContent=i===n-1?'i dag':dShort(d);svg.append(t);}});
+  const marks=[];
+  days.forEach((d,i)=>{let y0=T+ph;const x=L+slot*i+(slot-bw)/2,g=s('g',{});const parts=series.map(se=>se.v[i]).map((v,k)=>[v,k]).filter(p=>p[0]>0);
+    parts.forEach(([v,k],j)=>{const hgt=Math.max(1,ph*v/max),top=j===parts.length-1,gap=j>0?2:0,y=y0-hgt;
+      // a 4px rounded data end on the top segment only, square at the baseline; a 2px surface gap between segments
+      const r=top?Math.min(4,hgt-gap):0,hh=hgt-gap;if(hh<=0){y0-=hgt;return;}
+      const p=r>0?`M${x},${y0-gap}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y0-gap}Z`:`M${x},${y0-gap}V${y}H${x+bw}V${y0-gap}Z`;
+      g.append(s('path',{d:p,fill:series[k].col}));y0-=hgt;});
+    svg.append(g);marks.push(g);});
+  svg.append(s('line',{x1:L,x2:W-R,y1:T+ph,y2:T+ph,stroke:'#2B3D58','stroke-width':1}));
+  const hit=s('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});svg.append(hit);
+  const tip=h('div',{class:'tip','aria-hidden':'true'});box.append(svg,tip);
+  let cur=n-1;
+  const show=(i,px)=>{cur=i;marks.forEach((g,j)=>g.style.opacity=j===i?1:.55);tip.replaceChildren(h('div',{class:'d',text:dLong(days[i])}),
+      ...series.map(se=>h('div',{class:'r'},h('i',{style:'background:'+se.col}),h('b',{text:unit(se.v[i])}),h('span',{text:se.name}))),
+      series.length>1?h('div',{class:'r'},h('i',{style:'background:transparent'}),h('b',{text:unit(tot[i])}),h('span',{text:'i alt'})):null);
+    tip.style.display='block';const bx=box.getBoundingClientRect(),sx=bx.width/W,cx=(L+slot*i+slot/2)*sx;tip.style.left=Math.min(bx.width-tip.offsetWidth,Math.max(0,cx+12))+'px';tip.style.top='4px';};
+  const hide=()=>{tip.style.display='none';marks.forEach(g=>g.style.opacity=1);};
+  svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width-L;if(x<0||x>pw)return hide();show(Math.min(n-1,Math.max(0,Math.floor(x/slot))));});
+  svg.addEventListener('pointerleave',hide);svg.addEventListener('focus',()=>show(cur));svg.addEventListener('blur',hide);
+  svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(Math.max(0,Math.min(n-1,cur+(e.key==='ArrowRight'?1:-1))));}});
+  // the same numbers as a table, for screen readers and for reading exact values
+  box.append(h('details',{class:'tv'},h('summary',{text:'Vis tallene'}),h('div',{class:'scroll'},h('table',{},
+    h('thead',{},h('tr',{},h('th',{text:'Dag'}),...series.map(se=>h('th',{class:'n',text:se.name})),series.length>1?h('th',{class:'n',text:'I alt'}):null)),
+    h('tbody',{},days.map((d,i)=>h('tr',{},h('td',{text:dLong(d)}),...series.map(se=>h('td',{class:'n',text:unit(se.v[i])})),series.length>1?h('td',{class:'n',text:unit(tot[i])}):null)).reverse())))));
+}
+function spark(vals){ // 30 days in the quiet hue, today in the accent
+  const W=160,H=30,max=Math.max(1,...vals),n=vals.length,bw=W/n;const svg=s('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,'aria-hidden':'true'});
+  svg.append(s('line',{x1:0,x2:W,y1:H-0.5,y2:H-0.5,stroke:'#2B3D58','stroke-width':1}));
+  vals.forEach((v,i)=>{if(!v)return;const hh=Math.max(2,(H-2)*v/max);svg.append(s('rect',{x:i*bw+0.5,y:H-hh,width:Math.max(1,bw-1.5),height:hh,fill:i===n-1?'#9FD3F0':'#5d7090'}));});return svg;}
+
+// ---------- page ----------
+let DATA=null,sortKey='seen',sortDir=-1,query='';
+function tile(label,val,sub,extra,edge){return h('div',{class:'tile',style:edge?'border-left-color:'+edge:null},h('div',{class:'lab',text:label}),h('div',{class:'val',text:val}),extra||null,h('div',{class:'sub',text:sub}));}
+function render(D){
+  const k=D.kpi,S=D.series,days=S.map(x=>x.day),app=$('app');
+  const g=(x,grp)=>sum(x.acct,grp.of)+sum(x.anon,grp.of);
+  const play30=S.reduce((a,x)=>a+GROUPS.reduce((b,grp)=>b+g(x,grp),0),0),sp30=S.reduce((a,x)=>a+g(x,GROUPS[0]),0),acct30=S.reduce((a,x)=>a+Object.values(x.acct).reduce((b,v)=>b+v,0),0);
+  const rated30=S.reduce((a,x)=>a+x.rated,0);
+  const kpis=h('section',{class:'kpis live','aria-label':'Nøgletal'},
+    tile('Konti',nf.format(k.users),'+'+nf.format(k.new7)+' de sidste 7 dage',spark(S.map(x=>x.signups))),
+    tile('Aktive konti, 7 dage',nf.format(k.active7),'I dag '+k.active1+', 30 dage '+k.active30,null),
+    tile('Online lige nu',nf.format(k.online),k.onlineAccounts+' logget ind, '+k.inMatch+' i en kamp',null,'var(--red)'),
+    tile('Online-kampe nu',nf.format(k.live),k.open+' åbne, '+k.done7+' spillet de sidste 7 dage',null),
+    tile('Ratede kampe',nf.format(k.ratedAll),nf.format(rated30)+' de sidste 30 dage',spark(S.map(x=>x.rated))),
+    tile('Spilletid, 30 dage',play30>=3600?hours(play30)+' t':dur(play30),play30?Math.round(100*sp30/play30)+' % singleplayer, '+Math.round(100*acct30/play30)+' % med konto':'Ingen spilletid endnu',null));
+  // play time per day, stacked by kind
+  const secs=GROUPS.map(grp=>S.map(x=>g(x,grp))),max30=Math.max(0,...S.map((_,i)=>secs.reduce((a,v)=>a+v[i],0))),per=max30>=3*3600?3600:60; // plot in hours once a day passes 3 hours
+  const series=GROUPS.map((grp,j)=>({name:grp.name,col:grp.col,v:secs[j].map(v=>v/per)})),unitT=v=>dur(v*per),axisT=v=>nf.format(v)+(per===3600?' t':' min');
+  const c1=h('div',{class:'chart'});
+  const p1=h('section',{class:'panel live'},h('h2',{text:'Spilletid pr. dag'}),h('p',{class:'note',text:'Aktiv tid, alle spillere, sidste 30 dage (dansk tid)'}),
+    h('div',{class:'legend'},GROUPS.map(grp=>h('span',{},h('i',{style:'background:'+grp.col}),grp.name))),c1);
+  const c2=h('div',{class:'chart'});
+  const p2=h('section',{class:'panel live'},h('h2',{text:'Aktive konti pr. dag'}),h('p',{class:'note',text:'Konti med spilletid den dag'}),c2);
+  // play time by kind: with an account, without, all time
+  const anon=D.anon||{},acctTot={};for(const u of D.users)for(const kk in u.play)acctTot[kk]=(acctTot[kk]||0)+u.play[kk];
+  const kinds=D.kinds.map(kk=>({kk,a:acctTot[kk]||0,b:anon[kk]||0})).map(r=>({...r,t:r.a+r.b})).sort((x,y)=>y.t-x.t),kmax=Math.max(1,...kinds.map(r=>r.t));
+  const p3=h('section',{class:'panel live'},h('h2',{text:'Spilletid pr. spiltype'}),h('p',{class:'note',text:'Siden målingen startede. Uden login gemmes kun den samlede tid, ikke hvem.'}),
+    h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{text:'Spiltype'}),h('th',{class:'n',text:'Med konto'}),h('th',{class:'n',text:'Uden login'}),h('th',{class:'n',text:'I alt'}),h('th',{},h('span',{class:'vh',text:'Andel'})))),
+      h('tbody',{},kinds.map(r=>h('tr',{},h('td',{text:KIND[r.kk]}),h('td',{class:'n',text:dur(r.a)}),h('td',{class:'n',text:dur(r.b)}),h('td',{class:'n',text:dur(r.t)}),h('td',{},h('div',{class:'bar'},h('i',{style:'width:'+(100*r.t/kmax)+'%'})))))))));
+  const recent=h('section',{class:'panel recent live'},h('h2',{text:'Seneste ratede kampe'}),D.recent.length?h('ul',{},D.recent.map(r=>{const w=r.win==='r'?r.rn:r.yn,l=r.win==='r'?r.yn:r.rn,dw=r.win==='r'?r.rd:r.yd;
+      return h('li',{},h('span',{class:'t',text:clock(r.at)}),h('span',{},h('span',{class:'w',text:w}),' slog ',l),h('span',{class:'n',text:'±'+Math.abs(dw)+' Elo'}));})):h('p',{class:'empty',text:'Ingen ratede kampe endnu.'}));
+  const users=h('section',{class:'panel live'},h('h2',{text:'Brugere'}),h('p',{class:'note',text:'Singleplayer er hurtig kamp, turnering, karriere og træning. Holder du over en tid, ser du fordelingen.'}),
+    h('div',{class:'tools'},h('label',{class:'vh',for:'q',text:'Søg efter navn'}),h('input',{id:'q',type:'search',placeholder:'Søg efter navn',value:query,autocomplete:'off'}),h('span',{class:'count',id:'ucount'})),
+    h('div',{class:'scroll',id:'utable'}));
+  const foot=h('p',{class:'foot',text:'Aktiv betyder, at kontoen er brugt. Spilletid tæller kun, mens et spil er på skærmen, fanen er synlig, og spilleren har rørt spillet inden for 2 minutter. Online-kampe gemmes 7 dage, ratede resultater altid.'});
+  app.replaceChildren(kpis,h('div',{class:'grid2'},p1,p2),h('div',{class:'grid2'},users,h('div',{},p3,recent)),foot);
+  columns(c1,days,series,{label:'Spilletid pr. dag, sidste 30 dage, opdelt i singleplayer, online og lokal multiplayer',unit:unitT,axis:axisT,w:760});
+  columns(c2,days,[{name:'Aktive konti',col:'#9FD3F0',v:S.map(x=>x.active)}],{label:'Aktive konti pr. dag, sidste 30 dage',w:460,int:true});
+  $('q').oninput=e=>{query=e.target.value;renderUsers();};
+  renderUsers();
+}
+const COLS=[['name','Navn'],['elo','Elo','n'],['games','Ratede kampe','n'],['wins','Sejre','n'],['sp','Singleplayer','n'],['online','Online','n'],['local','Lokal','n'],['week','7 dage','n'],['seen','Sidst aktiv'],['created','Oprettet']];
+function renderUsers(){
+  const q=query.trim().toLowerCase(),rows=DATA.users.map(u=>({...u,sp:sum(u.play,SP),online:u.play.online||0,local:u.play.local||0}))
+    .filter(u=>!q||u.name.toLowerCase().includes(q)).sort((a,b)=>{const x=a[sortKey]??0,y=b[sortKey]??0;return(typeof x==='string'?x.localeCompare(y,'da'):x-y)*sortDir;});
+  $('ucount').textContent=rows.length===DATA.users.length?rows.length+' konti':rows.length+' af '+DATA.users.length+' konti';
+  const head=h('tr',{},COLS.map(([key,lab,cls])=>h('th',{class:cls,'aria-sort':sortKey===key?(sortDir>0?'ascending':'descending'):null},h('button',{text:lab,onclick:()=>{if(sortKey===key)sortDir=-sortDir;else{sortKey=key;sortDir=key==='name'?1:-1;}renderUsers();}}))));
+  const body=rows.slice(0,500).map(u=>{const top=SP.filter(kk=>u.play[kk]>0).sort((a,b)=>u.play[b]-u.play[a]);
+    return h('tr',{},h('td',{text:u.name}),h('td',{class:'n',text:u.elo}),h('td',{class:'n',text:u.games}),h('td',{class:'n',text:u.wins}),
+      h('td',{class:'n',title:top.length?top.map(kk=>KIND[kk]+' '+dur(u.play[kk])).join(', '):null},dur(u.sp),top.length?h('span',{class:'s',text:'mest '+KIND[top[0]].toLowerCase()}):null),
+      h('td',{class:'n',text:dur(u.online)}),h('td',{class:'n',text:dur(u.local)}),h('td',{class:'n',text:dur(u.week)}),h('td',{text:when(u.seen)}),h('td',{text:when(u.created)}));});
+  $('utable').replaceChildren(h('table',{},h('thead',{},head),h('tbody',{},body.length?body:h('tr',{},h('td',{colspan:COLS.length,class:'empty',text:q?'Ingen konti matcher søgningen.':'Ingen konti endnu.'})))));
+}
+async function load(){
+  const app=$('app');app.setAttribute('aria-busy','true');
+  try{
+    const r=await fetch('/api/admin',{credentials:'same-origin',cache:'no-store'});
+    if(r.status===401||r.status===403){
+      const who=r.status===403?await fetch('/api/me',{credentials:'same-origin'}).then(x=>x.json()).catch(()=>({})):{};
+      app.replaceChildren(h('div',{class:'msg'},h('h2',{text:r.status===401?'Log ind for at se admin':'Kun for administratorer'}),
+        h('p',{text:r.status===401?'Log ind i spillet med en administratorkonto, og kom så tilbage hertil.':'Du er logget ind som '+(who.user?who.user.name:'en anden bruger')+', som ikke er administrator. Administratorer står i hemmeligheden ADMIN_USERS.'}),
+        h('a',{class:'btn',href:'/',text:'Gå til spillet'})));
+      $('stamp').textContent='';return;}
+    if(!r.ok)throw Error(r.status);
+    DATA=await r.json();const open=[...document.querySelectorAll('details.tv')].map(d=>d.open);render(DATA);document.querySelectorAll('details.tv').forEach((d,i)=>{if(open[i])d.open=true;});
+    $('stamp').textContent='Opdateret '+new Date(DATA.now).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:TZ});$('reload').hidden=false;
+  }catch(e){
+    if(!DATA)app.replaceChildren(h('div',{class:'msg'},h('h2',{text:'Tallene kunne ikke hentes'}),h('p',{text:'Serveren svarede ikke. Prøv igen om lidt.'}),h('button',{class:'btn',text:'Prøv igen',onclick:load})));
+    else $('stamp').textContent='Kunne ikke opdatere. Viser tal fra '+new Date(DATA.now).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',timeZone:TZ});
+  }finally{app.setAttribute('aria-busy','false');}
+}
+$('reload').onclick=load;
+setInterval(()=>{if(!document.hidden&&DATA&&document.activeElement?.id!=='q')load();},30e3); // who is online changes by the minute; keep the frame while it reloads
+load();
+</script>
+</body>
+</html>
