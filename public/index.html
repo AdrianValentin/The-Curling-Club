@@ -469,7 +469,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <div class="mhead"><svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="17" ry="9" fill="#0b2a5e"/><ellipse cx="20" cy="24" rx="17" ry="9" fill="#9aa3ad"/><ellipse cx="20" cy="22" rx="12" ry="6" fill="#d62839"/><rect x="13" y="12" width="14" height="6" rx="3" fill="#fff"/><rect x="17" y="15" width="6" height="7" fill="#fff"/></svg><h1>The Curling Club</h1></div>
   <div id="menuBody"></div>
   <div id="setPanel" hidden><button class="mback" id="setBack">← Tilbage</button><h2>Indstillinger</h2><div class="mpanel">
-        <div class="chks"><label class="chk"><input type="checkbox" id="showPath" checked> Vis forventet bane</label><label class="chk"><input type="checkbox" id="advSw"> Avanceret fejning</label><label class="chk"><input type="checkbox" id="skipView" checked> Skippens udsyn</label><label class="chk"><input type="checkbox" id="skipCalls" checked> Skippens råb</label><label class="chk"><input type="checkbox" id="soundOn" checked> Lydeffekter</label><label class="chk"><input type="checkbox" id="musicOn" checked> Musik</label><label class="chk"><input type="checkbox" id="timingOn"> Kast med timing</label><label class="chk"><input type="checkbox" id="clockOn"> Tænketid (2½ min. pr. ende)</label><label class="chk"><input type="checkbox" id="lsdOn" checked> Last Stone Draw før kampen</label><label class="chk"><input type="checkbox" id="iceOn" checked> Isen slides i løbet af kampen</label>
+        <div class="chks"><label class="chk"><input type="checkbox" id="showPath" checked> Vis forventet bane</label><label class="chk"><input type="checkbox" id="advSw" checked> Avanceret fejning</label><label class="chk"><input type="checkbox" id="skipView" checked> Skippens udsyn</label><label class="chk"><input type="checkbox" id="skipCalls" checked> Skippens råb</label><label class="chk"><input type="checkbox" id="soundOn" checked> Lydeffekter</label><label class="chk"><input type="checkbox" id="musicOn" checked> Musik</label><label class="chk"><input type="checkbox" id="timingOn"> Kast med timing</label><label class="chk"><input type="checkbox" id="clockOn"> Tænketid (2½ min. pr. ende)</label><label class="chk"><input type="checkbox" id="lsdOn" checked> Last Stone Draw før kampen</label><label class="chk"><input type="checkbox" id="iceOn" checked> Isen slides i løbet af kampen</label>
           <label class="chk" for="skipMode">Skippens udsyn vises <select id="skipMode" style="width:auto;min-height:40px"><option value="eye">Fra skippens plads</option><option value="top">Oppefra</option></select></label>
           <label class="chk" for="camSel">Kamera under kastet <select id="camSel" style="width:auto;min-height:40px"><option value="top">Oppefra</option><option value="3d">Tv-kamera bag stenen</option></select></label>
           <label class="chk" for="slowSel">Efter hoglinjen <select id="slowSel" style="width:auto;min-height:40px"><option value="3">Normal fart</option><option value="1.5">Slowmotion ×1,5</option><option value="1">Realtid ×1</option><option value="0.6">Ekstra langsom</option></select></label></div>
@@ -1061,8 +1061,8 @@ let W=0,H=0,DPR=1,k=40,x0=20,TOP=30,OY=34;
 const SPEED=3,DT=0.01;
 const RED='#d62839',YEL='#f2b705';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const A={tab:'match',act:'match',phase:'aim',stones:[],sim:null,before:null,team:'r',spin:1,wt:400,aim:-1.0,sweep:false,fast:false,acc:0,h2h:null,ai:null,token:0,li:0,ti:0,res:null,ans:null,noise:'small',path:null,pathKey:'',adv:false,swSide:'both',swStroke:'short',proj:null,projT:0,stamV:1};
-A.adv=!!store.get('curl-adv',false);
+const A={tab:'match',act:'match',phase:'aim',stones:[],sim:null,before:null,team:'r',spin:1,wt:400,aim:-1.0,sweep:false,fast:false,acc:0,h2h:null,ai:null,token:0,li:0,ti:0,res:null,ans:null,noise:'small',path:null,pathKey:'',adv:true,swSide:'both',swStroke:'short',proj:null,projT:0,stamV:1};
+A.adv=!!store.get('curl-adv',true);
 const SIDE_TXT={both:'To fejere: mest ekstra længde, lidt mindre curl.',low:'Én fejer på siden stenen curler mod: retter stenen ud.',high:'Én fejer på siden stenen curler væk fra: mere curl.'};
 const STROKE_TXT={short:'Korte, hurtige strøg med tryk: stærkest, men hårdt.',long:'Lange strøg: mindre tryk og fart i kosten, svagere effekt.',press:'Pressing: kropsvægt ned uden strøg. God længde, holder længe, styrer næsten ikke.'};
 const swPow=()=>{if(!(A.act==='match'&&G))return 1;const ro=roster(A.team),w=kSweepers();return(ro[w[0]].sweep?0.75+0.05*(ro[w[0]].sweep+ro[w[1]].sweep)/2:1)*(ro[w[0]].inj||ro[w[1]].inj?0.85:1);};
@@ -3087,7 +3087,7 @@ async function saveFlush(){
 }
 // put whatever is in browser storage back into the running game (after a pull from the account or an import)
 function reloadSaved(){
-  A.adv=!!store.get('curl-adv',false);
+  A.adv=!!store.get('curl-adv',true);
   for(const id of['timingOn','clockOn'])$(id).checked=store.get('curl-'+id,false);
   for(const id of['skipView','skipCalls','soundOn','musicOn','iceOn','lsdOn'])$(id).checked=store.get('curl-'+id,true);
   $('skipMode').value=store.get('curl-skipMode','eye');$('camSel').value=store.get('curl-cam','top');$('slowSel').value=store.get('curl-slow','1.5');
