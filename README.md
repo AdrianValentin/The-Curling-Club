@@ -44,7 +44,7 @@ Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 
 
 ## Admin og spilletid
 
-Admin-siden ligger på `/admin`. Den viser konti, aktive spillere pr. dag, hvem der er online lige nu, kampe i gang, ratede resultater og spilletid pr. spiltype, også singleplayer, pr. bruger. Tallene kommer fra serverens egne registreringer.
+Admin-siden ligger på `/admin`. Den viser konti, aktive spillere pr. dag, hvem der er online lige nu, kampe i gang, ratede resultater, dagens udfordring og spilletid pr. spiltype, også singleplayer (hurtig kamp, turnering, karriere, træning og den daglige udfordring), pr. bruger. Tallene kommer fra serverens egne registreringer.
 
 Sådan slår du den til:
 

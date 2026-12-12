@@ -95,8 +95,8 @@ tr:hover td{background:#1a2a42}
 </div>
 <script>
 'use strict';
-const SP=['quick','tour','career','train'];
-const KIND={quick:'Hurtig kamp',tour:'Turnering',career:'Karriere',train:'Træning',local:'Lokal multiplayer',online:'Online'};
+const SP=['quick','tour','career','train','daily'];
+const KIND={quick:'Hurtig kamp',tour:'Turnering',career:'Karriere',train:'Træning',daily:'Daglig udfordring',local:'Lokal multiplayer',online:'Online'};
 const GROUPS=[{k:'sp',name:'Singleplayer',col:'var(--s1)',of:SP},{k:'online',name:'Online',col:'var(--s2)',of:['online']},{k:'local',name:'Lokal multiplayer',col:'var(--s3)',of:['local']}];
 const TZ='Europe/Copenhagen',DAYMS=864e5;
 const $=id=>document.getElementById(id);
@@ -171,6 +171,7 @@ function render(D){
     tile('Online lige nu',nf.format(k.online),k.onlineAccounts+' logget ind, '+k.inMatch+' i en kamp',null,'var(--red)'),
     tile('Online-kampe nu',nf.format(k.live),k.open+' åbne, '+k.done7+' spillet de sidste 7 dage',null),
     tile('Ratede kampe',nf.format(k.ratedAll),nf.format(rated30)+' de sidste 30 dage',spark(S.map(x=>x.rated))),
+    tile('Dagens udfordring',nf.format(k.dailyToday||0),k.dailyToday?'konti i dag, snit '+k.dailyAvg+' point':'Ingen konti har spillet den i dag',spark(S.map(x=>x.daily||0))),
     tile('Spilletid, 30 dage',play30>=3600?hours(play30)+' t':dur(play30),play30?Math.round(100*sp30/play30)+' % singleplayer, '+Math.round(100*acct30/play30)+' % med konto':'Ingen spilletid endnu',null));
   // play time per day, stacked by kind
   const secs=GROUPS.map(grp=>S.map(x=>g(x,grp))),max30=Math.max(0,...S.map((_,i)=>secs.reduce((a,v)=>a+v[i],0))),per=max30>=3*3600?3600:60; // plot in hours once a day passes 3 hours
@@ -188,7 +189,7 @@ function render(D){
       h('tbody',{},kinds.map(r=>h('tr',{},h('td',{text:KIND[r.kk]}),h('td',{class:'n',text:dur(r.a)}),h('td',{class:'n',text:dur(r.b)}),h('td',{class:'n',text:dur(r.t)}),h('td',{},h('div',{class:'bar'},h('i',{style:'width:'+(100*r.t/kmax)+'%'})))))))));
   const recent=h('section',{class:'panel recent live'},h('h2',{text:'Seneste ratede kampe'}),D.recent.length?h('ul',{},D.recent.map(r=>{const w=r.win==='r'?r.rn:r.yn,l=r.win==='r'?r.yn:r.rn,dw=r.win==='r'?r.rd:r.yd;
       return h('li',{},h('span',{class:'t',text:clock(r.at)}),h('span',{},h('span',{class:'w',text:w}),' slog ',l),h('span',{class:'n',text:'±'+Math.abs(dw)+' Elo'}));})):h('p',{class:'empty',text:'Ingen ratede kampe endnu.'}));
-  const users=h('section',{class:'panel live'},h('h2',{text:'Brugere'}),h('p',{class:'note',text:'Singleplayer er hurtig kamp, turnering, karriere og træning. Holder du over en tid, ser du fordelingen.'}),
+  const users=h('section',{class:'panel live'},h('h2',{text:'Brugere'}),h('p',{class:'note',text:'Singleplayer er hurtig kamp, turnering, karriere, træning og den daglige udfordring. Holder du over en tid, ser du fordelingen.'}),
     h('div',{class:'tools'},h('label',{class:'vh',for:'q',text:'Søg efter navn'}),h('input',{id:'q',type:'search',placeholder:'Søg efter navn',value:query,autocomplete:'off'}),h('span',{class:'count',id:'ucount'})),
     h('div',{class:'scroll',id:'utable'}));
   const foot=h('p',{class:'foot',text:'Aktiv betyder, at kontoen er brugt. Spilletid tæller kun, mens et spil er på skærmen, fanen er synlig, og spilleren har rørt spillet inden for 2 minutter. Online-kampe gemmes 7 dage, ratede resultater altid.'});

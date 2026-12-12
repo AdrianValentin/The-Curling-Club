@@ -42,7 +42,7 @@ const nameKey = n => n.normalize('NFC').toLowerCase();
 const guestUid=async req=>{const t=cookieOf(req,'cc_g');return t&&KEY_RE.test(t)?'g'+await sha256(t):null;};
 const SESSION_DAYS = 30, ELO_START = 1000, ELO_K = 32;
 // ----- play time: active seconds per account, Copenhagen day and kind of play (uid 0 is everyone without an account, as one total)
-const PLAY_KINDS = ['quick', 'tour', 'career', 'train', 'local', 'online'], PLAY_MAX = 120, PLAY_KEEP_DAYS = 400;
+const PLAY_KINDS = ['quick', 'tour', 'career', 'train', 'daily', 'local', 'online'], PLAY_MAX = 120, PLAY_KEEP_DAYS = 400;
 let dayFmt = null;
 const dayOf = t => { // YYYY-MM-DD in Danish time, so a day in the admin page is a day for the club
   try { dayFmt = dayFmt || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit' }); return dayFmt.format(t); }
@@ -359,11 +359,13 @@ export class Lobby extends DurableObject {
     const tot = {}, wk = {};
     for (const r of q('SELECT uid, kind, SUM(secs) AS s FROM play WHERE uid > 0 GROUP BY uid, kind')) (tot[r.uid] = tot[r.uid] || {})[r.kind] = r.s;
     for (const r of q('SELECT uid, SUM(secs) AS s FROM play WHERE uid > 0 AND day >= ? GROUP BY uid', week)) wk[r.uid] = r.s;
-    const series = days.map(day => ({ day, signups: 0, active: 0, rated: 0, acct: {}, anon: {} })), at = Object.fromEntries(days.map((d, i) => [d, series[i]]));
+    const series = days.map(day => ({ day, signups: 0, active: 0, rated: 0, daily: 0, acct: {}, anon: {} })), at = Object.fromEntries(days.map((d, i) => [d, series[i]]));
     for (const u of users) { const d = at[dayOf(u.created)]; if (d) d.signups++; }
     for (const r of q('SELECT day, COUNT(DISTINCT uid) AS n FROM play WHERE uid > 0 AND day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].active = r.n;
     for (const r of q('SELECT day, kind, uid > 0 AS acct, SUM(secs) AS s FROM play WHERE day >= ? GROUP BY day, kind, acct', since)) if (at[r.day]) at[r.day][r.acct ? 'acct' : 'anon'][r.kind] = r.s;
     for (const r of q('SELECT at FROM rated WHERE at >= ?', now - 31 * DAY)) { const d = at[dayOf(r.at)]; if (d) d.rated++; }
+    for (const r of q('SELECT day, COUNT(*) AS n FROM daily WHERE day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].daily = r.n; // the daily challenge: accounts that sent a score
+    const dt = q('SELECT COUNT(*) AS n, AVG(best) AS avg FROM daily WHERE day = ?', today)[0];
     const seenIn = n => users.filter(u => u.seen && now - u.seen < n * DAY).length, anon = {};
     for (const r of q('SELECT kind, SUM(secs) AS s FROM play WHERE uid = 0 GROUP BY kind')) anon[r.kind] = r.s;
     const st = {}; for (const r of q('SELECT st, COUNT(*) AS n FROM matches GROUP BY st')) st[r.st] = r.n;
@@ -374,7 +376,7 @@ export class Lobby extends DurableObject {
       kpi: {
         users: users.length, ranked: users.filter(u => u.games > 0).length, active1: seenIn(1), active7: seenIn(7), active30: seenIn(30),
         new7: users.filter(u => now - u.created < 7 * DAY).length, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
-        open: st.open || 0, live: st.play || 0, done7: st.done || 0,
+        open: st.open || 0, live: st.play || 0, done7: st.done || 0, dailyToday: dt.n, dailyAvg: dt.n ? Math.round(dt.avg) : null,
         online: new Set(socks.map(a => a.authUid).filter(Boolean)).size, onlineAccounts: new Set(socks.map(a => a.acct && a.acct.id).filter(Boolean)).size, inMatch: inMatch.size,
       },
       series, anon,

@@ -3285,9 +3285,9 @@ function accSet(u){
   if(A.menu&&['main','account','online'].includes(A.menuScr))renderMenu();
 }
 async function accLoad(){if(!accOK())return;ACC.at=Date.now();try{const v=await accApi('me');if(v.user){ACC.user=v.user;ACC.play=v.play||{};ACC.admin=!!v.admin;NET.nick=v.user.name;if(A.menu&&['main','online','account'].includes(A.menuScr))renderMenu();}}catch(e){}}
-const PT_KINDS=[['quick','Hurtig kamp'],['tour','Turnering'],['career','Karriere'],['train','Træning'],['local','Lokal multiplayer'],['online','Online']];
+const PT_KINDS=[['quick','Hurtig kamp'],['tour','Turnering'],['career','Karriere'],['train','Træning'],['daily','Daglig udfordring'],['local','Lokal multiplayer'],['online','Online']];
 const fmtDur=s=>{const m=Math.round(s/60);return m<1?'under 1 min':m<60?m+' min':Math.floor(m/60)+' t'+(m%60?' '+m%60+' min':'');};
-function ptHtml(p){const rows=PT_KINDS.filter(([k])=>p[k]>0),sp=['quick','tour','career','train'].reduce((a,k)=>a+(p[k]||0),0);
+function ptHtml(p){const rows=PT_KINDS.filter(([k])=>p[k]>0),sp=['quick','tour','career','train','daily'].reduce((a,k)=>a+(p[k]||0),0);
   if(!rows.length)return'<p class="sub">Ingen spilletid endnu. Den tæller, når du spiller med kontoen logget ind.</p>';
   return'<dl class="ptime">'+(sp?'<dt>Singleplayer i alt</dt><dd>'+fmtDur(sp)+'</dd>':'')+rows.map(([k,l])=>'<dt>'+l+'</dt><dd>'+fmtDur(p[k])+'</dd>').join('')+'</dl>';}
 function eloDivision(elo){return elo<1000?'Bronze':elo<1200?'Sølv':elo<1400?'Guld':elo<1600?'Platin':'Diamant';}
@@ -3364,7 +3364,7 @@ accLoad();
 // it per account and day, without one only in a total for everyone.
 const PT={acc:{},t:performance.now(),act:performance.now()};
 const ptKind=()=>{if(A.menu||document.hidden||!$('endScr').hidden)return null; // an end screen is not play, even with the page left open
-  if(A.mode==='mp')return G?(G.net?'online':'local'):null;if(A.mode==='quick')return G?'quick':null;return{tour:'tour',career:'career',train:'train'}[A.mode]||null;};
+  if(A.mode==='mp')return G?(G.net?'online':'local'):null;if(A.mode==='quick')return G?'quick':null;return{tour:'tour',career:'career',train:'train',daily:'daily'}[A.mode]||null;};
 for(const ev of['pointerdown','keydown','wheel'])addEventListener(ev,()=>{PT.act=performance.now();},{passive:true,capture:true});
 setInterval(()=>{const now=performance.now(),dt=Math.min(now-PT.t,15e3)/1000;PT.t=now;if(A.phase==='moving')PT.act=now;
   const k=ptKind();if(k&&now-PT.act<120e3)PT.acc[k]=(PT.acc[k]||0)+dt;},5000);
