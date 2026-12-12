@@ -1,0 +1,10 @@
+{
+  // The Curling Club på Cloudflare: spillet (public/) og en Durable Object, der sender træk mellem spillerne.
+  "name": "the-curling-club",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+  "observability": { "enabled": true }
+}
