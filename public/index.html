@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4fa8">
 <title>The Curling Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -263,11 +264,108 @@ dl{margin:0}dt{font-weight:700;margin-top:8px}dd{margin:0 0 4px;color:var(--mut)
 @media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.ctrl{grid-template-columns:auto minmax(0,1fr)}.ctrl .grp.aim{grid-column:1/-1}}
 @media(max-width:600px){.fig{position:sticky;top:0;z-index:5}.brand h1{font-size:26px}.tabs button{padding:6px 12px}.ctrl{grid-template-columns:minmax(0,1fr)}.list{grid-template-columns:minmax(0,1fr)}.fig{aspect-ratio:auto;height:clamp(280px,84vw,420px)}.btn.primary{flex:1}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+/* ---------- phones and touch ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fig,#sweepBtn,#swQuick button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#sweepBtn,#swQuick button{touch-action:none}
+.hbtn svg.ico{display:none;width:20px;height:20px;vertical-align:-4px}
+/* phones held upright: one-line header, compact scoreboard, sheet and controls on one screen (fitFig sets the sheet height) */
+@media(max-width:600px){
+  .top{flex-wrap:nowrap;gap:8px;padding:6px 10px}
+  .brand{flex:none;flex-wrap:nowrap;gap:6px}
+  .brand h1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .brand>svg{width:30px;height:30px}
+  .brand .hbtn svg.ico{display:inline-block;width:20px;height:20px}
+  .hbtn .t{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:none;min-height:40px;padding:6px 12px;font-size:15px;white-space:nowrap}
+  .wrap.full{padding:8px 8px 24px;gap:12px}
+  .sbar{padding:6px 10px;gap:4px 8px}
+  .lu,.sbm br,.sbm br~span{display:none}
+  .sbm b{font-size:15px}
+  .sbm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.3}
+  .sbc{padding-top:2px}
+  .sbar.tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a c" "b b";gap:6px 8px;align-items:start}
+  .tb1{grid-area:a;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+  .tb1 b{font-size:21px}
+  .tbm{grid-area:b;font-size:14px}
+  .tb3{grid-area:c;flex-wrap:nowrap;justify-content:flex-end}
+  .tb3 .hbtn{min-height:40px;padding:4px 10px;font-size:14px}
+  .wrap.full .fig{position:relative;top:auto;aspect-ratio:auto;max-height:none;min-height:0}
+  .wrap.full .ctrl{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+  .wrap.full .grp{display:grid;grid-template-areas:"l s" "i i";grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline}
+  .wrap.full .grp>label,.wrap.full .grp>.lbl{grid-area:l;margin:0}
+  .wrap.full .grp>.sub{grid-area:s;margin:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrap.full .grp>input,.wrap.full .grp>.seg{grid-area:i}
+  .wrap.full .seg button{flex:1}
+  .wrap.full input[type=range]{height:38px}
+  .wrap.full .acts{gap:8px}
+  .wrap.full .acts .btn{min-width:0;padding:10px 14px}
+  .wrap.full .swq{order:3;flex:1 1 100%}
+  .wrap.full .swq .btn{flex:1;padding:10px 6px}
+  /* advanced sweeping: the three hold buttons pick the side, so the side picker and long explanations can go */
+  .wrap.full .swrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 12px;padding-top:8px}
+  .wrap.full .swrow>div:first-child,.wrap.full .swrow .sub{display:none}
+  .wrap.full .swrow .stam{grid-column:auto}
+  .wrap.full .swrow .seg{flex-wrap:nowrap}
+  .wrap.full .swrow .seg button{flex:1;padding:6px 4px;font-size:14px;min-height:40px}
+  .wrap.full .meter{margin-top:13px}
+}
+@media(max-width:600px) and (max-height:600px){ /* small phones with the browser bars showing */
+  .wrap.full .ctrl>.grp:first-child>.lbl,.wrap.full .ctrl>.grp:first-child>.sub{display:none}
+  .wrap.full input[type=range]{height:32px}
+  .wrap.full .ctrl{gap:6px;margin-top:6px}
+}
+/* phones on their side: controls in a column beside the sheet */
+@media(orientation:landscape) and (max-height:500px){
+  .top{padding:4px max(1.5vw,12px);gap:6px 16px}
+  .brand h1{font-size:22px}
+  .brand>svg{width:28px;height:28px}
+  .hbtn,.tabs button{min-height:38px;padding:4px 12px}
+  .wrap.full{padding:6px max(1.5vw,10px) 20px;gap:10px}
+  .wrap.full>section{display:grid;grid-template-columns:minmax(0,1fr) 270px;column-gap:12px;align-items:start}
+  .wrap.full>section>*{grid-column:1/-1}
+  .wrap.full #scoreBar{grid-column:1;grid-row:1}
+  .wrap.full .fig{grid-column:1;grid-row:2;aspect-ratio:auto;max-height:none;min-height:0}
+  .wrap.full .ctrl{grid-column:2;grid-row:1/span 2;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:0}
+  .sbar{padding:4px 12px;gap:2px 12px}
+  .lu,.sbe,.sbm br,.sbm br~span{display:none}
+  .sbm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.3}
+  .wrap.full .swrow>div:first-child,.wrap.full .swrow .sub{display:none}
+  .wrap.full .swrow .seg button{flex:1;padding:6px 4px;font-size:14px;min-height:38px}
+  .wrap.full .meter{margin-top:4px}
+  .sbx{font-size:30px}
+  .sbm b{font-size:17px}
+  .sbc{padding-top:2px}
+  .wrap.full .grp{display:grid;grid-template-areas:"l s" "i i";grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline}
+  .wrap.full .grp>label,.wrap.full .grp>.lbl{grid-area:l;margin:0}
+  .wrap.full .grp>.sub{grid-area:s;margin:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrap.full .grp>input,.wrap.full .grp>.seg{grid-area:i}
+  .wrap.full .seg button{flex:1}
+  .wrap.full input[type=range]{height:34px}
+  .wrap.full .acts{gap:6px}
+  .wrap.full .seg button{min-height:40px;padding:6px 8px}
+  .wrap.full .acts{flex-wrap:nowrap}
+  .wrap.full .acts .btn{min-width:0;min-height:40px;padding:8px 8px;font-size:15px}
+  .wrap.full .acts .btn.primary,.wrap.full #sweepBtn{flex:1;font-size:17px}
+  .wrap.full .acts:has(.swq:not([hidden])){flex-wrap:wrap}
+  .wrap.full .swq{order:3;flex:1 1 100%}
+  .wrap.full .swq .btn{flex:1;padding:8px 4px;font-size:14px}
+  .wrap.full .swrow{grid-template-columns:minmax(0,1fr);gap:6px;padding-top:8px}
+  .mwrap{padding:16px max(5vw,16px) 24px}
+  .mhead{margin-bottom:12px}
+  .mhead h1{font-size:40px}
+  .mhead svg{width:44px;height:44px}
+  .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mcard b{font-size:26px}
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="17" ry="9" fill="#0b2a5e"/><ellipse cx="20" cy="24" rx="17" ry="9" fill="#9aa3ad"/><ellipse cx="20" cy="22" rx="12" ry="6" fill="#d62839"/><rect x="13" y="12" width="14" height="6" rx="3" fill="#fff"/><rect x="17" y="15" width="6" height="7" fill="#fff"/></svg><h1>The Curling Club</h1><button class="hbtn" id="menuBtn">Menu</button><button class="hbtn" id="setBtn">Indstillinger</button></div>
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="17" ry="9" fill="#0b2a5e"/><ellipse cx="20" cy="24" rx="17" ry="9" fill="#9aa3ad"/><ellipse cx="20" cy="22" rx="12" ry="6" fill="#d62839"/><rect x="13" y="12" width="14" height="6" rx="3" fill="#fff"/><rect x="17" y="15" width="6" height="7" fill="#fff"/></svg><h1>The Curling Club</h1><button class="hbtn" id="menuBtn">Menu</button><button class="hbtn" id="setBtn" aria-label="Indstillinger"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="t">Indstillinger</span></button></div>
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-match" data-tab="match" aria-selected="true">Kamp</button>
      <button role="tab" id="tab-tour" data-tab="tour" aria-selected="false">Turnering</button>
@@ -938,6 +1036,8 @@ const aimFrom=e=>{const r=cv.getBoundingClientRect();let y=(e.clientY-r.top-main
 cv.addEventListener('pointerdown',e=>{if(A.phase==='moving'&&canSw()){A.sweep=true;syncCtrl();return;}if(!(A.phase==='aim'&&HUM()))return;{const Q=A.panes&&A.panes[1],r=cv.getBoundingClientRect();if(Q&&e.clientX-r.left<Q.vx+Q.vw&&e.clientY-r.top>Q.vy)return;}drag=true;cv.setPointerCapture(e.pointerId);aimFrom(e);});
 cv.addEventListener('pointermove',e=>{if(drag)aimFrom(e);});
 cv.addEventListener('pointerup',()=>{drag=false;sOff();});
+cv.addEventListener('pointercancel',()=>{drag=false;sOff();});
+for(const el of[cv,sw,...document.querySelectorAll('#swQuick button')])el.addEventListener('contextmenu',e=>e.preventDefault()); // a long press means sweep, not a menu
 
 // ---------- toast & overlay ----------
 let tT=0;
@@ -1198,7 +1298,7 @@ function renderSide(){
       +'<dt>Fart eller linje</dt><dd>Man kan ikke fuldt ud feje for både længde og linje på én gang. Skippen vælger: "hårdt" for længde, "linje" for retning.</dd>'
       +'<dt>Regler efter Broomgate</dt><dd>Efter 2015, hvor nye kostmaterialer kunne ridse isen og styre stenen, godkendte World Curling ét fælles materiale til fejepuder. Til VM-stævner må fejere kun bruge deres egen kost.</dd>'
       +'<dt>I dette spil</dt><dd>Retningseffekten er en forenklet model og tydeligere end i virkeligheden, hvor forskerne stadig er uenige om, hvor stor den er.</dd></dl></div>'
-      +'<div class="box"><h2>Styring</h2><ul><li>Klik eller træk på isen for at flytte kosten.</li><li>Mellemrum eller Enter kaster. Pil op/ned sigter, pil venstre/højre ændrer vægt, R skifter rotation.</li><li>Mens stenen glider: hold pil venstre for low side, pil ned for fart og pil højre for high side (eller 1, 2, 3). Uden avanceret fejning fejer alle tre bare. Mellemrum fejer med den sidst valgte side, og 4–6 skifter strøg.</li><li>Mens du fejer, vises fejernes kondition over kosten. Korte strøg tømmer den hurtigst, og når den er næsten tom, kan fejerne kun lave svagere, lange strøg. Spillere med lav fejeevne bliver hurtigere trætte. Hård fejning slider også på fejerne gennem kampen: den hvide streg på bjælken viser, hvor meget de højst kan komme op på. I en turnering følger en del af trætheden med til næste kamp.</li><li>Hold musen over en spiller i scoretavlen for at se evner, moral og kampstatistik.</li></ul></div>'
+      +'<div class="box"><h2>Styring</h2><ul><li>Klik eller træk på isen for at flytte kosten.</li><li>På telefon og tablet: hold Fej-knappen nede, eller hold fingeren på isen, mens stenen glider.</li><li>Mellemrum eller Enter kaster. Pil op/ned sigter, pil venstre/højre ændrer vægt, R skifter rotation.</li><li>Mens stenen glider: hold pil venstre for low side, pil ned for fart og pil højre for high side (eller 1, 2, 3). Uden avanceret fejning fejer alle tre bare. Mellemrum fejer med den sidst valgte side, og 4–6 skifter strøg.</li><li>Mens du fejer, vises fejernes kondition over kosten. Korte strøg tømmer den hurtigst, og når den er næsten tom, kan fejerne kun lave svagere, lange strøg. Spillere med lav fejeevne bliver hurtigere trætte. Hård fejning slider også på fejerne gennem kampen: den hvide streg på bjælken viser, hvor meget de højst kan komme op på. I en turnering følger en del af trætheden med til næste kamp.</li><li>Hold musen over en spiller i scoretavlen for at se evner, moral og kampstatistik.</li></ul></div>'
       +'<div class="box"><h2>Ordbog</h2><dl><dt>Hammer</dt><dd>Den sidste sten i enden.</dd><dt>Shot-sten</dt><dd>Stenen nærmest knappen lige nu.</dd><dt>Stjæle</dt><dd>At score uden hammeren.</dd><dt>Blank ende</dt><dd>En ende uden point.</dd><dt>Inturn / outturn</dt><dd>Rotationen. Stenen curler i rotationens retning, mest til sidst når den er langsom.</dd><dt>Fejning</dt><dd>Smelter en tynd vandfilm: stenen glider længere og curler mindre.</dd><dt>Hog–hog tid</dt><dd>Tiden mellem hoglinjerne. Draw ca. 14 s, takeout 8–11 s.</dd><dt>Draw, guard, takeout</dt><dd>Stop et sted, læg en skjold-sten, slå en sten ud.</dd><dt>Freeze, raise, tap back</dt><dd>Stop op ad en sten, skub en sten frem, skub forsigtigt bagud.</dd><dt>Peel, double, hit and roll</dt><dd>Hård takeout af guard, to sten ud, takeout hvor din sten ruller videre.</dd><dt>Skip, third, second, lead</dt><dd>Holdets fire roller. Skippen står i huset, holder kosten og bestemmer taktikken.</dd></dl></div>';
   }
   s.innerHTML=h;
@@ -1277,7 +1377,9 @@ const SHEET=2*C.HW+0.2,SK0=C.HOG-0.6,SK1=C.END+0.5;
 function panes(){
   const main={kind:'main',vx:0,vy:TOP,vw:W,vh:H-TOP,pip:0,rs:0};
   if(!$('skipView').checked||W<300)return[main];
-  const pw=Math.round(Math.min(380,Math.max(150,W*0.28))),ph=Math.round(Math.min(pw*0.72,(H-TOP)*0.5));main.pip=pw+8;main.rs=W<560?0:pw+8;main.top=W<560;
+  let pw=Math.round(Math.min(380,Math.max(150,W*0.28))),ph=Math.round(Math.min(pw*0.72,(H-TOP)*0.5));
+  if(W<560){const free=H-(TOP+4+SHEET*Math.min((H-TOP-8)/SHEET,W/8.5))-12;if(free>ph){pw=Math.round(Math.min(W*0.5,free/0.72));ph=Math.round(pw*0.72);}} // upright phone: the skip view grows into the room under the sheet
+  main.pip=pw+8;main.rs=W<560?0:pw+8;main.top=W<560;
   return[main,{kind:'skip',vx:8,vy:H-ph-8,vw:pw,vh:ph}];
 }
 function fit(P){const av=P.vh-8;
@@ -1379,7 +1481,7 @@ function draw(){
   g.font='600 13px Barlow,sans-serif';g.textAlign='left';
   if(A.sim&&M.mode!=='3d'){const s=A.sim.sh;const v=Math.hypot(s.vx,s.vy);let t='Tid '+fmt(A.sim.t,1)+' s · '+fmt(v)+' m/s';if(A.h2h)t+=' · hog–hog '+fmt(A.h2h,1)+' s';
     if(A.slowOn)t+=' · slowmotion';if(A.sweep&&HUM())t+=' · fejer'+(A.adv?' ('+{both:'fart',low:'low side',high:'high side'}[A.swSide]+', '+{short:'korte',long:'lange',press:'pressing'}[A.swStroke]+')':'');
-    g.fillStyle='rgba(10,16,24,.8)';const w=g.measureText(t).width+16;const y=M.vy+M.vh-30;g.beginPath();g.roundRect(M.vx+8+M.pip,y,Math.min(w,M.vw-16-M.pip),22,6);g.fill();g.fillStyle='#fff';g.fillText(t,M.vx+16+M.pip,y+16,M.vw-32-M.pip);}
+    g.fillStyle='rgba(10,16,24,.8)';const w=g.measureText(t).width+16;const y=M.vy+M.vh-(M.top&&A.call?62:30);g.beginPath();g.roundRect(M.vx+8+M.pip,y,Math.min(w,M.vw-16-M.pip),22,6);g.fill();g.fillStyle='#fff';g.fillText(t,M.vx+16+M.pip,y+16,M.vw-32-M.pip);}
   if(A.tm&&A.phase==='timing')tmDraw(M);
   if(A.call&&A.sim)pill((A.call.who||'Skip')+': '+A.call.t,last.vx+last.vw-8,last.vy+last.vh-32,CALLBG[A.call.k],'right');
   // minimap
@@ -1593,6 +1695,7 @@ function auInit(){if(AU.ctx||!($('soundOn').checked||$('musicOn').checked))retur
   AU.rum=mkN('lowpass',330,0.8);AU.sw=mkN('bandpass',3200,0.8);AU.cl=mkN('bandpass',1500,0.5);AU.amb=mkN('bandpass',520,0.4);AU.ch=mkN('bandpass',1100,0.5);
   const cb=c.createBuffer(1,len,c.sampleRate),cd=cb.getChannelData(0),sr=c.sampleRate;for(let k2=0;k2<110;k2++){const pos=Math.floor(Math.random()*(len-sr*0.02)),am=0.35+Math.random()*0.65;for(let j=0;j<sr*0.014;j++)cd[pos+j]+=(Math.random()*2-1)*Math.exp(-j/(sr*0.0035))*am;}AU.clapBuf=cb;}catch(e){AU.ctx=null;}}
 addEventListener('pointerdown',auInit);addEventListener('keydown',auInit);
+{const wake=()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});};for(const ev of['pointerup','touchend','click'])addEventListener(ev,wake,true);} // iOS only unlocks sound at the end of a tap
 function auFrame(){A.cheer=(A.cheer||0)*0.992;const c=AU.ctx;if(!c)return;muTick();const L=venue(),lf=[0.4,0.6,1,1.5][L];const on=$('soundOn').checked&&!A.menu,mov=A.sim&&A.phase==='moving';let v=0;if(mov)for(const o of A.sim.st)if(!o.out)v=Math.max(v,Math.hypot(o.vx,o.vy));
   const t=c.currentTime;AU.rum.gain.setTargetAtTime(on?Math.min(0.4,v*0.16):0,t,0.08);
   const cw=on&&mov?curSweep():null;let sg=0;if(cw){const r={short:26,long:12,press:3}[cw.stroke];sg=0.05*(0.55+0.45*Math.sin(performance.now()/1000*r))*(cw.side==='both'?1.3:1);}
@@ -1768,13 +1871,17 @@ function ads3D(pr,cam,dir){
     const w=440,h=72;g.save();g.transform((p1[0]-p0[0])/w,(p1[1]-p0[1])/w,(p2[0]-p0[0])/h,(p2[1]-p0[1])/h,p0[0],p0[1]);
     g.fillStyle=ad[1];g.fillRect(0,0,w,h);g.fillStyle=ad[2];g.strokeStyle=ad[2];adIcon(ADS.indexOf(ad),40,h/2);g.font='700 44px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ad[0],w/2+30,h/2+2,w-110);g.restore();}
 }
-function fitFig(){
+const mqPhone=matchMedia('(max-width:600px)'),mqSide=matchMedia('(orientation:landscape) and (max-height:500px)');
+function fitFig(){ // size the sheet so that it and the throw controls fit on one screen
   const f=$('fig'),full=document.querySelector('.wrap').classList.contains('full');
-  if(!full||innerWidth<=600){f.style.height='';return;}
+  if(!full){f.style.height='';return;}
   const top=f.getBoundingClientRect().top+scrollY,dock=document.querySelector('.ctrl').offsetHeight;
+  if(mqSide.matches){f.style.height=Math.max(170,Math.round(innerHeight-top-8))+'px';return;} // phone on its side: controls sit beside the sheet
+  if(mqPhone.matches){f.style.height=Math.max(innerHeight<600?170:200,Math.min(560,Math.round(innerHeight-top-dock-16)))+'px';return;}
   f.style.height=Math.max(300,Math.min(900,innerHeight-top-dock-24))+'px';
 }
 addEventListener('resize',()=>fitFig());
+addEventListener('orientationchange',()=>setTimeout(fitFig,250)); // some phones report the new size late
 
 // ---------- background music (generated) ----------
 const MU={g:null,next:0,step:0};
