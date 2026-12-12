@@ -1,0 +1,27 @@
+export function side(d,uid){return d?.host?.uid===uid?'r':d?.guest?.uid===uid?'y':null;}
+
+export function config(c){return !!c&&[2,4,6,8].includes(c.ends)&&['std','md','skins'].includes(c.form)&&typeof c.adv==='boolean';}
+
+export function validate(old,n,uid){
+  const g=n.g,c=old.cfg,p=old.g,s=side(old,uid),limit=c.form==='md'?10:16;
+  if(!g||!config(c)||!Number.isSafeInteger(g.end)||g.end<0||g.end>100||!Number.isSafeInteger(g.throwIdx)||g.throwIdx<0||g.throwIdx>limit||!['r','y'].includes(g.hammer)||typeof g.over!=='boolean'||g.md!==(c.form==='md')||g.skins!==(c.form==='skins')||g.adv!==c.adv||g.base!==c.ends||g.spt!==limit/2||!Number.isSafeInteger(g.ends)||g.ends<c.ends||g.ends>101||!g.sc||!g.names||!Array.isArray(g.stones)||g.stones.length>18||n.st!==(g.over?'done':'play'))return 'invalid_game';
+  if(!['r','y'].every(t=>Array.isArray(g.sc[t])&&g.sc[t].length<=g.end+1&&g.sc[t].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=8)&&typeof g.names[t]==='string'&&g.names[t].length<=40))return 'invalid_game';
+  if(g.sc.r.length!==g.sc.y.length||g.sc.r.some((x,i)=>x>0&&g.sc.y[i]>0)||!g.stones.every(x=>x&&['r','y'].includes(x.team)&&Number.isSafeInteger(x.id)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&Math.abs(x.x)<100&&Math.abs(x.y)<10))return 'invalid_game';
+  if(g.skins&&(!g.sk||!['r','y','pot'].every(k=>Number.isSafeInteger(g.sk[k])&&g.sk[k]>=0&&g.sk[k]<=102)))return 'invalid_game';
+  if(old.st==='open')return uid!==old.host.uid&&n.seq===1&&n.st==='play'&&g.end===0&&g.throwIdx===0&&g.sc.r.length===0&&!g.ov&&!g.forf&&g.ends===c.ends?null:'invalid_join';
+  if(!s)return 'permission_denied';
+  if(old.st!=='play'||!p)return 'not_playing';
+  const sameScore=JSON.stringify(g.sc)===JSON.stringify(p.sc)&&JSON.stringify(g.sk??null)===JSON.stringify(p.sk??null);
+  if(g.names.r!==p.names.r||g.names.y!==p.names.y)return 'invalid_game';
+  if(g.forf)return g.forf===s&&g.over&&g.end===p.end&&g.throwIdx===p.throwIdx&&sameScore?null:'invalid_forfeit';
+  if(p.ov)return !g.over&&!g.ov&&g.end===p.end+1&&g.throwIdx===0&&g.hammer===p.hammer&&g.ends===p.ends&&sameScore?null:'invalid_end';
+  const turn=p.throwIdx%2===0?(p.hammer==='r'?'y':'r'):p.hammer;
+  if(s!==turn)return 'wrong_turn';
+  if(g.end!==p.end||g.throwIdx!==p.throwIdx+1)return 'invalid_turn';
+  if(g.throwIdx<limit)return !g.over&&!g.ov&&g.hammer===p.hammer&&g.ends===p.ends&&sameScore?null:'invalid_turn';
+  if(!g.over&&!g.ov)return 'invalid_end';
+  if(g.sc.r.length!==p.end+1||!['r','y'].every(t=>p.sc[t].every((x,i)=>g.sc[t][i]===x)))return 'invalid_score';
+  const total=t=>g.skins?g.sk[t]:g.sc[t].reduce((a,b)=>a+b,0),tie=total('r')===total('y'),last=p.end>=p.ends-1;
+  if(g.over!==(last&&!tie)||g.ends!==p.ends+(last&&tie?1:0))return 'invalid_end';
+  return null;
+}
