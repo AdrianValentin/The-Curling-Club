@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;padding:18px max(3vw,16px) 32px;max-width:1360px;margin:0 auto}
 .fig{position:relative;aspect-ratio:2.3/1;min-height:220px;max-height:520px;border-radius:10px;overflow:hidden;background:#1a2330;touch-action:none}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(10,16,24,.86);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast{position:absolute;z-index:4;left:50%;top:44px;transform:translateX(-50%);background:rgba(10,16,24,.86);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 #mtoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:rgba(10,16,24,.94);color:#fff;padding:9px 16px;border-radius:999px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none}#mtoast.on{opacity:1}
 .mpanel[hidden]{display:none}.nwait{border-left:6px solid var(--red);padding-top:14px}.nwait .nwk{font-size:12px;font-weight:700;letter-spacing:.08em;color:#ffb3ba;margin:0}.nwait .big{margin:2px 0 6px}
@@ -143,11 +143,20 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .pl b{color:#8fa3ba;font-weight:600}
 .mo{display:inline-block;width:0;height:0;border-radius:0;border-left:4px solid transparent;border-right:4px solid transparent;margin-right:6px;vertical-align:2px}
 .mo.up{border-bottom:7px solid #5BD69A}.mo.dn{border-top:7px solid #FF9F7A}
+.bug{position:absolute;left:8px;top:8px;z-index:3;max-width:calc(100% - 16px);background:rgba(9,17,29,.9);color:#fff;padding:7px 10px 8px;font-family:"Sofia Sans Condensed",sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.35);transition:opacity .25s}
+.bug[hidden]{display:none}.bug.away{opacity:0;pointer-events:none}.bgh{font-size:14px;line-height:1.25;margin-bottom:4px;max-width:440px}.bgh b{font-weight:800}.bgh span{color:#c9d6e6}.bgh .fgz{margin-left:4px}.bgh .hbtn{min-height:30px;padding:2px 10px;margin-left:6px}
+.bug .hbd{grid-template-columns:auto repeat(var(--n),26px) auto auto}.bug .hbd .lab{max-width:160px;font-size:15px;padding-right:10px}.bug .hbd .hk{height:27px;padding-top:4px}.bug .hbd .plt{min-width:22px;font-size:16px}.bug .hbd .tt{font-size:22px;padding-left:10px}.bug .hbd .lf{padding-left:10px}.bug .hbd .lf u{width:7px;height:7px}
+.bug .com{font-size:13px;color:#c9d6e6;margin-top:4px;max-width:440px}
+.bgt{display:flex;align-items:center;gap:7px;background:none;border:0;color:#fff;padding:0;text-align:left;font:inherit;cursor:pointer;white-space:nowrap;min-height:24px}.bge{font-size:12px;color:#9fb1c7}.bgr{display:inline-flex;align-items:center;gap:4px;font-size:14px;line-height:1}.bgr.y{flex-direction:row-reverse}.bgr em{font-style:normal;font-weight:800;font-size:17px}.bgr.up b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.bgd{color:#9fb1c7}.bgs{font-size:12px;color:#c9d6e6}.bgs .fgz{font-size:11px;padding:0 4px}
+.bug .bgr .hm{position:static;width:12px;height:12px;fill:#fff;opacity:1;filter:none}.bgc{font-size:11px;color:#9fb1c7}.bug.compact{left:4px;top:3px;padding:1px 8px;max-width:calc(100% - 96px)}.bug.compact.open{max-width:calc(100% - 8px);padding-bottom:6px}.bug.compact .bgh{font-size:12.5px;margin:6px 0 2px}.bug.compact .hbd{margin-top:2px}
+.bug .hbd .hm{width:11px;height:11px;left:2px;top:2px}.bug .hbd .hk:has(.hm) .plt,.bug .hbd .hk:has(.hm) .z{margin-left:9px}.bug .hbd{grid-template-columns:auto repeat(var(--n),30px) auto auto}
+.ncQuick{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.ncQuick .hbtn{min-height:30px;padding:2px 10px;font-size:13px}.ncPres{font-size:12px;color:#9fb1c7;margin-right:4px}.ncPres.on::before{content:"● ";color:#00a888}
+@media(prefers-reduced-motion:reduce){.bug{transition:none}}
 .ncbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,340px) auto;gap:6px 12px;align-items:center;background:#0b1624;color:#fff;padding:6px 16px;border-top:1px solid rgba(255,255,255,.08);position:relative;z-index:6}
 .ncbar[hidden]{display:none}.ncLog{min-width:0;display:grid;gap:1px;font-size:14px;line-height:1.3}.ncl,.ncNone{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ncl b{color:#ffd166}.ncl.mine b{color:#9fd3f0}.ncNone{color:#9fb1c7}
 #ncForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#ncForm[hidden]{display:none}#ncForm .tin{min-height:38px;padding:6px 10px;font-size:15px}.ncbar .hbtn{min-height:38px;padding:4px 12px;font-size:14px}.ncErr{grid-column:1/-1;margin:0;font-size:13px;color:#ffb3ba}.ncErr:empty{display:none}
 .ncbar.ncNew{animation:ncNew 1.6s ease-out}@keyframes ncNew{0%{background:#29486e}100%{background:#0b1624}}@media(prefers-reduced-motion:reduce){.ncbar.ncNew{animation:none}}
-@media(max-width:600px){.ncbar{grid-template-columns:minmax(0,1fr) auto;padding:6px 10px}.ncbar .ncl:not(:last-child){display:none}#ncForm{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.ncQuick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}.ncQuick::-webkit-scrollbar{display:none}.ncQuick>*{flex:none}.ncPres{max-width:9em;white-space:normal;line-height:1.1}.ncbar{grid-template-columns:minmax(0,1fr) auto;padding:6px 10px}.ncbar .ncl:not(:last-child){display:none}#ncForm{grid-column:1/-1;grid-row:2}}
 .nbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:6px}.nbar span{flex-basis:100%;font-size:13px}.nbar .hbtn{min-height:34px;padding:4px 10px;font-size:13px}
 a.btn{text-decoration:none;text-align:center;display:block}
 .ptime{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:6px 0 8px}.ptime dt{color:var(--mut)}.ptime dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
@@ -370,11 +379,10 @@ input[type=range]{accent-color:var(--red)}
 @keyframes hang{0%{transform:translateY(-16px) rotate(-12deg);opacity:0}45%{transform:translateY(0) rotate(7deg);opacity:1}75%{transform:rotate(-3deg)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.plt.new{animation:none}}
 .hbd .pt{text-align:center;font-size:13px;line-height:1.3;color:var(--mut);padding:1px 0;font-variant-numeric:tabular-nums}
-.hbd .pt.tr,.hbd .pt.ty{color:#fff;font-weight:800}
-.hbd .pt.tr{box-shadow:inset 0 2px 0 var(--red)}.hbd .pt.ty{box-shadow:inset 0 -2px 0 var(--yel)}.hbd .pt.tr.ty{box-shadow:inset 0 2px 0 var(--red),inset 0 -2px 0 var(--yel)}
-.hbd .bl{grid-column:-3/-2;grid-row:1/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.hbd .bl:not(:empty){padding-left:12px}.hbd .bl small{font-size:12px;color:var(--mut)}
-.hbd .bl span{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:70px}.hbd .bl .plt{min-width:20px;font-size:14px}
+.hbd .pt.cur{color:#fff;font-weight:800;box-shadow:inset 0 -2px 0 #fff}.hbd .pt.ttl{font-size:11px;letter-spacing:.02em;padding-left:12px}
+.hbd .hk.cur{background-image:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.09))}.hbd .hk .z{font:700 16px/1 "Sofia Sans Condensed",sans-serif;color:#7b8794;padding-top:3px}
+.hbd .hm{position:absolute;left:3px;top:3px;width:13px;height:13px;fill:#fff;opacity:.95;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}.hbd .hk:not(.cur) .hm{opacity:.6}
+.hbd .tt{grid-column:-3/-2;display:flex;align-items:center;justify-content:center;padding-left:12px;font:800 26px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}.hbd .pt.ttl{grid-column:-3/-2}
 .hbd .lf{grid-column:-2/-1;display:flex;align-items:center;gap:3px;padding-left:14px}
 .hbd .lf u{width:9px;height:9px;border-radius:50%;border:1.5px solid #7b8794}.hbd .lf u.r{background:var(--red);border-color:var(--red)}.hbd .lf u.y{background:var(--yel);border-color:var(--yel)}
 @media(max-width:600px),(orientation:landscape) and (max-height:500px){
@@ -384,7 +392,7 @@ input[type=range]{accent-color:var(--red)}
   .hbd .hk{height:23px;padding-top:4px}.hbd .hk::before{height:4px}
   .hbd .plt{min-width:0;width:calc(100% - 3px);max-width:22px;font-size:14px;padding:2px 0 1px}
   .hbd .pt{font-size:11px;line-height:1.2;padding:0}
-  .hbd .bl:not(:empty){padding-left:6px}.hbd .bl small{font-size:10px}.hbd .bl span{max-width:46px}.hbd .bl .plt{width:auto;min-width:16px;font-size:12px}
+  .hbd .tt{padding-left:6px;font-size:20px}.hbd .pt.ttl{padding-left:6px;font-size:9px}.hbd .hm{left:1px;top:1px;width:10px;height:10px}.hbd .hk .z{font-size:13px;padding-top:2px}
 }
 /* ---------- phones and touch ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -539,7 +547,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <section>
     <div id="scoreBar" class="sbar" hidden></div>
     <div id="ncBar" class="ncbar" hidden></div>
-    <div class="fig" id="fig"><canvas id="cv" aria-label="Curlingbanen set ovenfra"></canvas><div id="toast" role="status"></div><div id="over"><div class="card" id="overCard"></div></div></div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="Curlingbanen set ovenfra"></canvas><div id="bug" class="bug" hidden></div><div id="toast" role="status"></div><div id="over"><div class="card" id="overCard"></div></div></div>
     <div class="ctrl">
       <div class="grp"><span class="lbl">Rotation</span>
         <div class="seg"><button id="spinIn" aria-pressed="true">Indefra ↻</button><button id="spinOut" aria-pressed="false">Udefra ↺</button></div>
@@ -1123,6 +1131,7 @@ const EN_DICT={
 "Høj moral giver mere præcise kast, lav moral mindre.":"High morale gives more accurate throws, low morale less.",
 "I 4-foden. Perfekt draw.":"In the 4-foot. Perfect draw.",
 "I 8-foden. Godt.":"In the 8-foot. Good.",
+"I alt":"Total",
 "I denne kamp:":"This match:",
 "I dette spil":"In this game",
 "I er på samme hold. Den ene kaster med mellemrum, den anden fejer med piletasterne, og I bytter roller undervejs.":"You are on the same team. One throws with space, the other sweeps with the arrow keys, and you swap roles along the way.",
@@ -1584,6 +1593,7 @@ const EN_DICT={
 "Skippens udsyn":"Skip's view",
 "Skippens udsyn vises":"Show the skip's view",
 "Skjul":"Hide",
+"Skjul pointtavlen":"Hide the scoreboard",
 "Skjul tips":"Hide tips",
 "Skoleholdet":"The School Team",
 "Skotland":"Scotland",
@@ -1840,6 +1850,7 @@ const EN_DICT={
 "Vis alle kast (":"Show all shots (",
 "Vis forventet bane":"Show expected path",
 "Vis kun de seneste":"Show only the latest",
+"Vis pointtavlen med alle ender":"Show the scoreboard with every end",
 "Vojens":"Vojens",
 "Vægt":"Weight",
 "Vægt:":"Weight:",
@@ -1886,6 +1897,7 @@ const EN_DICT={
 "at du nåede EM-finalen sidste sæson":"that you reached the European final last season",
 "at du vandt DM sidste sæson":"that you won the Danish Championship last season",
 "avanceret fejning":"advanced sweeping",
+"blank":"blank",
 "bliver ikke bedre":"won't get better",
 "budget":"budget",
 "cm fra centrum":"cm from the centre",
@@ -1903,6 +1915,7 @@ const EN_DICT={
 "en plads op":"up one place",
 "en spiller":"a player",
 "en sten skal ligge helt over den fjerne hoglinje, medmindre den har ramt en anden sten. Rører den sidelinjen, eller er den helt over backlinjen, er den ude.":"a stone must lie completely over the far hog line, unless it has hit another stone. If it touches the side line, or is completely over the back line, it is out.",
+"ende":"end",
 "ender":"ends",
 "ender pr. kamp":"ends per match",
 "ender ·":"ends ·",
@@ -3003,33 +3016,50 @@ function trainBar(){
   $('tbAll').onclick=()=>{leaveGame();showMenu('train');};
   fitFig();
 }
-// A club scoreboard as it hangs at the end of the sheet in a curling hall. The fixed numbers on the middle
-// row are points; the movable plates are end numbers. After an end, its plate is hung in the scoring
-// team's row under that team's new total, and a blank end's plate is hung to the side.
+// The scoreboard: one column per end with the points each team scored in that end, the total at the right, and a hammer
+// in the cell of the team that had (or has) the last stone in that end. A scored end's plate swings onto its hook.
 const CODES={Danmark:'DEN',Sverige:'SWE',Skotland:'SCO',Schweiz:'SUI',Norge:'NOR',Italien:'ITA',Tyskland:'GER',Canada:'CAN',USA:'USA',Japan:'JPN',Kina:'CHN',Sydkorea:'KOR',Tjekkiet:'CZE',Polen:'POL',Tyrkiet:'TUR',Australien:'AUS'};
 const teamCode=n=>CODES[n]||(String(n).replace(/[^A-Za-zÆØÅæøåÄÖÜäöü]/g,'').slice(0,3).toUpperCase()||'?');
 let hbMatch=null,hbSeen=null;const hbAt={};
-function hallBoard(){
-  const pl={r:[],y:[]},blank=[],cum={r:0,y:0},m=Math.max(G.sc.r.length,G.sc.y.length);
-  for(let i=0;i<m;i++){const a=G.sc.r[i],b=G.sc.y[i];if(a==null&&b==null)continue;
-    if(a>0){cum.r+=a;pl.r.push([cum.r,i+1]);}else if(b>0){cum.y+=b;pl.y.push([cum.y,i+1]);}else blank.push(i+1);}
-  const N=Math.max(8,G.base+2,cum.r+2,cum.y+2),now=performance.now();
+const HAM='<svg class="hm" viewBox="0 0 12 12" aria-hidden="true"><g transform="rotate(-40 6 6)"><rect x="1.2" y="1" width="8.2" height="3.6" rx=".6"/><rect x="4.45" y="4.4" width="1.7" height="7.2" rx=".5"/></g></svg>';
+function hallBoard(noClk){
+  const n=Math.max(G.base,G.sc.r.length,G.sc.y.length,G.end+1),hh=G.hh||[],now=performance.now();
+  const done=i=>G.sc.r[i]!=null||G.sc.y[i]!=null,ham=i=>done(i)?hh[i]:i===G.end||(A.phase==='end'&&i===G.end+1)?G.hammer:null; // after an end its column keeps who had the hammer, and the next column shows who has it now
   // a plate that was just hung swings onto its hook; re-renders during the swing keep its timing
-  const key=JSON.stringify([G.mode,G.my,G.opp,G.names,G.base]),keys=[...pl.r.map(p=>'r'+p[1]),...pl.y.map(p=>'y'+p[1]),...blank.map(e=>'b'+e)];
+  const key=JSON.stringify([G.mode,G.my,G.opp,G.names,G.base]),keys=[];for(let i=0;i<n;i++)for(const t of['r','y'])if(G.sc[t][i]>0)keys.push(t+(i+1));
   if(hbMatch===key&&hbSeen)for(const k of keys)if(!hbSeen.has(k))hbAt[k]=now;
   hbMatch=key;hbSeen=new Set(keys);
-  const plate=k=>{const t=hbAt[k]!=null?now-hbAt[k]:1e9;return'<b class="plt'+(t<700?' new" style="animation-delay:-'+Math.round(t)+'ms':'')+'">'+k.slice(1)+'</b>';};
+  const plate=(k,v)=>{const t=hbAt[k]!=null?now-hbAt[k]:1e9;return'<b class="plt'+(t<700?' new" style="animation-delay:-'+Math.round(t)+'ms':'')+'">'+v+'</b>';};
   const nm=t=>t==='r'?meName():oppName();
-  const lab=(t,row)=>'<div class="lab '+row+'"><span class="dot '+t+'"></span><span class="nm">'+esc(nm(t))+'</span><span class="cd">'+esc(teamCode(nm(t)))+'</span>'+(G.hammer===t&&!G.over?_t('<span class="ham" title="Hammer: sidste sten i enden">H</span>'):'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div>';
-  const row=(t,r)=>{let h=lab(t,r);for(let c=1;c<=N;c++){const p=pl[t].find(x=>x[0]===c);h+='<div class="hk '+r+'">'+(p?plate(t+p[1]):'')+'</div>';}return h;};
-  const left=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let x='';for(let i=0;i<SPT();i++)x+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';return x;};
-  let mid='<div class="lab r2"></div>';for(let c=1;c<=N;c++)mid+='<div class="pt r2'+(cum.r===c?' tr':'')+(cum.y===c?' ty':'')+'">'+c+'</div>';
-  const say=esc(nm('r'))+' '+cum.r+', '+esc(nm('y'))+' '+cum.y+(G.over?'':'. '+esc(nm(G.hammer))+_t(' har hammeren'));
-  return _t('<div class="hbd" role="img" aria-label="Stilling: ')+say+'" style="--n:'+N+'">'+row('r','r1')+mid+row('y','r3')
-    +'<div class="bl">'+(blank.length?_t('<small>Blank</small><span>')+blank.map(e=>plate('b'+e)).join('')+'</span>':'')+'</div>'
+  const lab=(t,row)=>'<div class="lab '+row+'"><span class="dot '+t+'"></span><span class="nm">'+esc(nm(t))+'</span><span class="cd">'+esc(teamCode(nm(t)))+'</span>'+(!noClk&&(G.clk||G.shot)?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div>';
+  const cell=(t,r,i)=>{const v=G.sc[t][i],h=ham(i)===t;return'<div class="hk '+r+(i===G.end&&!G.over?' cur':'')+'">'+(h?HAM:'')+(v>0?plate(t+(i+1),v):v===0?'<b class="z">0</b>':'')+'</div>';};
+  const row=(t,r)=>{let h=lab(t,r);for(let i=0;i<n;i++)h+=cell(t,r,i);return h+'<div class="tt '+r+'">'+tot(t)+'</div>';};
+  const left=t=>{const d=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let x='';for(let i=0;i<SPT();i++)x+='<u class="'+(i<SPT()-d?t:'g')+'"></u>';return x;};
+  let mid='<div class="lab r2"></div>';for(let i=0;i<n;i++)mid+='<div class="pt r2'+(i===G.end&&!G.over?' cur':'')+'"'+(i>=G.base?' title="'+_t('Ekstra-ende')+'"':'')+'>'+(i+1)+'</div>';mid+=_t('<div class="pt r2 ttl">I alt</div>');
+  const ends=[];for(let i=0;i<n;i++)if(done(i)){const a=G.sc.r[i],b=G.sc.y[i],w=a>0?'r':b>0?'y':null;ends.push(_t('ende ')+(i+1)+': '+(w?esc(nm(w))+' '+(a||b)+(hh[i]&&hh[i]!==w?_t(' (stjålet)'):''):_t('blank')));}
+  const say=esc(nm('r'))+' '+tot('r')+', '+esc(nm('y'))+' '+tot('y')+(ends.length?'. '+ends.join(', '):'')+(G.over?'':'. '+esc(nm(G.hammer))+_t(' har hammeren'));
+  return _t('<div class="hbd" role="img" aria-label="Stilling: ')+say+'" style="--n:'+n+'">'+row('r','r1')+mid+row('y','r3')
     +'<div class="lf r1">'+left('r')+'</div><div class="lf r3">'+left('y')+'</div></div>';
 }
 const thrName=()=>{if(G.mp||(G.duo&&G.duo[A.team])||A.phase==='end')return'';const p=(roster(A.team)||[])[kThrower()];return p&&p.n?'<span class="thn">: '+esc(p.n)+'</span>':'';};
+// ----- the score on the sheet: a compact board in the top-left corner while nobody is throwing; it fades while a stone runs.
+// On a computer it holds the whole end-by-end board; on a phone the totals and the hammer, and a tap folds out the board.
+const mqBug=matchMedia('(max-width:760px)');
+function bugRender(st){const b=$('bug');if(!b)return;b.hidden=false;const compact=mqBug.matches,open=!compact||!!A.bugOpen;
+  const end=G.lsd?'':(G.end>=G.base?_t('Ekstra-ende'):_t('Ende ')+(G.end+1)+_t(' af ')+G.base);
+  const to=G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?_t(' <button class="hbtn" id="toBtn">Timeout</button>'):'';
+  const head='<div class="bgh"><b>'+(G.tour&&G.label?G.label+' · ':'')+end+(G.md?_t(' · mixed doubles'):'')+'</b> <span>'+st+'</span>'+to+'</div>';
+  const nm=t=>t==='r'?meName():oppName();
+  const up=t=>A.team===t&&!G.over&&A.phase!=='end'&&!G.lsd,side=t=>'<span class="bgr '+t+(up(t)?' up':'')+'"><i class="dot '+t+'"></i><b>'+esc(teamCode(nm(t)))+'</b>'+(G.hammer===t&&!G.over?HAM:'')+(G.clk||G.shot?'<span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'<em>'+tot(t)+'</em></span>';
+  const rows=compact?'<button class="bgt" id="bugT" type="button" aria-expanded="'+open+'" aria-label="'+(open?_t('Skjul pointtavlen'):_t('Vis pointtavlen med alle ender'))+'">'
+    +'<span class="bge">'+(G.lsd?'LSD':(G.end+1)+'/'+G.base)+'</span>'+side('r')+'<span class="bgd">–</span>'+side('y')
+    +(G.over||G.lsd||A.phase==='end'?'':'<span class="bgs">'+(G.throwIdx+1)+'/'+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?_t('Ingen takeouts'):_t('Frizone'))+'</span>':'')+'</span>')
+    +'<span class="bgc" aria-hidden="true">'+(open?'▴':'▾')+'</span></button>':'';
+  b.className='bug'+(compact?' compact':'')+(open?' open':'')+(A.phase==='moving'?' away':'');b._away=A.phase==='moving';
+  b.innerHTML=compact?rows+(open?head+hallBoard(true):''):head+hallBoard(false)+(G.com?'<div class="com">'+G.com+'</div>':'');
+  const tg=$('bugT');if(tg)tg.onclick=()=>{A.bugOpen=!A.bugOpen;renderScore();$('bugT')?.focus();};
+}
+mqBug.addEventListener?.('change',()=>{if(G&&A.act==='match')renderScore();});
 function renderScore(){
   A.nosheet=A.tab==='tour'||A.tab==='rules';document.querySelector('.wrap').classList.toggle('nosheet',A.nosheet);
   if(A.tab==='lessons'||A.tab==='tactics'){trainBar();return;}
@@ -3042,8 +3072,10 @@ function renderScore(){
     for(let i=0;i<n;i++)ends+='<i'+(i===G.end&&!G.over?' class="cur"':'')+'>'+(G.sc[t][i]??'·')+'</i>';for(let i=0;i<SPT();i++)dots+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';
     return'<div class="sbt '+t+'"><div class="sbn"><span class="dot '+t+'"></span>'+esc(t==='r'?meName():oppName())+(G.net&&NET.meta&&NET.meta[t==='r'?'host':'guest']&&netTeamOk(NET.meta[t==='r'?'host':'guest'].team)?'<span class="sbtm">'+esc(netTeamDisp(NET.meta[t==='r'?'host':'guest'].team))+'</span>':'')+(G.hammer===t&&!G.over?_t('<span class="ham" title="Hammer: sidste sten i enden">H</span>'):'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div><div class="sbe">'+(t==='r'?ends+'<s></s>'+dots:dots+'<s></s>'+ends)+'</div><div class="sbx">'+tot(t)+'</div></div>';};
   const st=G.lsd?(G.mp?esc(nameOf(A.team))+': ':'')+_t('Last Stone Draw'):G.over?_t('Kampen er slut'):A.phase==='end'?_t('Enden er slut'):(HUM()&&(!G.mp||G.net)?_t('Din tur'):esc(nameOf(A.team))+_t(' kaster'))+thrName()+_t(', sten ')+(G.throwIdx+1)+_t(' af ')+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?_t('Ingen takeouts'):_t('Frizone'))+'</span>':'')+(G.over||A.phase==='end'?'':(()=>{const d=G.duo&&G.duo[A.team],k=kThrower();return d?'<br>'+esc(d[k%2])+_t(' kaster, ')+esc(d[1-k%2])+_t(' fejer'):'';})());
-  const board=G.skins?'':hallBoard();if(board)el.className='sbar hb';
-  el.innerHTML=(board||team('r'))+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?_t('Ekstra-ende'):_t('Ende ')+(G.end+1)+_t(' af ')+G.base)+(G.md?_t(' · mixed doubles'):'')+(G.skins?_t(' · skins, pulje ')+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?_t(' <button class="hbtn" id="toBtn">Timeout</button>'):'')+'</div>'+(board?'':team('y'))+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>';
+  if(!G.skins){const extra=(tutText()||'')+(G.net&&NET.side==='spectator'?netBar():'');
+    el.className='sbar slim';el.hidden=!extra;el.innerHTML=extra?'<div class="sbc">'+extra+'</div>':'';if(G.net)netBarBind();bugRender(st);fitFig();return;}
+  $('bug').hidden=true;const board='';
+  el.innerHTML=(board||team('r'))+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?_t('Ekstra-ende'):_t('Ende ')+(G.end+1)+_t(' af ')+G.base)+(G.md?_t(' · mixed doubles'):'')+(G.skins?_t(' · skins, pulje ')+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?_t(' <button class="hbtn" id="toBtn">Timeout</button>'):'')+'</div>'+(board?'':team('y'))+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net&&NET.side==='spectator'?netBar():'')+'</div>';
   if(G.net)netBarBind();
   {const tb=$('toBtn');if(tb)tb.onclick=()=>{G.to[A.team]--;G.toT=60;toast(_t('Timeout: uret står stille i ét minut'),2500);renderSide();};}
   fitFig();
@@ -3350,6 +3382,7 @@ function frame(now){
   const M=PS[0];if(W>0&&M.k>0){const ct=camTarget(M);if(camX===null||!isFinite(camX))camX=ct;if(isFinite(ct))camX+=(ct-camX)*Math.min(1,dt*(A.sim?7:4));}M.x0=isFinite(camX)?camX:0;
   if(!A.sim){mainK=M.k;mainOY=M.oy;}
   A.panes=PS;
+  {const bg=$('bug'),aw=A.phase==='moving';if(bg&&!bg.hidden&&bg._away!==aw){bg._away=aw;bg.classList.toggle('away',aw);}}
   if(W){try{draw();}catch(e){if(!A.drawErr){A.drawErr=1;console.error(_t('draw failed: ')+(e&&e.stack||e));}}}requestAnimationFrame(frame);
 }
 
@@ -4940,6 +4973,7 @@ function netPeers(){
 }
 const EMO=[_t('Godt kast!'),_t('Uha!'),_t('Held og lykke'),_t('Tak for kampen')];
 function netBar(){if(NET.side==='spectator')return _t('<div class="nbar"><span>Tilskuer · opdateres efter hvert kast</span><button class="hbtn" id="netWatchExit">Til lobbyen</button></div>');return'<div class="nbar"><span>'+(NET.oppHere?_t('Modstanderen er til stede'):_t('Modstanderen har ikke spillet åbent lige nu'))+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+'</div>';}
+function netQuick(){return'<span class="ncPres'+(NET.oppHere?' on':'')+'">'+(NET.oppHere?_t('Modstanderen er til stede'):_t('Modstanderen har ikke spillet åbent lige nu'))+'</span>'+EMO.map((t,i)=>'<button class="hbtn" type="button" data-emo="'+i+'">'+t+'</button>').join('');}
 function netBarBind(){const exit=$('netWatchExit');if(exit)exit.onclick=()=>{leaveGame();showMenu('online');};const chat=$('netChatOpen');if(chat)chat.onclick=netChatOpen;document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast(_t('Sendt: ')+EMO[+b.dataset.emo],1500);});}
 async function netChatLoad(id){
   if(!NET.ws||NET.id!==id)return;
@@ -4964,7 +4998,7 @@ function netChatRender(){
 function ncShow(on){const bar=$('ncBar');if(!bar)return;
   if(!on){bar.hidden=true;return;}
   if(bar.dataset.mid!==NET.id){bar.dataset.mid=NET.id;
-    bar.innerHTML=_t('<div class="ncLog" id="ncLog" role="log" aria-label="Kampchat"></div><form id="ncForm"><input id="ncIn" class="tin" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Besked til modstanderen" placeholder="Skriv til modstanderen"><button class="hbtn" type="submit">Send</button></form><button class="hbtn" type="button" id="ncAll">Hele chatten</button><p class="ncErr" id="ncErr" role="status"></p>');
+    bar.innerHTML=_t('<div class="ncLog" id="ncLog" role="log" aria-label="Kampchat"></div><form id="ncForm"><input id="ncIn" class="tin" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Besked til modstanderen" placeholder="Skriv til modstanderen"><button class="hbtn" type="submit">Send</button></form><button class="hbtn" type="button" id="ncAll">Hele chatten</button><div class="ncQuick" id="ncQuick"></div><p class="ncErr" id="ncErr" role="status"></p>');
     bar.addEventListener('keydown',e=>e.stopPropagation());bar.addEventListener('keyup',e=>e.stopPropagation());
     $('ncAll').onclick=netChatOpen;
     $('ncForm').onsubmit=async e=>{e.preventDefault();const input=$('ncIn'),msg=input.value.trim(),id=NET.id,btn=e.currentTarget.querySelector('button'),err=$('ncErr');if(!msg||btn.disabled)return;
@@ -4972,7 +5006,7 @@ function ncShow(on){const bar=$('ncBar');if(!bar)return;
       btn.disabled=true;try{const row=await NET.ws.req({t:'chat_send',path:'matches/'+id,text:msg});if(NET.id===id){netChatReceive(id,row);input.value='';err.textContent='';}}
       catch(x){err.textContent=x&&x.code==='slow_down'?_t('Du skriver for hurtigt. Prøv igen om lidt.'):_t('Beskeden kunne ikke sendes.');}finally{btn.disabled=false;}};
     netChatLoad(NET.id);}
-  bar.hidden=false;NET.unread=0;ncRender();}
+  bar.hidden=false;NET.unread=0;ncRender();const q=$('ncQuick');if(q){const h=netQuick();if(q._h!==h){q._h=h;q.innerHTML=h;netBarBind();}}}
 function ncRender(){const log=$('ncLog'),bar=$('ncBar');if(!log||!bar||bar.hidden)return;
   const muted=store.get('curl-chatmute',false),rows=(NET.chat||[]).filter(r=>!muted||r.side===NET.side).slice(-3),last=rows[rows.length-1];
   $('ncForm').hidden=muted;log.textContent='';
