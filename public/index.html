@@ -3628,7 +3628,10 @@ function lineupHtml(t){
 
 // ---------- venue and crowd ----------
 const VEN=[[_t('Træningshal'),0],[_t('Klubhallen'),60],[_t('Arenaen'),1200],[_t('Nationalarenaen'),6000]];
-function venue(){if(A.act!=='match'||!G)return 0;let l=1;if(G.tour&&T){l={klub:1,sommer:1,vinter:2,dm:2,masters:3,em:3,vm:3}[T.id]||1;if(/Finale|Final/.test(G.label||''))l=Math.min(3,l+1);}return l;}
+function venue(){if(A.act!=='match'||!G)return 0;let l=1;if(G.tour&&T){l={klub:1,sommer:1,vinter:2,dm:2,masters:3,em:3,vm:3}[T.id]||1;if(/Finale|Final/.test(G.label||''))l=Math.min(3,l+1);}
+  else if(G.net)l=NET.meta&&NET.meta.cfg&&NET.meta.cfg.rated?3:2; // online: the arena, and the national arena when the match counts for Elo
+  else if(G.mp&&!G.tut)l=2; // friends at one screen play in the arena too
+  return l;}
 function crowd(v){if(!venue()||v<=0)return;A.cheer=Math.min(3,(A.cheer||0)+v);auCheer(v);}
 function auCheer(v,force){ // a short burst of cheering and applause
   const c=AU.ctx;if(!c||!$('soundOn').checked)return;const L=venue();if(!L&&!force)return;
