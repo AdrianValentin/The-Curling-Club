@@ -143,6 +143,11 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .pl b{color:#8fa3ba;font-weight:600}
 .mo{display:inline-block;width:0;height:0;border-radius:0;border-left:4px solid transparent;border-right:4px solid transparent;margin-right:6px;vertical-align:2px}
 .mo.up{border-bottom:7px solid #5BD69A}.mo.dn{border-top:7px solid #FF9F7A}
+.ncbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,340px) auto;gap:6px 12px;align-items:center;background:#0b1624;color:#fff;padding:6px 16px;border-top:1px solid rgba(255,255,255,.08);position:relative;z-index:6}
+.ncbar[hidden]{display:none}.ncLog{min-width:0;display:grid;gap:1px;font-size:14px;line-height:1.3}.ncl,.ncNone{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ncl b{color:#ffd166}.ncl.mine b{color:#9fd3f0}.ncNone{color:#9fb1c7}
+#ncForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#ncForm[hidden]{display:none}#ncForm .tin{min-height:38px;padding:6px 10px;font-size:15px}.ncbar .hbtn{min-height:38px;padding:4px 12px;font-size:14px}.ncErr{grid-column:1/-1;margin:0;font-size:13px;color:#ffb3ba}.ncErr:empty{display:none}
+.ncbar.ncNew{animation:ncNew 1.6s ease-out}@keyframes ncNew{0%{background:#29486e}100%{background:#0b1624}}@media(prefers-reduced-motion:reduce){.ncbar.ncNew{animation:none}}
+@media(max-width:600px){.ncbar{grid-template-columns:minmax(0,1fr) auto;padding:6px 10px}.ncbar .ncl:not(:last-child){display:none}#ncForm{grid-column:1/-1;grid-row:2}}
 .nbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:6px}.nbar span{flex-basis:100%;font-size:13px}.nbar .hbtn{min-height:34px;padding:4px 10px;font-size:13px}
 a.btn{text-decoration:none;text-align:center;display:block}
 .ptime{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:6px 0 8px}.ptime dt{color:var(--mut)}.ptime dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
@@ -260,6 +265,10 @@ kbd{font:600 12px "Sofia Sans Condensed",sans-serif;border:1px solid currentColo
 .left i.r{background:var(--red)}.left i.y{background:var(--yel)}.left i.g{background:transparent;opacity:.35}
 .status{font-weight:600;margin:8px 0 0}
 .coach{border-left:4px solid var(--blue2);padding:2px 0 2px 12px;margin:10px 0}
+ .log2{list-style:none;margin:0;padding:0;display:grid}.lg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0 7px 10px;border-top:1px solid var(--line);font-size:14px;line-height:1.3}
+ .lg.lr{box-shadow:inset 3px 0 0 #e0283a}.lg.ly{box-shadow:inset 3px 0 0 #f5c518}.lg.old{display:block;color:var(--mut)}.lgw{grid-column:1/-1;font-size:12px;color:var(--mut)}.lgm{min-width:0;overflow-wrap:anywhere}.lgm i{color:var(--mut);font-style:normal}
+ .lgs{display:flex;align-items:center;gap:3px;grid-row:2;grid-column:2}.lgs i{width:8px;height:14px;background:rgba(255,255,255,.16)}.lgs b{min-width:1.1em;text-align:right;font:700 18px/1 "Sofia Sans Condensed",sans-serif;margin-left:4px}.lgs.na{color:var(--mut)}
+ .lgs.p1 i:nth-child(-n+1),.lgs.p2 i:nth-child(-n+2),.lgs.p3 i:nth-child(-n+3),.lgs.p4 i{background:#00a888}.lgs.p0 b,.lgs.p1 b{color:#ff8a95}.logk{margin:0 0 6px}
 .log{font-size:14px;color:var(--mut);margin:0;padding-left:18px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .row label{font-size:14px;font-weight:600}
@@ -529,6 +538,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
 <main class="wrap">
   <section>
     <div id="scoreBar" class="sbar" hidden></div>
+    <div id="ncBar" class="ncbar" hidden></div>
     <div class="fig" id="fig"><canvas id="cv" aria-label="Curlingbanen set ovenfra"></canvas><div id="toast" role="status"></div><div id="over"><div class="card" id="overCard"></div></div></div>
     <div class="ctrl">
       <div class="grp"><span class="lbl">Rotation</span>
@@ -662,6 +672,7 @@ const EN_DICT={
 "Begge skal have spillet åbent og have lov til at bidrage til den delte side.":"Both must have the game open and be allowed to contribute to the shared page.",
 "Bent Aagaard":"Bent Aagaard",
 "Besked":"Message",
+"Besked til modstanderen":"Message to your opponent",
 "Beskeden kunne ikke sendes.":"The message could not be sent.",
 "Beskeden kunne ikke slettes":"The message could not be deleted",
 "Beskeder i chatten":"Chat messages",
@@ -1054,6 +1065,7 @@ const EN_DICT={
 "Havnestadens CC":"Havnestadens CC",
 "Held og lykke":"Good luck",
 "Hele banen":"Whole sheet",
+"Hele chatten":"Whole chat",
 "Hele kropsvægten ned i kosten næsten uden strøg. Sparer kræfter og giver længde, men bruges ikke til at styre.":"Full body weight down on the broom with hardly any strokes. Saves energy and gives length, but isn't used for steering.",
 "Helt nye i sporten. Kaster mest på må og få.":"Brand new to the sport. Throw mostly by luck.",
 "Helt skjult bag guarden.":"Completely hidden behind the guard.",
@@ -1136,6 +1148,7 @@ const EN_DICT={
 "Ingen andre har spillet åbent lige nu, så send et link til en ven.":"Nobody else has the game open right now, so send a link to a friend.",
 "Ingen andre har spillet åbent lige nu.":"Nobody else has the game open right now.",
 "Ingen beskeder endnu.":"No messages yet.",
+"Ingen beskeder endnu. Sig hej til din modstander.":"No messages yet. Say hi to your opponent.",
 "Ingen beskeder endnu. Sig hej!":"No messages yet. Say hi!",
 "Ingen er på listen endnu i dag.":"Nobody is on the list yet today.",
 "Ingen fejning! Den er for hård":"No sweeping! It's too heavy",
@@ -1145,6 +1158,7 @@ const EN_DICT={
 "Ingen juniorer lige nu. Der kommer nye næste sæson.":"No juniors right now. New ones arrive next season.",
 "Ingen kamp i gang":"No match in progress",
 "Ingen offentlige kampe at følge lige nu.":"No public matches to watch right now.",
+"Ingen point":"No points",
 "Ingen ratede kampe endnu.":"No rated matches yet.",
 "Ingen ratede kampe endnu. Bliv den første!":"No rated matches yet. Be the first!",
 "Ingen ratede kampe i denne sæson endnu.":"No rated matches this season yet.",
@@ -1452,6 +1466,7 @@ const EN_DICT={
 "Planlæg sæson":"Plan the season",
 "Planlæg turneringer":"Plan tournaments",
 "Platin":"Platinum",
+"Point pr. kast: 0–4 efter hvor tæt kastet kom på det, der blev kaldt.":"Points per shot: 0–4 by how close the shot came to what was called.",
 "Pointtavlen":"The scoreboard",
 "Polarstjernen":"Polarstjernen",
 "Polen":"Poland",
@@ -1577,6 +1592,7 @@ const EN_DICT={
 "Skriv en besked…":"Write a message…",
 "Skriv mindst":"Write at least",
 "Skriv til alle i lobbyen":"Write to everyone in the lobby",
+"Skriv til modstanderen":"Write to your opponent",
 "Skub din egen guard ind i huset, helst helt ind til knappen.":"Push your own guard into the house, ideally right onto the button.",
 "Skub din egen guard ind i huset, helst ind i 4-foden.":"Push your own guard into the house, ideally into the 4-foot.",
 "Skudur: 45 s pr. sten":"Shot clock: 45 s per stone",
@@ -1709,6 +1725,7 @@ const EN_DICT={
 "The Curling Club sikkerhedskopi":"The Curling Club backup",
 "The Curling Club · dagens udfordring #":"The Curling Club · daily challenge #",
 "Third":"Third",
+"Tiden løb ud":"Time ran out",
 "Tiden mellem hoglinjerne. Draw ca. 14 s, takeout 8–11 s.":"The time between the hog lines. Draw about 14 s, takeout 8–11 s.",
 "Tidligere landsholdsskip":"Former national team skip",
 "Tidligere sæsoner":"Previous seasons",
@@ -1820,7 +1837,9 @@ const EN_DICT={
 "Vinter Cup":"Winter Cup",
 "Vinterbaderne":"Vinterbaderne",
 "Vis":"Show",
+"Vis alle kast (":"Show all shots (",
 "Vis forventet bane":"Show expected path",
+"Vis kun de seneste":"Show only the latest",
 "Vojens":"Vojens",
 "Vægt":"Weight",
 "Vægt:":"Weight:",
@@ -1859,6 +1878,7 @@ const EN_DICT={
 "af 2)":"of 2)",
 "af 3":"of 3",
 "af 3 stjerner":"of 3 stars",
+"af 4 point":"of 4 points",
 "af 8:":"of 8:",
 "anden har spillet åbent lige nu.":"other player has the game open right now.",
 "andre forbindelser":"other connections",
@@ -2062,6 +2082,7 @@ const EN_DICT={
 "· slowmotion":"· slow motion",
 "· spillere":"· players",
 "· spillere −":"· players −",
+"· sten":"· stone",
 "· sæson":"· season",
 "· taktik":"· tactics",
 "· træner":"· coach",
@@ -2908,7 +2929,7 @@ function lsdDone(team){
 }
 function afterMatchThrow(team,name){
   if(G.lsd){lsdDone(team);return;}
-  const pl=A.ai&&A.ai.name;G.log.unshift(nameOf(team)+': '+name+(pl&&pl!==name?_t(' (ville: ')+pl.toLowerCase()+')':''));G.log.length=Math.min(G.log.length,6);
+  const pl=A.ai&&A.ai.name;G.log.unshift({t:team,e:G.end,i:G.throwIdx,n:name,w:pl&&pl!==name?pl:''});if(G.log.length>200)G.log.length=200;
   A.ai=null;G.throwIdx++;G.stones=A.stones;
   saveG();if(G.throwIdx>=NST())endEnd();else{if(G.net)netPush();setTurn();}
 }
@@ -3014,7 +3035,7 @@ function renderScore(){
   if(A.tab==='lessons'||A.tab==='tactics'){trainBar();return;}
   if(A.act==='duel'&&A.tab==='match'){duelBar();return;}
   if(A.act==='daily'&&A.tab==='match'){dlyBar();return;}
-  const el=$('scoreBar'),on=A.tab==='match'&&!!G;el.hidden=!on;el.className='sbar';$('coachBar').hidden=true;
+  const el=$('scoreBar'),on=A.tab==='match'&&!!G;el.hidden=!on;el.className='sbar';$('coachBar').hidden=true;ncShow(on&&G.net&&NET.own&&NET.side!=='spectator');
   document.querySelector('.wrap').classList.toggle('full',A.tab==='match');if(!on){fitFig();return;}
   const n=Math.max(G.ends,G.sc.r.length);
   const team=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let ends='',dots='';
@@ -3039,7 +3060,7 @@ function renderSide(){
       const fold=(k,title,body,cls)=>'<details class="'+(cls||'box')+'" data-k="'+k+'"'+(A.op[k]?' open':'')+'><summary>'+title+'</summary>'+body+'</details>';
       h+=reviewHtml()+_t('<div class="box teams"><h3>Holdene</h3><div class="tcols">')+lineupHtml('r')+lineupHtml('y')+'</div>'
         +(G.mp?'':fold('opp',_t('Om ')+esc(oppName()),teamCard(teamById(G.opp)),'tcard'))+'</div>'
-        +(G.log.length?fold('log',_t('Kampforløb'),'<ul class="log">'+G.log.map(x=>'<li>'+x+'</li>').join('')+'</ul>'):'');
+        +(G.log.length?fold('log',_t('Kampforløb'),logHtml()):'');
       if(!G.over&&!G.lsd&&HUM()&&A.phase==='aim')more+='<button class="btn" id="giveUp">'+(A.guArm?_t('Tryk igen for at give op'):_t('Giv op'))+'</button>';
     }
     if(A.mode==='mp'){if(G&&!G.net&&!G.friend&&A.act!=='duel')more+='<button class="btn" id="mpNew">'+(A.quitArm?_t('Tryk igen for at starte forfra'):_t('Start kampen forfra'))+'</button>';}
@@ -3082,6 +3103,7 @@ function renderSide(){
   const nl=$('nextL');if(nl)nl.onclick=()=>{A.li=(A.li+1)%LESSONS.length;A.hintTxt='';resetScene();};
   const mn=$('mNew');if(mn){$('mOpp').value=A.oppSel||G?.opp||'hammer';$('mOpp').onchange=e=>{A.oppSel=e.target.value;};mn.onclick=()=>{A.act='match';newMatch();};}
   {const gu=$('giveUp');if(gu)gu.onclick=()=>{if(!A.guArm){A.guArm=true;renderSide();return;}A.guArm=false;forfeit(A.team,false);};}
+  {const la=$('logAll');if(la)la.onclick=()=>{A.logAll=!A.logAll;renderSide();};}
   const mpn=$('mpNew');if(mpn)mpn.onclick=()=>{if(!A.quitArm){A.quitArm=true;renderSide();return;}A.quitArm=false;newMatch(G.cfg?{...G.cfg}:{mp:true,names:G.names,ends:G.base,my:G.my,opp:G.opp});};
   bindTour();bindTeamSel();
 }
@@ -4222,7 +4244,17 @@ function forfeit(team,time){
 }
 const clkTxt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const clkShow=t=>G.toT>0&&A.team===t?_t('Timeout ')+clkTxt(G.toT):clkTxt(G.clk?G.clk[t]:A.team===t&&!G.over?G.shotT:G.shot);
-function shotOut(){const t=A.team;A.token++;A.tm=null;toast(nameOf(t)+_t(': tiden løb ud. Stenen er tabt'),3000);G.log.unshift(nameOf(t)+_t(': tiden løb ud'));G.throwIdx++;G.stones=A.stones;saveG();if(G.throwIdx>=NST())endEnd();else{if(G.net)netPush();setTurn();}}
+// ----- the match log: newest shot first, with the thrower, the shot and its score (0–4, the same as the match review)
+function logHtml(){const L=G.log||[],all=A.logAll||L.length<=10,rows=all?L:L.slice(0,8),sc=L.some(x=>typeof x==='object'&&x&&logRev(x));
+  return(sc?_t('<p class="sub logk">Point pr. kast: 0–4 efter hvor tæt kastet kom på det, der blev kaldt.</p>'):'')+'<ol class="log2">'+rows.map(logLi).join('')+'</ol>'
+    +(L.length>10?'<button class="hbtn" id="logAll" type="button">'+(A.logAll?_t('Vis kun de seneste'):_t('Vis alle kast (')+L.length+')')+'</button>':'');}
+const logRev=x=>(G.rev||[]).find(v=>v.t===x.t&&v.e===x.e&&v.i===x.i);
+function logLi(x){if(typeof x==='string')return'<li class="lg old">'+x+'</li>'; // games saved before the log had scores
+  const r=x.to?null:logRev(x),p=r?r.p:null,ro=roster(x.t)[thrOf(x.i)],who=ro&&ro.n&&ro.n!==nameOf(x.t)?ro.n:'';
+  return'<li class="lg '+(x.t==='r'?'lr':'ly')+'"><span class="lgw">'+_t('Ende ')+(x.e+1)+_t(' · sten ')+(x.i+1)+'</span><span class="lgm"><b>'+esc(who||nameOf(x.t))+'</b> '+esc(x.n)
+    +(x.w?' <i>'+_t('(ville: ')+esc(String(x.w).toLowerCase())+')</i>':'')+'</span>'
+    +(p==null?'<span class="lgs na" aria-label="'+_t('Ingen point')+'">–</span>':'<span class="lgs p'+p+'" role="img" aria-label="'+p+_t(' af 4 point')+'"><i></i><i></i><i></i><i></i><b>'+p+'</b></span>')+'</li>';}
+function shotOut(){const t=A.team;A.token++;A.tm=null;toast(nameOf(t)+_t(': tiden løb ud. Stenen er tabt'),3000);G.log.unshift({t,e:G.end,i:G.throwIdx,n:_t('Tiden løb ud'),to:1});if(G.log.length>200)G.log.length=200;G.throwIdx++;G.stones=A.stones;saveG();if(G.throwIdx>=NST())endEnd();else{if(G.net)netPush();setTurn();}}
 function clockTick(dt){
   if(!G||!(G.clk||G.shot)||A.act!=='match'||A.menu||G.over||G.lsd||!$('endScr').hidden)return;
   if(G.toT>0){G.toT-=dt;if(G.toT<=0){G.toT=0;renderSide();}}
@@ -4838,7 +4870,7 @@ function netWatch(){
   NET.unsubM=NET.db.doc('matches/'+id).onSnapshot(s=>{if(NET.id!==id)return;if(!s.exists){if(G&&G.net&&!G.over){toast(_t('Kampen er blevet slettet'),4000);netLeave();leaveGame();showMenu('online');}return;}netIncoming({id,...s.data()});if(NET.side!=='spectator'&&!NET.chatLoaded&&NET.own&&s.data()?.guest){NET.chatLoaded=true;netChatLoad(id);}},()=>{toast(_t('Forbindelsen til kampen er afbrudt'),4000);});
 }
 function netAdv(){if(!G||!G.net)return;if(NET.advKeep==null)NET.advKeep=A.adv;const v=G.adv!==false;if(A.adv!==v){A.adv=v;A.proj=null;syncCtrl();fitFig();}}
-function netLeave(){if(NET.advKeep!=null){A.adv=NET.advKeep;NET.advKeep=null;syncCtrl();fitFig();}$('advSw').disabled=false;if(NET.unsubM){NET.unsubM();NET.unsubM=null;}$('netChatPanel')?.remove();NET.chat=[];NET.chatLoaded=false;NET.unread=0;NET.id=null;NET.side=null;NET.pending=null;NET.saving=false;NET.wq=null;netPres({mid:null,shot:null,osw:null,seq:null,emo:null});}
+function netLeave(){{const nb=$('ncBar');if(nb){nb.dataset.mid='';nb.hidden=true;}}if(NET.advKeep!=null){A.adv=NET.advKeep;NET.advKeep=null;syncCtrl();fitFig();}$('advSw').disabled=false;if(NET.unsubM){NET.unsubM();NET.unsubM=null;}$('netChatPanel')?.remove();NET.chat=[];NET.chatLoaded=false;NET.unread=0;NET.id=null;NET.side=null;NET.pending=null;NET.saving=false;NET.wq=null;netPres({mid:null,shot:null,osw:null,seq:null,emo:null});}
 // ----- state sync
 function netPush(){
   if(!G||!G.net||!NET.db||!NET.id||NET.side==='spectator')return;
@@ -4904,7 +4936,7 @@ function netPeers(){
   netRefresh();
 }
 const EMO=[_t('Godt kast!'),_t('Uha!'),_t('Held og lykke'),_t('Tak for kampen')];
-function netBar(){if(NET.side==='spectator')return _t('<div class="nbar"><span>Tilskuer · opdateres efter hvert kast</span><button class="hbtn" id="netWatchExit">Til lobbyen</button></div>');return'<div class="nbar"><span>'+(NET.oppHere?_t('Modstanderen er til stede'):_t('Modstanderen har ikke spillet åbent lige nu'))+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+(NET.own?_t('<button class="hbtn" id="netChatOpen">Chat')+(NET.unread?' ('+NET.unread+')':'')+'</button>':'')+'</div>';}
+function netBar(){if(NET.side==='spectator')return _t('<div class="nbar"><span>Tilskuer · opdateres efter hvert kast</span><button class="hbtn" id="netWatchExit">Til lobbyen</button></div>');return'<div class="nbar"><span>'+(NET.oppHere?_t('Modstanderen er til stede'):_t('Modstanderen har ikke spillet åbent lige nu'))+'</span>'+EMO.map((t,i)=>'<button class="hbtn" data-emo="'+i+'">'+t+'</button>').join('')+'</div>';}
 function netBarBind(){const exit=$('netWatchExit');if(exit)exit.onclick=()=>{leaveGame();showMenu('online');};const chat=$('netChatOpen');if(chat)chat.onclick=netChatOpen;document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{netPres({emo:{k:Date.now(),i:+b.dataset.emo}});toast(_t('Sendt: ')+EMO[+b.dataset.emo],1500);});}
 async function netChatLoad(id){
   if(!NET.ws||NET.id!==id)return;
@@ -4914,22 +4946,43 @@ function netChatReceive(id,row,history=false){
   if(NET.id!==id||!row||!Number.isInteger(row.id))return;
   NET.chat=NET.chat||[];if(NET.chat.some(x=>x.id===row.id))return;
   NET.chat.push(row);NET.chat.sort((a,b)=>a.id-b.id);NET.chat=NET.chat.slice(-50);
-  if(!history&&row.side!==NET.side&&!store.get('curl-chatmute',false)&&!$('netChatPanel')){NET.unread=(NET.unread||0)+1;const b=$('netChatOpen');if(b)b.textContent=_t('Chat (')+NET.unread+')';}
+  if(!history&&row.side!==NET.side&&!store.get('curl-chatmute',false)&&!$('netChatPanel')&&$('ncBar').hidden){NET.unread=(NET.unread||0)+1;const b=$('netChatOpen');if(b)b.textContent=_t('Chat (')+NET.unread+')';}
   netChatRender();
 }
 function netChatRender(){
-  const box=$('netChatMessages');if(!box)return;
+  ncRender();const box=$('netChatMessages');if(!box)return;
   const muted=store.get('curl-chatmute',false);box.textContent='';
   for(const row of NET.chat||[]){if(muted&&row.side!==NET.side)continue;const line=document.createElement('div'),name=document.createElement('b'),msg=document.createElement('span');line.className='netChatLine'+(row.side===NET.side?' mine':'');name.textContent=row.side===NET.side?_t('Dig'):row.nick;msg.textContent=row.msg;line.append(name,msg);box.append(line);}
   if(!box.children.length)box.textContent=muted?_t('Chat er slået fra.'):_t('Ingen beskeder endnu.');
   box.scrollTop=box.scrollHeight;
 }
+// ----- the match chat bar: the last messages and a field to write in, under the scoreboard in online matches.
+// It is built once per match and never re-rendered with the scoreboard, so typing is not interrupted.
+function ncShow(on){const bar=$('ncBar');if(!bar)return;
+  if(!on){bar.hidden=true;return;}
+  if(bar.dataset.mid!==NET.id){bar.dataset.mid=NET.id;
+    bar.innerHTML=_t('<div class="ncLog" id="ncLog" role="log" aria-label="Kampchat"></div><form id="ncForm"><input id="ncIn" class="tin" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Besked til modstanderen" placeholder="Skriv til modstanderen"><button class="hbtn" type="submit">Send</button></form><button class="hbtn" type="button" id="ncAll">Hele chatten</button><p class="ncErr" id="ncErr" role="status"></p>');
+    bar.addEventListener('keydown',e=>e.stopPropagation());bar.addEventListener('keyup',e=>e.stopPropagation());
+    $('ncAll').onclick=netChatOpen;
+    $('ncForm').onsubmit=async e=>{e.preventDefault();const input=$('ncIn'),msg=input.value.trim(),id=NET.id,btn=e.currentTarget.querySelector('button'),err=$('ncErr');if(!msg||btn.disabled)return;
+      if(!NET.ws||!NET.connected){err.textContent=_t('Ingen forbindelse. Prøv igen om lidt.');return;}
+      btn.disabled=true;try{const row=await NET.ws.req({t:'chat_send',path:'matches/'+id,text:msg});if(NET.id===id){netChatReceive(id,row);input.value='';err.textContent='';}}
+      catch(x){err.textContent=x&&x.code==='slow_down'?_t('Du skriver for hurtigt. Prøv igen om lidt.'):_t('Beskeden kunne ikke sendes.');}finally{btn.disabled=false;}};
+    netChatLoad(NET.id);}
+  bar.hidden=false;NET.unread=0;ncRender();}
+function ncRender(){const log=$('ncLog'),bar=$('ncBar');if(!log||!bar||bar.hidden)return;
+  const muted=store.get('curl-chatmute',false),rows=(NET.chat||[]).filter(r=>!muted||r.side===NET.side).slice(-3),last=rows[rows.length-1];
+  $('ncForm').hidden=muted;log.textContent='';
+  if(!rows.length){const p=document.createElement('p');p.className='ncNone';p.textContent=muted?_t('Chat er slået fra.'):_t('Ingen beskeder endnu. Sig hej til din modstander.');log.append(p);return;}
+  for(const r of rows){const line=document.createElement('p'),b=document.createElement('b'),m=document.createElement('span');line.className='ncl'+(r.side===NET.side?' mine':'');
+    b.textContent=(r.side===NET.side?_t('Dig'):r.nick)+': ';m.textContent=r.msg;line.append(b,m);log.append(line);}
+  if(last&&last.side!==NET.side&&bar.dataset.seen!==String(last.id)){bar.dataset.seen=String(last.id);bar.classList.remove('ncNew');void bar.offsetWidth;bar.classList.add('ncNew');}}
 function netChatOpen(){
   if(!NET.id||!NET.ws)return;const existing=$('netChatPanel');if(existing){existing.remove();return;}
   const panel=document.createElement('section');panel.id='netChatPanel';panel.setAttribute('aria-label',_t('Kampchat'));
   panel.innerHTML=_t('<div class="netChatHead"><b>Kampchat</b><button class="hbtn" id="netChatMute" type="button"></button><button class="hbtn" id="netChatClose" type="button" aria-label="Luk chat">×</button></div><div id="netChatMessages" role="log" aria-live="polite"></div><form id="netChatForm"><input id="netChatInput" class="tin" type="text" maxlength="280" placeholder="Skriv en besked…" aria-label="Besked"><button class="btn primary" type="submit">Send</button></form><p id="netChatError" role="status"></p>');
   document.body.append(panel);NET.unread=0;const b=$('netChatOpen');if(b)b.textContent=_t('Chat');
-  const mute=$('netChatMute');const update=()=>{mute.textContent=store.get('curl-chatmute',false)?_t('Slå til'):_t('Slå fra');$('netChatForm').hidden=store.get('curl-chatmute',false);netChatRender();};mute.onclick=()=>{store.set('curl-chatmute',!store.get('curl-chatmute',false));update();};$('netChatClose').onclick=()=>panel.remove();
+  const mute=$('netChatMute');const update=()=>{ncRender();mute.textContent=store.get('curl-chatmute',false)?_t('Slå til'):_t('Slå fra');$('netChatForm').hidden=store.get('curl-chatmute',false);netChatRender();};mute.onclick=()=>{store.set('curl-chatmute',!store.get('curl-chatmute',false));update();};$('netChatClose').onclick=()=>panel.remove();
   $('netChatForm').onsubmit=async e=>{e.preventDefault();const input=$('netChatInput'),msg=input.value.trim(),id=NET.id,btn=e.currentTarget.querySelector('button');if(!msg||btn.disabled||!NET.connected)return;btn.disabled=true;try{const row=await NET.ws.req({t:'chat_send',path:'matches/'+id,text:msg});if(NET.id===id){netChatReceive(id,row);input.value='';if($('netChatError'))$('netChatError').textContent='';}}catch(x){const err=$('netChatError');if(err)err.textContent=x.code==='slow_down'?_t('Du skriver for hurtigt. Prøv igen om lidt.'):_t('Beskeden kunne ikke sendes.');}finally{btn.disabled=false;}};
   panel.addEventListener('keydown',e=>e.stopPropagation());panel.addEventListener('keyup',e=>e.stopPropagation());update();netChatLoad(NET.id);
 }
