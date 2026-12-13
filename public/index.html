@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(10,16,24,.86);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
+#mtoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:rgba(10,16,24,.94);color:#fff;padding:9px 16px;border-radius:999px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none}#mtoast.on{opacity:1}
 #over{position:absolute;inset:0;display:none;place-items:start center;overflow-y:auto;padding:8px 0;background:rgba(8,14,22,.55)}
 #over>.card{margin:auto 0} /* centred when it fits; when taller than the sheet it starts at the top and scrolls instead of losing its top */
 #over.on{display:grid}
@@ -778,6 +779,7 @@ const EN_DICT={
 "Du tabte finalen.":"You lost the final.",
 "Du vandt":"You won",
 "Du vandt turneringen!":"You won the tournament!",
+"Du venter allerede på en modstander. Annullér kampen for at oprette en ny.":"You're already waiting for an opponent. Cancel that match to create a new one.",
 "Du vil gerne stjæle eller tvinge gul til 1. Hvad spiller du?":"You would like to steal or force yellow to take 1. What do you play?",
 "Duel":"Duel",
 "Dueller":"Duels",
@@ -2692,7 +2694,8 @@ for(const el of[cv,sw,...document.querySelectorAll('#swQuick button')])el.addEve
 
 // ---------- toast & overlay ----------
 let tT=0;
-function toast(t,ms=2200){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);if(ms)tT=setTimeout(()=>el.classList.remove('on'),ms);}
+document.body.insertAdjacentHTML('beforeend','<div id="mtoast" role="status"></div>'); // the menu covers the game, and with it the toast on the sheet
+function toast(t,ms=2200){const m=!$('menu').hidden,el=$(m?'mtoast':'toast');$(m?'toast':'mtoast').classList.remove('on');el.textContent=t;el.classList.add('on');clearTimeout(tT);if(ms)tT=setTimeout(()=>el.classList.remove('on'),ms);}
 function overlay(html){const o=$('over');if(!html){o.classList.remove('on');return;}$('overCard').innerHTML=html;o.classList.add('on');}
 
 // ---------- throwing ----------
@@ -4629,7 +4632,7 @@ function netPick(d){ // same account on both sides (two tabs or devices): ask wh
 }
 function netNick(){if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});return true;}const nk=$('nNick');if(nk){NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);}if(!NET.nick){toast(_t('Skriv dit navn først'),2500);if(nk)nk.focus();return false;}netPres({nick:NET.nick});return true;}
 async function netCreate(quick=false){
-  await netInit();if(!NET.ready||(NET.own&&!NET.connected)){netRefresh();toast(_t('Vent på forbindelsen til serveren'),2500);return;}if(!netNick()||NET.wait||NET.busy)return;NET.busy=true;const btn=$('nNew');if(btn)btn.disabled=true;
+  await netInit();if(!NET.ready||(NET.own&&!NET.connected)){netRefresh();toast(_t('Vent på forbindelsen til serveren'),2500);return;}if(NET.wait){toast(_t('Du venter allerede på en modstander. Annullér kampen for at oprette en ny.'),3500);return;}if(!netNick()||NET.busy)return;NET.busy=true;const btn=$('nNew');if(btn)btn.disabled=true;
   const ref=NET.db.collection('matches').doc(),cfg=quick?{ends:4,form:'std',adv:true,rated:true,private:false,queue:true}:{ends:+$('nEnds').value,form:$('nForm').value,adv:$('nAdv').checked,rated:!!$('nRated')?.checked,private:!!$('nPrivate')?.checked,queue:false};
   try{const result=await ref.set({v:NET.own?2:1,st:'open',host:netMe(),guest:null,cfg,g:null,seq:0,op:NET.own?crypto.randomUUID():NET.pid+Date.now(),upd:Date.now()});if(!A.menu||A.menuScr!=='online'){if(!result?.matchId)await ref.delete();return;}if(result?.matchId){NET.busy=false;await netJoin(result.matchId);return;}NET.wait=ref.id;netListChanged();}
   catch(e){toast(_t('Kampen kunne ikke oprettes. Prøv igen.'),4000);}finally{NET.busy=false;if(btn)btn.disabled=false;}
