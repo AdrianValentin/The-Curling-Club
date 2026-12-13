@@ -632,6 +632,8 @@ const EN_DICT={
 "Bonus hvis målet nås":"Bonus if the goal is reached",
 "Breddehold":"Grassroots team",
 "Bronze":"Bronze",
+"Browserens gemte spil er taget i brug":"Now using this browser's saved games",
+"Brug denne browsers gemte spil i stedet":"Use this browser's saved games instead",
 "Brug draw-vægt til knappen eller en anelse mere.":"Use draw weight to the button or slightly more.",
 "Brug kontrol-vægt: for meget fart får din sten til at rulle ud.":"Use control weight: too much speed makes your stone roll out.",
 "Brug maksimal vægt (\"Peel\").":"Use maximum weight (\"Peel\").",
@@ -668,6 +670,7 @@ const EN_DICT={
 "Curler opad":"Curls up",
 "Curling Club Odin":"Curling Club Odin",
 "Curlingbanen set ovenfra":"The curling sheet seen from above",
+"Da du loggede ind, havde din konto allerede gemte spil, så de blev brugt. Denne browsers egne er gemt til side.":"When you logged in, your account already had saved games, so those were used. This browser's own are set aside.",
 "Dagens bedste":"Today's best",
 "Dagens liste kræver, at spillet kører fra sin egen server.":"Today's list needs the game to run from its own server.",
 "Dagens liste kunne ikke hentes. Dine forsøg gemmes her på enheden.":"Today's list could not be loaded. Your attempts are saved here on the device.",
@@ -692,7 +695,9 @@ const EN_DICT={
 "Den røde kost viser, hvor du sigter, og vægten bestemmer, hvor langt stenen glider. Den stiplede ring viser, hvor stenen ender. Træneren har sat kastet: tryk mellemrum for at kaste.":"The red broom shows where you are aiming, and the weight decides how far the stone slides. The dotted ring shows where the stone will finish. The coach has set up the throw: press space to throw.",
 "Den sidste sten i enden.":"The last stone of the end.",
 "Den smutter for {n}.":"It slips away from {n}.",
+"Der er gemte spil fra en anden konto i browseren, som ikke er gemt endnu. Log ind med den konto først.":"This browser has saved games from another account that haven't been saved yet. Log in with that account first.",
 "Der er ingen forbindelse til spillets server.":"There is no connection to the game's server.",
+"Der ligger gemte spil fra en anden konto i browseren, som ikke er gemt på den endnu. Log ind med den konto først.":"This browser has saved games from another account that aren't saved to it yet. Log in with that account first.",
 "Det efterlader flere sten i spil og giver gul muligheder.":"That leaves more stones in play and gives yellow chances.",
 "Det er bedre at være lidt let end lidt for hård.":"Better to be a little light than a little heavy.",
 "Det er endens sidste sten. Tæl efter, hvem der ligger nærmest, og brug stenen til at score. Bagefter spiller du en ende helt selv.":"It's the last stone of the end. Count who is closest, and use the stone to score. Afterwards you play an end completely on your own.",
@@ -712,8 +717,12 @@ const EN_DICT={
 "Din træner denne sæson er":"Your coach this season is",
 "Din tur":"Your turn",
 "Din tænketid løb ud.":"Your thinking time ran out.",
+"Dine gemte spil er for store til at gemme på kontoen. De ligger stadig i browseren.":"Your saved games are too big to store on your account. They are still in this browser.",
+"Dine gemte spil er for store til din konto, så de ligger kun i denne browser. Tag en sikkerhedskopi.":"Your saved games are too big for your account, so they are only in this browser. Take a backup.",
 "Dine gemte spil er hentet fra din konto":"Your saved games have been loaded from your account",
 "Dine gemte spil ligger i browseren og i din egen private del af spillets lager hos Claude, så de følger din konto.":"Your saved games are kept in the browser and in your own private part of the game's storage at Claude, so they follow your account.",
+"Dine gemte spil ligger i browseren og på din konto, så de følger dig til andre enheder.":"Your saved games are kept in the browser and on your account, so they follow you to other devices.",
+"Dine gemte spil ligger kun i denne browser. Log ind for at gemme dem på din konto, så de ikke forsvinder, hvis browseren ryddes.":"Your saved games are only in this browser. Log in to save them to your account, so they aren't lost if the browser is cleared.",
 "Dine gemte spil ligger kun i denne browser. Tag en sikkerhedskopi, hvis du skifter browser eller enhed.":"Your saved games are only in this browser. Take a backup if you switch browser or device.",
 "Dine gemte spil ligger kun i denne browser. Tag en sikkerhedskopi, hvis du vil være sikker.":"Your saved games are only in this browser. Take a backup if you want to be safe.",
 "Dine kampe":"Your matches",
@@ -1114,6 +1123,7 @@ const EN_DICT={
 "Kan rykkes op fra 16 år":"Can be promoted from age 16",
 "Karen Holst":"Karen Holst",
 "Karriere":"Career",
+"Karrieren ligger kun i denne browser. Log ind under Online multiplayer for at gemme den på din konto.":"Your career is only saved in this browser. Log in under Online multiplayer to save it to your account.",
 "Kast":"Throw",
 "Kast hver én sten mod knappen.":"Each throw one stone at the button.",
 "Kast igennem for blank":"Throw through for a blank",
@@ -3985,7 +3995,8 @@ function bindCareer(){
 const plRow=p=>'<td style="white-space:nowrap"><b>'+esc(p.n)+'</b><br>'+p.age+_t(' år</td><td>')+p.draw+'</td><td>'+p.hit+'</td><td>'+p.sweep+'</td><td>'+p.pot+'</td><td style="white-space:nowrap">'+kr(pVal(p))+_t('<br><span style="font-size:13px;color:var(--mut)">løn ')+kr(pWage(p))+'</span></td>';
 const wSum=pl=>pl.reduce((a,p)=>a+pWage(p),0);
 function careerMenu(){
-  if(K){kFix();return'<div class="mpanel"><p class="big">'+esc(K.name)+'</p><p>'+kClub().name+_t(' · sæson ')+K.season+' · '+K.wins+_t(' sejre i ')+K.played+_t(' kampe · budget ')+kr(K.money)+' · '+K.rep+_t(' rangpoint</p><button class="btn primary" id="kCont">Fortsæt karrieren</button><button class="btn" id="kReset">')+(A.arm?_t('Tryk igen for at slette karrieren'):_t('Start forfra'))+'</button></div>';}
+  const kAcc=accOK()&&!ACC.user?_t('<p class="sub">Karrieren ligger kun i denne browser. Log ind under Online multiplayer for at gemme den på din konto.</p>'):'';
+  if(K){kFix();return'<div class="mpanel">'+kAcc+'<p class="big">'+esc(K.name)+'</p><p>'+kClub().name+_t(' · sæson ')+K.season+' · '+K.wins+_t(' sejre i ')+K.played+_t(' kampe · budget ')+kr(K.money)+' · '+K.rep+_t(' rangpoint</p><button class="btn primary" id="kCont">Fortsæt karrieren</button><button class="btn" id="kReset">')+(A.arm?_t('Tryk igen for at slette karrieren'):_t('Start forfra'))+'</button></div>';}
   const n=A.kn||(A.kn={step:0,pick:[]});
   if(n.step===0)return _t('<p style="margin:0 0 10px">1 af 6: Vælg den klub, dit hold spiller for.</p><div class="mgrid">')+CLUBS.map((c,i)=>'<button class="mcard" data-kc="'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></button>').join('')+_t('</div><p style="font-size:14px;margin:12px 0 0">Klubberne er rigtige danske curlingklubber. Budget, mål, spillernes evner og de fleste sponsorer i karrieren er opdigtet til spillet.</p>');
   if(n.step===0.5)return _t('<p style="margin:0 0 10px">2 af 6: Vælg ambitionsniveau for dit hold i ')+n.clubName+_t('. Det bestemmer dit budget og klubbens mål.</p><div class="mlist">')+LEVELS.map(l=>'<button class="mcard" data-kl="'+l.id+'"><b>'+l.label+_t('</b><span>Budget ')+kr(l.budget)+_t(' · mål: ')+l.goal+_t(' sejre pr. sæson (bonus ')+kr(l.bonus)+') · '+l.note+'</span></button>').join('')+_t('</div><button class="mback" id="knBack">← Vælg en anden klub</button>');
@@ -4674,16 +4685,19 @@ function netChatOpen(){
 }
 setInterval(()=>{if(NET.pending&&performance.now()-NET.pendT>9000&&A.sim&&netView()){netViewDone();}},1000);
 
-// ---------- saving: the browser keeps a copy; inside Claude the player's private copy follows their account ----------
-const SAVE={db:null,uid:null,on:false,pend:{},timer:null,busy:false,deferred:false,state:'',meta:store.get('curl-upd',{})||{}};
-const savable=k=>typeof k==='string'&&/^curl-[A-Za-z0-9_.-]{1,60}$/.test(k)&&!/^curl-(pid|upd|uid)$/.test(k);
+// ---------- saving: the browser keeps a copy, and a copy follows the player's account: inside Claude in the player's
+// private storage there, on the site on the game's server when logged in. Each key carries the time it changed; the newer
+// copy wins, key by key. curl-owner says which account the browser's copy belongs to, curl-syncd what the server has.
+const SAVE={db:null,uid:null,kind:null,on:false,pend:{},timer:null,busy:false,deferred:false,later:{},state:'',meta:store.get('curl-upd',{})||{},syncd:store.get('curl-syncd',{})||{},pulledAt:0};
+const savable=k=>typeof k==='string'&&/^curl-[A-Za-z0-9_.-]{1,60}$/.test(k)&&!/^curl-(pid|upd|uid|owner|syncd|lang)$|^curl-bak-/.test(k);
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(e){return false;}};
 const lsKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(savable(k))o.push(k);}}catch(e){}return o;};
 {const raw=store.set;store.set=(k,v)=>{raw(k,v);if(!savable(k))return;SAVE.meta[k]=Date.now();raw('curl-upd',SAVE.meta);if(SAVE.on){SAVE.pend[k]=1;saveSoon();}};}
 const cPath=k=>'data/users/'+SAVE.uid+'/'+k;
-function saveSoon(){clearTimeout(SAVE.timer);SAVE.timer=setTimeout(saveFlush,1500);}
+function saveSoon(){clearTimeout(SAVE.timer);SAVE.timer=setTimeout(saveFlush,SAVE.kind==='server'?Math.max(1500,10000-(Date.now()-(SAVE.lastPush||0))):1500);} // the server gets at most one upload per 10 s; leaving the page sends at once
 async function saveFlush(){
   if(SAVE.busy){saveSoon();return;}const ks=Object.keys(SAVE.pend);if(!ks.length)return;SAVE.busy=true;SAVE.pend={};
+  if(SAVE.kind==='server'){try{await srvPush(ks);}finally{SAVE.busy=false;}if(SAVE.on&&Object.keys(SAVE.pend).length)saveSoon();return;}
   for(const k of ks){const raw=lsGet(k);if(raw===null||raw.length>240000)continue;
     try{await SAVE.db.doc(cPath(k)).set({v:raw,upd:SAVE.meta[k]||Date.now()});}catch(e){if(!e||e.code==='unavailable'||e.code==='resource_exhausted')SAVE.pend[k]=1;else if(e.code==='revoked'||e.code==='not_granted'){SAVE.on=false;break;}}}
   SAVE.busy=false;if(SAVE.on&&Object.keys(SAVE.pend).length)saveSoon();
@@ -4699,7 +4713,7 @@ function reloadSaved(){
   K=store.get('curl-K',null);if(K)kFix();F=store.get('curl-F',null);G=null;T=null;
   syncCtrl();
 }
-function saveApplyDeferred(){if(SAVE.deferred){SAVE.deferred=false;reloadSaved();}}
+function saveApplyDeferred(){if(SAVE.deferred){SAVE.deferred=false;for(const k in SAVE.later){const b=SAVE.later[k];if(b.upd>(SAVE.meta[k]||0)&&lsSet(k,b.v)){SAVE.meta[k]=b.upd;SAVE.syncd[k]=b.upd;}}SAVE.later={};saveMetaWrite();reloadSaved();}}
 async function saveInit(){
   if(!window.claude||typeof window.claude.use!=='function')return;
   const tmo=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -4719,8 +4733,79 @@ async function saveInit(){
   if(pulled){if(A.menu&&!A.menuInGame){reloadSaved();renderMenu();toast(_t('Dine gemte spil er hentet fra din konto'),3000);}else SAVE.deferred=true;}
   if(A.menu&&A.menuScr==='settings')saveNote();
 }
+// ----- the game's server (on the site, when logged in)
+const PRECIOUS=/^curl-(K|T-|G-|hist|h2h|stars|F$|daily)/; // progress worth keeping; settings are not
+const saveMetaWrite=()=>{lsSet('curl-upd',JSON.stringify(SAVE.meta));lsSet('curl-syncd',JSON.stringify(SAVE.syncd));};
+const srvMe=()=>ACC.user?'s:'+String(ACC.user.name).normalize('NFC').toLowerCase():null;
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+async function srvPush(ks){ // send what changed in parts that fit a request; anything not sent stays pending
+  const parts=[];let cur={},size=0;
+  for(const k of ks){const raw=lsGet(k);if(raw===null||raw.length>240000||!savable(k))continue;
+    if(size&&size+raw.length>500000){parts.push(cur);cur={};size=0;}cur[k]={v:raw,upd:SAVE.meta[k]||Date.now()};size+=raw.length;}
+  if(size)parts.push(cur);
+  SAVE.lastPush=Date.now();
+  for(let i=0;i<parts.length;i++){const items=parts[i];if(i)await nap(850); // the server takes one write per 0.8 s
+    let r=null;try{r=await fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items}),credentials:'same-origin'});}catch(e){}
+    if(r&&r.ok){const v=await r.json();for(const k in v.saved)SAVE.syncd[k]=v.saved[k];
+      for(const k in v.newer){const b=v.newer[k];if(b.upd>(SAVE.meta[k]||0)){SAVE.later[k]=b;SAVE.deferred=true;}} // another device saved this later: take theirs
+      saveMetaWrite();if(SAVE.deferred&&A.menu&&!A.menuInGame)saveApplyDeferred();continue;}
+    if(r&&r.status===401){SAVE.on=false;SAVE.kind=null;SAVE.state='';return;}
+    if(r&&r.status===413){SAVE.on=false;SAVE.state='full';saveNote();toast(_t('Dine gemte spil er for store til at gemme på kontoen. De ligger stadig i browseren.'),5000);return;}
+    for(const p of parts.slice(i))for(const k in p)SAVE.pend[k]=1; // busy or offline: everything from here is tried again soon
+    await nap(r&&r.status===429?1200:5000);return;}
+}
+async function srvInit(){ // after login or page load with an account: bring the browser and the account copy together
+  const me=srvMe();if(!accOK()||!me||SAVE.initing||(window.claude&&typeof window.claude.use==='function'))return;SAVE.initing=true;
+  try{
+    let v=null;for(let i=0;i<3&&!v;i++){try{v=await accApi('save');}catch(e){v=null;await nap(3000);}}
+    if(!v||!v.items)return; // the account copy could not be confirmed: change nothing in the browser
+    while(!A.menu)await nap(2000); // only swap saves while nothing is being played
+    if(srvMe()!==me)return;        // logged out or switched account meanwhile
+    const got={};for(const k in v.items){const b=v.items[k];if(b&&typeof b.v==='string'&&savable(k)){try{JSON.parse(b.v);got[k]=b;}catch(e){}}}
+    const owner=lsGet('curl-owner'),mine=lsKeys();let pulled=0;const put=(k,b)=>{if(lsSet(k,b.v)){SAVE.meta[k]=+b.upd;SAVE.syncd[k]=+b.upd;pulled++;}};
+    if(owner&&owner!==me){ // the browser's saves belong to another account
+      const unsynced=mine.filter(k=>(SAVE.meta[k]||0)>(SAVE.syncd[k]||0));
+      if(unsynced.length){ // that player's changes the server does not have yet: set aside for them, nothing is lost
+        const bak={};for(const k of unsynced)bak[k]={v:lsGet(k),upd:SAVE.meta[k]||Date.now()};
+        if(!lsSet('curl-bak-'+owner,JSON.stringify(bak))){SAVE.state='blocked';saveNote();toast(_t('Der er gemte spil fra en anden konto i browseren, som ikke er gemt endnu. Log ind med den konto først.'),6000);return;}}
+      for(const k of mine)if(!got[k]){try{localStorage.removeItem(k);}catch(e){}delete SAVE.meta[k];}
+      SAVE.syncd={};for(const k in got)put(k,got[k]);if(mine.length)pulled++;
+    }else{
+      const first=!owner,bak={};
+      for(const k in got){const b=got[k],loc=SAVE.meta[k]||0;
+        if(first&&PRECIOUS.test(k)&&lsGet(k)!==null&&lsGet(k)!=='null'&&lsGet(k)!==b.v){bak[k]={v:lsGet(k),upd:loc};put(k,b);} // first login here: the account wins, and this browser's own progress is kept to restore
+        else if((+b.upd||0)>loc)put(k,b);else SAVE.syncd[k]=Math.min(+b.upd||0,loc);}
+      if(Object.keys(bak).length)lsSet('curl-bak-local',JSON.stringify(bak));
+      for(const k of mine)if(!got[k]||(SAVE.meta[k]||0)>(+got[k].upd||0))SAVE.pend[k]=1;
+    }
+    const own=lsGet('curl-bak-'+me);if(own){try{const b=JSON.parse(own);for(const k in b)if(savable(k)&&typeof b[k].v==='string'&&(+b[k].upd||0)>(SAVE.meta[k]||0)&&lsSet(k,b[k].v)){SAVE.meta[k]=+b[k].upd;SAVE.pend[k]=1;pulled++;}}catch(e){}try{localStorage.removeItem('curl-bak-'+me);}catch(e){}}
+    lsSet('curl-owner',me);saveMetaWrite();SAVE.kind='server';SAVE.on=true;SAVE.state='on';SAVE.pulledAt=Date.now();
+    if(Object.keys(SAVE.pend).length)saveSoon();
+    if(pulled){if(A.menu&&!A.menuInGame){reloadSaved();renderMenu();toast(_t('Dine gemte spil er hentet fra din konto'),3000);}else SAVE.deferred=true;}
+    saveNote();
+  }finally{SAVE.initing=false;}
+}
+async function srvStop(){ // before logging out: send what is left, then stop following the account
+  if(SAVE.kind!=='server')return;for(let i=0;i<20&&SAVE.busy;i++)await nap(250);clearTimeout(SAVE.timer);
+  if(SAVE.on&&Object.keys(SAVE.pend).length){const ks=Object.keys(SAVE.pend);SAVE.pend={};SAVE.busy=true;try{await srvPush(ks);}finally{SAVE.busy=false;}}
+  SAVE.on=false;SAVE.kind=null;SAVE.state='';saveNote();
+}
+addEventListener('pagehide',()=>{if(!SAVE.on||SAVE.kind!=='server'||SAVE.busy)return;const items={};let n=0;for(const k in SAVE.pend){const v=lsGet(k);if(v!==null&&savable(k)){items[k]={v,upd:SAVE.meta[k]||Date.now()};n+=v.length;}}
+  if(n&&n<60000)try{fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items}),credentials:'same-origin',keepalive:true});}catch(e){}}); // what is left when the page closes; anything bigger goes up on the next visit
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(SAVE.on&&SAVE.kind==='server'&&Object.keys(SAVE.pend).length){clearTimeout(SAVE.timer);saveFlush();}}
+  else if(SAVE.kind==='server'&&A.menu&&Date.now()-SAVE.pulledAt>60e3)srvInit();}); // back from another tab or device: fetch what changed there
+function saveRestoreLocal(){ // use this browser's copy from before the first login after all
+  let b=null;try{b=JSON.parse(lsGet('curl-bak-local'));}catch(e){}if(!b)return;if(!A.menu||A.menuInGame){toast(_t('Gå til menuen først'),2500);return;}
+  const now=Date.now();for(const k in b)if(savable(k)&&typeof b[k].v==='string'&&lsSet(k,b[k].v)){SAVE.meta[k]=now;if(SAVE.on)SAVE.pend[k]=1;}
+  saveMetaWrite();try{localStorage.removeItem('curl-bak-local');}catch(e){}if(SAVE.on)saveSoon();reloadSaved();saveNote();toast(_t('Browserens gemte spil er taget i brug'),2500);
+}
 // ----- backup file
 function saveNote(){const el=$('saveNote');if(!el)return;
+  if(SAVE.kind==='server'||(accOK()&&!window.claude)){const bak=lsGet('curl-bak-local');
+    el.textContent=SAVE.state==='full'?_t('Dine gemte spil er for store til din konto, så de ligger kun i denne browser. Tag en sikkerhedskopi.'):SAVE.state==='blocked'?_t('Der ligger gemte spil fra en anden konto i browseren, som ikke er gemt på den endnu. Log ind med den konto først.')
+      :SAVE.on?_t('Dine gemte spil ligger i browseren og på din konto, så de følger dig til andre enheder.'):_t('Dine gemte spil ligger kun i denne browser. Log ind for at gemme dem på din konto, så de ikke forsvinder, hvis browseren ryddes.');
+    if(bak&&SAVE.on){const b=document.createElement('button');b.className='btn';b.style.marginTop='8px';b.textContent=_t('Brug denne browsers gemte spil i stedet');b.onclick=saveRestoreLocal;
+      const p=document.createElement('span');p.textContent=_t(' Da du loggede ind, havde din konto allerede gemte spil, så de blev brugt. Denne browsers egne er gemt til side.');el.append(p,document.createElement('br'),b);}return;}
   el.textContent=SAVE.on?_t('Dine gemte spil ligger i browseren og i din egen private del af spillets lager hos Claude, så de følger din konto.'):window.claude?_t('Dine gemte spil ligger kun i denne browser. Tag en sikkerhedskopi, hvis du vil være sikker.'):_t('Dine gemte spil ligger kun i denne browser. Tag en sikkerhedskopi, hvis du skifter browser eller enhed.');}
 async function saveExport(){
   const keys={};for(const k of lsKeys()){const v=lsGet(k);if(v!==null&&v!=='null')keys[k]=v;}
@@ -4768,7 +4853,7 @@ function accSet(u){
   if(NET.ws){NET.connected=false;NET.ws.reconnect();}
   if(A.menu&&['main','account','online'].includes(A.menuScr))renderMenu();
 }
-async function accLoad(){if(!accOK())return;ACC.at=Date.now();try{const v=await accApi('me');if(v.user){ACC.user=v.user;ACC.play=v.play||{};ACC.admin=!!v.admin;NET.nick=v.user.name;if(A.menu&&['main','online','account'].includes(A.menuScr))renderMenu();}}catch(e){}}
+async function accLoad(){if(!accOK())return;ACC.at=Date.now();try{const v=await accApi('me');if(v.user){ACC.user=v.user;ACC.play=v.play||{};ACC.admin=!!v.admin;NET.nick=v.user.name;if(SAVE.kind!=='server'||Date.now()-SAVE.pulledAt>60e3)srvInit();if(A.menu&&['main','online','account'].includes(A.menuScr))renderMenu();}}catch(e){}}
 const PT_KINDS=[['quick',_t('Hurtig kamp')],['tour',_t('Turnering')],['career',_t('Karriere')],['train',_t('Træning')],['daily',_t('Daglig udfordring')],['local',_t('Lokal multiplayer')],['online',_t('Online')]];
 const fmtDur=s=>{const m=Math.round(s/60);return m<1?_t('under 1 min'):m<60?m+' min':Math.floor(m/60)+' t'+(m%60?' '+m%60+' min':'');};
 function ptHtml(p){const rows=PT_KINDS.filter(([k])=>p[k]>0),sp=['quick','tour','career','train','daily'].reduce((a,k)=>a+(p[k]||0),0);
@@ -4806,7 +4891,7 @@ function accBind(){
       catch(err){ACC.busy=false;const b=$('accGo');if(b)b.disabled=false;
         msg.textContent={bad_login:_t('Forkert brugernavn eller adgangskode.'),taken:_t('Brugernavnet er taget. Vælg et andet.'),slow_down:_t('For mange forsøg. Vent et kvarter, og prøv igen.'),invalid_name:_t('Brugernavnet skal være 3–18 tegn: bogstaver, tal, _ og -.')}[err&&err.code]||_t('Det lykkedes ikke. Tjek forbindelsen, og prøv igen.');}};
   }
-  const o=$('accOut');if(o)o.onclick=async()=>{try{await accApi('logout',{});}catch(e){}accSet(null);toast(_t('Du er logget ud'),2000);};
+  const o=$('accOut');if(o)o.onclick=async()=>{o.disabled=true;await srvStop();try{await accApi('logout',{});}catch(e){}accSet(null);toast(_t('Du er logget ud'),2000);};
   accLb();accSeason();if(ACC.user)accHistory();
 }
 async function accSeason(){

@@ -166,7 +166,7 @@ function render(D){
   const play30=S.reduce((a,x)=>a+GROUPS.reduce((b,grp)=>b+g(x,grp),0),0),sp30=S.reduce((a,x)=>a+g(x,GROUPS[0]),0),acct30=S.reduce((a,x)=>a+Object.values(x.acct).reduce((b,v)=>b+v,0),0);
   const rated30=S.reduce((a,x)=>a+x.rated,0);
   const kpis=h('section',{class:'kpis live','aria-label':'Nøgletal'},
-    tile('Konti',nf.format(k.users),'+'+nf.format(k.new7)+' de sidste 7 dage',spark(S.map(x=>x.signups))),
+    tile('Konti',nf.format(k.users),'+'+nf.format(k.new7)+' de sidste 7 dage, '+nf.format(k.saves||0)+' med gemte spil',spark(S.map(x=>x.signups))),
     tile('Aktive konti, 7 dage',nf.format(k.active7),'I dag '+k.active1+', 30 dage '+k.active30,null),
     tile('Online lige nu',nf.format(k.online),k.onlineAccounts+' logget ind, '+k.inMatch+' i en kamp',null,'var(--red)'),
     tile('Online-kampe nu',nf.format(k.live),k.open+' åbne, '+k.done7+' spillet de sidste 7 dage',null),

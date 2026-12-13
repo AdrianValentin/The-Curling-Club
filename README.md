@@ -53,6 +53,19 @@ Koden er skrevet med danske tekster. Alt, hvad en spiller kan se, går gennem `_
 - Åbne kampe, ingen har sluttet sig til, slettes efter 3 timer, færdige kampe efter 7 dage og alle andre efter 30 dage.
 - Landsholdene (14 herre- og 13 damehold) bygger på World Curlings officielle statistik fra grundspillet ved VM 2026 for herrer (Ogden) og damer (Calgary). Takeout er skudprocenten på spillerens plads, målt mod alle 27 hold på samme plads. Draw vægter også holdets Draw Shot Challenge, og taktik bygger på force efficiency og slutplacering. Fejning er ikke målt offentligt, så den er holdets gennemsnit. Det danske herrehold var ikke med ved VM og bygger på EM 2025 i Lohja, omregnet til VM-skalaen via de 8 nationer, der spillede begge turneringer. Spillernavnene er opdigtede. Udregningen ligger i `tools/natteams.py`.
 
+## Gemte spil på kontoen
+
+Når en spiller er logget ind, følger karriere, turneringer, kampe på pause, statistik, træningsstjerner, vennernes turnering og indstillinger med kontoen. De ligger både i browseren og på serveren, så de overlever en ryddet browser, et nyt apparat og Safaris sletning af data for sider, der ikke er besøgt i en uge. Uden login ligger de kun i browseren, og det står i karrieren og under indstillinger.
+
+- Hver ting gemmes for sig med tidspunktet for ændringen. Den nyeste udgave vinder, så to enheder ender med det seneste af hver.
+- Første gang man logger ind i en browser, bruges kontoens udgave, hvis den har en. Browserens egen bliver gemt til side og kan tages i brug under indstillinger, så intet går tabt.
+- Logger en anden konto ind i samme browser, blandes den forrige spillers data ikke ind. Har den spiller ændringer, der ikke nåede serveren, gemmes de til den spiller logger ind igen.
+- Browseren sender højst én gang hvert 10. sekund og altid, når man skifter fane, lukker eller logger ud. Det, der ikke nåede frem, sendes ved næste besøg.
+- Serveren tager kun spillets egne nøgler, højst 240 KB pr. nøgle og 2 MB pr. konto, og kun fra den indloggede konto.
+- Sprogvalget (`curl-lang`) følger browseren og ikke kontoen, så det ikke skifter, når man logger ind.
+
+Online-resultater, Elo, venner og dagens udfordring ligger altid på serveren.
+
 ## Admin og spilletid
 
 Admin-siden ligger på `/admin`. Den viser konti, aktive spillere pr. dag, hvem der er online lige nu, kampe i gang, ratede resultater, dagens udfordring og spilletid pr. spiltype, også singleplayer (hurtig kamp, turnering, karriere, træning og den daglige udfordring), pr. bruger. Tallene kommer fra serverens egne registreringer.

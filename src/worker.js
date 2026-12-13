@@ -41,6 +41,9 @@ const KEY_RE = /^[A-Za-z0-9_-]{43}$/; // the browser's 32-byte PBKDF2 result, ba
 const nameKey = n => n.normalize('NFC').toLowerCase();
 const guestUid=async req=>{const t=cookieOf(req,'cc_g');return t&&KEY_RE.test(t)?'g'+await sha256(t):null;};
 const SESSION_DAYS = 30, ELO_START = 1000, ELO_K = 32;
+// ----- saved games on the account: the browser's save keys, stored as opaque JSON strings with the time they changed
+const SAVE_KEY = /^curl-[A-Za-z0-9_.-]{1,60}$/, SAVE_SKIP = /^curl-(pid|upd|uid|owner|syncd|lang)$|^curl-bak-/;
+const SAVE_VALUE_MAX = 240000, SAVE_QUOTA = 2000000, SAVE_BODY_MAX = 600000, SAVE_KEYS_MAX = 80;
 // ----- play time: active seconds per account, Copenhagen day and kind of play (uid 0 is everyone without an account, as one total)
 const PLAY_KINDS = ['quick', 'tour', 'career', 'train', 'daily', 'local', 'online'], PLAY_MAX = 120, PLAY_KEEP_DAYS = 400;
 let dayFmt = null;
@@ -97,6 +100,8 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS play(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, secs INTEGER NOT NULL, PRIMARY KEY(uid, day, kind))');
     try { this.sql.exec('ALTER TABLE users ADD COLUMN seen INTEGER'); } catch (e) {} // last time the account was in use; already there after the first run
     this.playAt = new Map();   // who reported play time when (account or address), in memory only: caps what a report can add
+    this.sql.exec('CREATE TABLE IF NOT EXISTS saves(uid INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, upd INTEGER NOT NULL, PRIMARY KEY(uid, k))');
+    this.saveAt = new Map();   // when each account last wrote saves, in memory only: one write per 0.8 s
     this.pres = new Map();     // socket -> full presence, in memory only
     this.rate = new Map();     // socket -> token bucket
     this.leases = new Map();
@@ -171,6 +176,12 @@ export class Lobby extends DurableObject {
         const u = await this.userOf(req); if (u) this.touch(u);
         return this.json({ user: u ? this.pub(u) : null, play: u ? this.playOf(u.id) : null, admin: this.isAdmin(u) });
       }
+      if (path === 'save') { // the account's saved games, to put back in a browser
+        const u = await this.userOf(req); if (!u) return this.json({ err: 'unauthenticated' }, 401);
+        const items = {}; let bytes = 0;
+        for (const r of this.sql.exec('SELECT k, v, upd FROM saves WHERE uid = ?', u.id)) { items[r.k] = { v: r.v, upd: r.upd }; bytes += r.v.length; }
+        return this.json({ items, bytes, quota: SAVE_QUOTA });
+      }
       if (path === 'admin') {
         const u = await this.userOf(req);
         if (!u) return this.json({ err: 'unauthenticated' }, 401);
@@ -225,6 +236,7 @@ export class Lobby extends DurableObject {
       else this.sql.exec('DELETE FROM friends WHERE uid=? AND friend=?',u.id,f.id);
       return this.json({ok:true});
     }
+    if (path === 'save') return this.savePost(req);
     if (path === 'play') { // a page reports the active play time it has counted since its last report
       let b; try { const raw = await req.text(); if (raw.length > 512) throw Error(); b = JSON.parse(raw); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
       const s = b && typeof b.secs === 'object' && !Array.isArray(b.secs) ? b.secs : null;
@@ -351,6 +363,43 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM play WHERE day < ?', dayBack(dayOf(now), PLAY_KEEP_DAYS));
   }
 
+  // ----- saved games: a key is replaced only by a newer copy, so two devices end with the newest of each
+  async savePost(req) {
+    const u = await this.userOf(req); if (!u) return this.json({ err: 'unauthenticated' }, 401);
+    const raw = await req.text(); if (raw.length > SAVE_BODY_MAX) return this.json({ err: 'too_large' }, 413);
+    let b; try { b = JSON.parse(raw); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+    const items = b && typeof b.items === 'object' && !Array.isArray(b.items) ? b.items : null;
+    if (!items) return this.json({ err: 'invalid_argument' }, 400);
+    const keys = Object.keys(items), now = Date.now();
+    if (!keys.length || keys.length > SAVE_KEYS_MAX) return this.json({ err: 'invalid_argument' }, 400);
+    for (const k of keys) {
+      const it = items[k];
+      if (!SAVE_KEY.test(k) || SAVE_SKIP.test(k) || !it || typeof it.v !== 'string' || it.v.length > SAVE_VALUE_MAX || !Number.isInteger(it.upd) || it.upd < 1 || it.upd > now + DAY)
+        return this.json({ err: 'invalid_argument', key: k }, 400);
+    }
+    const last = this.saveAt.get(u.id); if (last && now - last < 800) return this.json({ err: 'slow_down' }, 429);
+    this.saveAt.set(u.id, now); if (this.saveAt.size > 5000) this.saveAt.delete(this.saveAt.keys().next().value);
+    const have = {}; let total = 0;
+    for (const r of this.sql.exec('SELECT k, LENGTH(v) AS n, upd FROM saves WHERE uid = ?', u.id)) { have[r.k] = r; total += r.n; }
+    for (const k of keys) if (!have[k] || items[k].upd > have[k].upd) total += items[k].v.length - (have[k] ? have[k].n : 0);
+    if (total > SAVE_QUOTA) return this.json({ err: 'quota', quota: SAVE_QUOTA }, 413);
+    const saved = {}, newer = {};
+    this.ctx.storage.transactionSync(() => {
+      for (const k of keys) {
+        const it = items[k];
+        if (have[k] && have[k].upd >= it.upd) { // the account already has this or a newer copy: the browser should take that one
+          if (have[k].upd > it.upd) newer[k] = this.sql.exec('SELECT v, upd FROM saves WHERE uid = ? AND k = ?', u.id, k).one();
+          else saved[k] = it.upd;
+          continue;
+        }
+        this.sql.exec('INSERT INTO saves(uid, k, v, upd) VALUES (?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, upd = excluded.upd', u.id, k, it.v, it.upd);
+        saved[k] = it.upd;
+      }
+    });
+    this.touch(u);
+    return this.json({ saved, newer, bytes: total });
+  }
+
   // ----- admin: what the club needs to see, from the server's own records
   adminStats() {
     const now = Date.now(), today = dayOf(now), days = []; for (let i = 29; i >= 0; i--) days.push(dayBack(today, i));
@@ -375,7 +424,7 @@ export class Lobby extends DurableObject {
       now, today, kinds: PLAY_KINDS,
       kpi: {
         users: users.length, ranked: users.filter(u => u.games > 0).length, active1: seenIn(1), active7: seenIn(7), active30: seenIn(30),
-        new7: users.filter(u => now - u.created < 7 * DAY).length, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
+        new7: users.filter(u => now - u.created < 7 * DAY).length, saves: q('SELECT COUNT(DISTINCT uid) AS n FROM saves')[0].n, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
         open: st.open || 0, live: st.play || 0, done7: st.done || 0, dailyToday: dt.n, dailyAvg: dt.n ? Math.round(dt.avg) : null,
         online: new Set(socks.map(a => a.authUid).filter(Boolean)).size, onlineAccounts: new Set(socks.map(a => a.acct && a.acct.id).filter(Boolean)).size, inMatch: inMatch.size,
       },
