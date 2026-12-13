@@ -34,6 +34,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(10,16,24,.86);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 #mtoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:rgba(10,16,24,.94);color:#fff;padding:9px 16px;border-radius:999px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none}#mtoast.on{opacity:1}
+.mpanel[hidden]{display:none}.nwait{border-left:6px solid var(--red);padding-top:14px}.nwait .nwk{font-size:12px;font-weight:700;letter-spacing:.08em;color:#ffb3ba;margin:0}.nwait .big{margin:2px 0 6px}
+.nwait .nwd{animation:nwd 1.4s infinite}.nwait .nwd:nth-child(2){animation-delay:.2s}.nwait .nwd:nth-child(3){animation-delay:.4s}
+@keyframes nwd{0%,60%,100%{opacity:.2}30%{opacity:1}}@media(prefers-reduced-motion:reduce){.nwait .nwd{animation:none;opacity:1}}
+.nwait .nwt{font-variant-numeric:tabular-nums;color:#b9c6d6;margin:0 0 10px}.nwait .nws{color:#dfe6ef}
 #over{position:absolute;inset:0;display:none;place-items:start center;overflow-y:auto;padding:8px 0;background:rgba(8,14,22,.55)}
 #over>.card{margin:auto 0} /* centred when it fits; when taller than the sheet it starts at the top and scrolls instead of losing its top */
 #over.on{display:grid}
@@ -558,6 +562,7 @@ const EN_DICT={
 ". Forlæng under Trup, ellers forlader de holdet.":". Extend under Squad, otherwise they leave the team.",
 ". Form skifter fra kamp til kamp og påvirker præcisionen. En skadet spiller kaster og fejer dårligere, så ryk en reserve op. Kontrakter forlænges, mens du planlægger sæsonen; spillere uden kontrakt forlader holdet ved sæsonstart. Salg giver halvdelen af værdien. Lønnen følger evnerne og stiger, når spilleren bliver bedre.":". Form changes from match to match and affects accuracy. An injured player throws and sweeps worse, so move up a reserve. Contracts are extended while you plan the season; players without a contract leave the team at the start of the season. Selling gives half the value. Wages follow ability and rise as the player improves.",
 ". Ingen skin: puljen ruller videre og er nu":". No skin: the pot carries over and is now",
+". Kampen starter.":". The match is starting.",
 ". Kampen tæller på leaderboardet, hvis din modstander også er logget ind.":". The match counts on the leaderboard if your opponent is also logged in.",
 ". Lønnen betales ved sæsonstart.":". The wages are paid at the start of the season.",
 ". Nu":". Now",
@@ -608,6 +613,7 @@ const EN_DICT={
 "Anne Skov":"Anne Skov",
 "Annullér":"Cancel",
 "Annullér den eksisterende kamp først":"Cancel the existing match first",
+"Annullér kampen":"Cancel the match",
 "Anton Hede":"Anton Hede",
 "April":"April",
 "Arenaen":"Arena",
@@ -638,6 +644,7 @@ const EN_DICT={
 "Blank ende: hammeren bliver":"Blank end: the hammer stays",
 "Blank ende: hammeren skifter":"Blank end: the hammer changes hands",
 "Blank enden":"Blank the end",
+"Bliv i lobbyen. Går du ud herfra, bliver kampen annulleret.":"Stay in the lobby. If you leave it, the match is cancelled.",
 "Bliv på denne skærm, eller send din ven et link. Private kampe er skjult fra den offentlige lobby.":"Stay on this screen, or send your friend a link. Private matches are hidden from the public lobby.",
 "Bonus hvis målet nås":"Bonus if the goal is reached",
 "Breddehold":"Grassroots team",
@@ -676,10 +683,12 @@ const EN_DICT={
 "Cup-system":"Knockout",
 "Curl":"Curl",
 "Curl rundt om den gule guard, og gem dig bag den, gerne tæt på knappen. Guarden må ikke slås ud.":"Curl around the yellow guard and hide behind it, ideally close to the button. The guard must not be knocked out.",
+"Curler":"Curler",
 "Curler nedad":"Curls down",
 "Curler opad":"Curls up",
 "Curling Club Odin":"Curling Club Odin",
 "Curlingbanen set ovenfra":"The curling sheet seen from above",
+"DIN KAMP ER OPRETTET":"MATCH CREATED",
 "Da du loggede ind, havde din konto allerede gemte spil, så de blev brugt. Denne browsers egne er gemt til side.":"When you logged in, your account already had saved games, so those were used. This browser's own are set aside.",
 "Dagens bedste":"Today's best",
 "Dagens liste kræver, at spillet kører fra sin egen server.":"Today's list needs the game to run from its own server.",
@@ -694,6 +703,7 @@ const EN_DICT={
 "De andre hold samler også point i sæsonens turneringer.":"The other teams also collect points in the season's tournaments.",
 "De fire øverste spiller: lead kaster sten 1–2, second 3–4, third 5–6 og skip 7–8. Klik på et tal for at træne evnen:":"The top four play: the lead throws stones 1–2, second 3–4, third 5–6 and the skip 7–8. Click a number to train that ability:",
 "Defensiv":"Defensive",
+"Del invitationslink":"Share invitation link",
 "Del resultatet":"Share result",
 "Deltag via invitation":"Join via invitation",
 "Delvist skjult bag guarden.":"Partly hidden behind the guard.",
@@ -750,6 +760,7 @@ const EN_DICT={
 "Draw, guard, takeout":"Draw, guard, takeout",
 "Driften koster":"Running costs",
 "Du":"You",
+"Du bliver sat sammen med en spiller tæt på din Elo, så snart en er klar.":"You'll be matched with a player close to your Elo as soon as one is ready.",
 "Du er bagud: læg guards og skab trafik, du har brug for flere point.":"You are behind: place guards and create traffic, you need more points.",
 "Du er kvalificeret til":"You have qualified for",
 "Du er kvalificeret til næste sæsons EM.":"You have qualified for next season's Europeans.",
@@ -1083,6 +1094,7 @@ const EN_DICT={
 "Indefra ↻":"In-turn ↻",
 "Indstillinger":"Settings",
 "Ingen aftale endnu.":"No deal yet.",
+"Ingen andre har spillet åbent lige nu, så send et link til en ven.":"Nobody else has the game open right now, so send a link to a friend.",
 "Ingen andre har spillet åbent lige nu.":"Nobody else has the game open right now.",
 "Ingen beskeder endnu.":"No messages yet.",
 "Ingen er på listen endnu i dag.":"Nobody is on the list yet today.",
@@ -1123,10 +1135,12 @@ const EN_DICT={
 "Kampen er allerede taget":"The match has already been taken",
 "Kampen er blevet slettet":"The match has been deleted",
 "Kampen er gemt under Statistik i menuen.":"The match is saved under Statistics in the menu.",
+"Kampen er privat. Kun dem, der får invitationslinket, kan deltage.":"The match is private. Only people with the invitation link can join.",
 "Kampen er slut":"Match over",
 "Kampen kunne ikke annulleres. Den er måske allerede startet.":"The match could not be cancelled. It may already have started.",
 "Kampen kunne ikke oprettes. Prøv igen.":"The match could not be created. Try again.",
 "Kampen kunne ikke tilsluttes. Prøv igen.":"Could not join the match. Try again.",
+"Kampen står under Åbne kampe hos alle andre og starter af sig selv, når nogen tager den.":"Everyone else sees it under Open matches, and it starts by itself when someone takes it.",
 "Kampene kan ikke hentes endnu. Der forsøges stadig.":"The matches can't be loaded yet. Still trying.",
 "Kampens spiller:":"Player of the match:",
 "Kampforløb":"Match log",
@@ -1279,6 +1293,8 @@ const EN_DICT={
 "Mixed doubles: ingen sten må slås ud før den fjerde sten. Stenene lægges tilbage":"Mixed doubles: no stone may be knocked out before the fourth stone. The stones are put back",
 "Mod computeren":"Against the computer",
 "Modstander":"Opponent",
+"Modstander fundet!":"Opponent found!",
+"Modstander fundet:":"Opponent found:",
 "Modstanderen er til stede":"The opponent is here",
 "Modstanderen har ikke spillet åbent lige nu":"The opponent doesn't have the game open right now",
 "Modstanderen ligger åbent":"The opponent is lying open",
@@ -1512,7 +1528,6 @@ const EN_DICT={
 "Skoleholdet":"The School Team",
 "Skotland":"Scotland",
 "Skriv 3–8 navne. I spiller ved samme skærm, og stillingen gemmes.":"Write 3–8 names. You play on the same screen, and the standings are saved.",
-"Skriv dit navn først":"Write your name first",
 "Skriv en besked…":"Write a message…",
 "Skriv mindst":"Write at least",
 "Skub din egen guard ind i huset, helst helt ind til knappen.":"Push your own guard into the house, ideally right onto the button.",
@@ -1533,6 +1548,7 @@ const EN_DICT={
 "Smukt indlæg af {n}.":"Beautiful shot by {n}.",
 "Solide over hele linjen, uden store svagheder.":"Solid across the board, without big weaknesses.",
 "Sommer Open":"Summer Open",
+"Spil curling mod mig i The Curling Club":"Play curling against me in The Curling Club",
 "Spil det:":"Play it:",
 "Spil enden uden hjælp. Tryk \"Spørg træneren\", hvis du er i tvivl.":"Play the end without help. Press \"Ask the coach\" if you are unsure.",
 "Spil kampen":"Play the match",
@@ -1612,6 +1628,7 @@ const EN_DICT={
 "Sæson":"Season",
 "Sæsonens mål":"Season goals",
 "Sæsonranglisten kunne ikke hentes.":"The season standings could not be loaded.",
+"Søger en modstander efter Elo":"Finding an opponent by Elo",
 "Sølv":"Silver",
 "Søndagsholdet":"Søndagsholdet",
 "Søren Fabricius":"Søren Fabricius",
@@ -1723,6 +1740,7 @@ const EN_DICT={
 "Uden hammer: tving modstanderen til kun at score 1.":"Without the hammer: force the opponent to score only 1.",
 "Udfordr":"Challenge",
 "Udfordring sendt til":"Challenge sent to",
+"Udfordringen er sendt. Kampen starter af sig selv, når den bliver taget imod.":"Your challenge is sent. The match starts by itself when it's accepted.",
 "Udfordringen kunne ikke oprettes":"The challenge could not be created",
 "Udløbet":"Expired",
 "Udmattet":"Exhausted",
@@ -1739,7 +1757,10 @@ const EN_DICT={
 "Vennerturnering":"Friends tournament",
 "Vent på forbindelse":"Wait for the connection",
 "Vent på forbindelsen til serveren":"Wait for the connection to the server",
-"Venter på en modstander…":"Waiting for an opponent…",
+"Venter på en modstander":"Waiting for an opponent",
+"Venter på modstander":"Waiting for opponent",
+"Venter på svar":"Waiting for an answer",
+"Ventet":"Waited",
 "Verdensmesterskabet":"World Championship",
 "Videre":"Continue",
 "Videre med de fire":"Continue with these four",
@@ -1790,7 +1811,9 @@ const EN_DICT={
 "af 3":"of 3",
 "af 3 stjerner":"of 3 stars",
 "af 8:":"of 8:",
+"anden har spillet åbent lige nu.":"other player has the game open right now.",
 "andre forbindelser":"other connections",
+"andre har spillet åbent lige nu.":"other players have the game open right now.",
 "at du nåede EM-finalen sidste sæson":"that you reached the European final last season",
 "at du vandt DM sidste sæson":"that you won the Danish Championship last season",
 "avanceret fejning":"advanced sweeping",
@@ -1834,6 +1857,7 @@ const EN_DICT={
 "forsøg":"attempts",
 "forsøg tilbage · bedst":"attempts left · best",
 "forsøg, og det bedste tæller. Stjerner giver 40, 70 eller 90 point, og præcision op til 10 point mere. Alle får de samme sten og de samme små unøjagtigheder i kastene i dag, så sigte, vægt og fejning afgør det. Træneren er ikke med.":"attempts, and the best one counts. Stars give 40, 70 or 90 points, and precision up to 10 points more. Everyone gets the same stones and the same small inaccuracies in the throws today, so aim, weight and sweeping decide it. The coach is not part of it.",
+"fra":"from",
 "før":"before",
 "før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.":"before stone 6 of the end, the opponent's stones in the free guard zone may not be knocked out of play. If that happens, the delivered stone is removed and the others are put back.",
 "før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.":"before stone 6, an opponent's guard touching the centre line may not be moved off the centre line either. In the game the stones are put back.",
@@ -3701,7 +3725,7 @@ const clean=(v,d)=>(String(v||'').replace(/[<>&"']/g,'').trim().slice(0,18))||d;
 const sum=a=>a.reduce((x,y)=>x+(y||0),0);
 function showMenu(scr,inGame){if(!inGame)saveApplyDeferred();$('endScr').hidden=true;A.menu=true;A.menuScr=scr;A.menuInGame=!!inGame;A.arm=false;$('menu').hidden=false;renderMenu();scrollTo(0,0);}
 function hideMenu(){netDropWait();A.menu=false;$('menu').hidden=true;}
-function netDropWait(){if(!NET.wait)return;const id=NET.wait;NET.wait=null;if(NET.db)NET.db.doc('matches/'+id).delete().catch(()=>{});}
+function netDropWait(){if(!NET.wait)return;const id=NET.wait;NET.wait=null;netWaitRoom(0);if(NET.db)NET.db.doc('matches/'+id).delete().catch(()=>{});}
 function liveG(mode){const g=store.get('curl-G-'+mode,null);return g&&!g.over?g:null;}
 function leaveGame(){
   A.hold=null;
@@ -4547,7 +4571,7 @@ const netMine=d=>!!d.host&&(d.host.uid===NET.uid||(!!d.guest&&d.guest.uid===NET.
 const netFresh=d=>Date.now()-(d.upd||0)<3*3600e3;
 function netListChanged(){
   if(!NET.wait&&!NET.id&&A.menu&&A.menuScr==='online'){const d=NET.list.find(x=>x.st==='open'&&x.host&&(NET.own?x.host.uid===NET.uid:x.host.pid===NET.pid)&&netFresh(x));if(d)NET.wait=d.id;} // back after a reload: keep waiting for the match this tab opened
-  if(NET.wait){const d=NET.list.find(x=>x.id===NET.wait);if(d&&d.st==='play'&&d.g){NET.wait=null;netEnter(d,'r');return;}}
+  if(NET.wait){const d=NET.list.find(x=>x.id===NET.wait);if(d&&d.st==='play'&&d.g){NET.wait=null;netWaitRoom(0);netEnter(d,'r');netFound(d);return;}}
   netRefresh();
 }
 // ----- lobby
@@ -4562,9 +4586,9 @@ async function netRematch(){
   }catch(e){toast(_t('Kunne ikke starte revanche. Prøv igen.'),3500);}finally{NET.rematchBusy=false;}
 }
 function netMenu(){
-  return _t('<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>')+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+_t('</b><span>Elo</span></div><div><b>')+(ACC.user.rank?'#'+ACC.user.rank:'–')+_t('</b><span>Placering</span></div><div><b>')+ACC.user.games+_t('</b><span>Kampe</span></div><div><b>')+ACC.user.wins+_t('</b><span>Sejre</span></div></div>'):_t('<p>Spil som gæst eller log ind for at få Elo.</p>'))+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?_t('Leaderboard og min profil'):_t('Leaderboard · Log ind / Opret konto'))+'</button>':'')+_t('</div><div class="mpanel"><h3>Opret en kamp</h3>')+(inClaude()?_t('<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>'):'')
+  return _t('<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>')+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+_t('</b><span>Elo</span></div><div><b>')+(ACC.user.rank?'#'+ACC.user.rank:'–')+_t('</b><span>Placering</span></div><div><b>')+ACC.user.games+_t('</b><span>Kampe</span></div><div><b>')+ACC.user.wins+_t('</b><span>Sejre</span></div></div>'):_t('<p>Spil som gæst eller log ind for at få Elo.</p>'))+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?_t('Leaderboard og min profil'):_t('Leaderboard · Log ind / Opret konto'))+'</button>':'')+_t('</div><div id="netWait"></div><div class="mpanel" id="nCreate"><h3>Opret en kamp</h3>')+(inClaude()?_t('<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>'):'')
     +(ACC.user?_t('<p>Du spiller som <b>')+esc(ACC.user.name)+_t('</b> · Elo ')+ACC.user.elo+_t('. Kampen tæller på leaderboardet, hvis din modstander også er logget ind.</p>')
-      :_t('<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="')+esc(store.get('curl-nick','')||'')+'"></div>')
+      :_t('<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="')+esc(netGuestNick())+'"></div>')
     +_t('<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>')
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+_t('> Avanceret fejning for begge</label>')
     +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div id="netBox"></div>'+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+(accOK()?_t('<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'');
@@ -4586,7 +4610,7 @@ async function netFriendsLoad(){
 async function netChallenge(name){
   if(NET.busy||NET.wait){toast(_t('Annullér den eksisterende kamp først'),3000);return;}
   if(!NET.ws||!NET.connected){toast(_t('Vent på forbindelse'),3000);return;}
-  NET.busy=true;try{const r=await NET.ws.req({t:'challenge',name,rated:!!$('nRated')?.checked});if(A.menu&&A.menuScr==='online'){NET.wait=r.id;netRefresh();toast(_t('Udfordring sendt til ')+name,3000);}}catch(e){toast(_t('Udfordringen kunne ikke oprettes'),3000);}finally{NET.busy=false;}
+  NET.busy=true;try{const r=await NET.ws.req({t:'challenge',name,rated:!!$('nRated')?.checked});if(A.menu&&A.menuScr==='online'){NET.wait=r.id;NET.waitWho={id:r.id,name};netRefresh();toast(_t('Udfordring sendt til ')+name,3000);}}catch(e){toast(_t('Udfordringen kunne ikke oprettes'),3000);}finally{NET.busy=false;}
 }
 async function netLeaderboardPreview(){
   const box=$('netTop');if(!box)return;
@@ -4605,34 +4629,68 @@ function netRefresh(){
     h+='<div class="onlineStatus" role="status">'+(NET.own&&!NET.connected?_t('◌ Genopretter forbindelse…'):_t('● Forbundet'))+' · '+others.filter(p=>!p.isMe).length+_t(' andre forbindelser</div>');
     if(NET.invite&&!NET.wait)h+=_t('<div class="mpanel"><h3>Invitation til en kamp</h3><button class="btn primary" id="nInviteJoin">Deltag via invitation</button></div>');
     if(NET.canWrite===false)h+=_t('<div class="mpanel"><p><b>Du har kun læseadgang.</b> Ejeren af siden skal give dig lov til at bidrage, før du kan oprette eller deltage i kampe.</p></div>');
-    if(NET.wait)h+=_t('<div class="mpanel"><p class="big">Venter på en modstander…</p><p>Bliv på denne skærm, eller send din ven et link. Private kampe er skjult fra den offentlige lobby.</p>')+(NET.own?_t('<button class="btn primary" id="nShare">Kopiér invitationslink</button>'):'')+_t('<button class="btn" id="nCancel">Annullér</button></div>');
     const hostHere=d=>!NET.room||NET.peers.some(p=>!p.isMe&&p.presence&&(NET.own?p.by===d.host.uid:p.presence.pid===d.host.pid)); // a host who closed the game can't start the match
     const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&(!NET.own||d.host.uid!==NET.uid)&&(d.targetUid===NET.uid||d.targetAccount||hostHere(d))),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
-    const cf=d=>(d.cfg?.rated?_t('Rated'):_t('Casual'))+(d.cfg?.private?_t(' · Privat'):'')+' · '+(d.cfg&&d.cfg.form==='md'?_t('Mixed doubles'):d.cfg&&d.cfg.form==='skins'?_t('Skins'):_t('Almindelig'))+' · '+((d.cfg&&d.cfg.ends)|0)+_t(' ender · ')+(d.cfg&&d.cfg.adv===false?_t('simpel fejning'):_t('avanceret fejning'));
+    const cf=netCf;
     h+=_t('<h3>Åbne kampe</h3>')+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+_t('"><b>Spil mod ')+esc(strip(d.host.nick||_t('Spiller')))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?_t(' · oprettet af dig på en anden enhed'):'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?_t('Ingen åbne kampe lige nu.'):NET.slow?_t('Kampene kan ikke hentes endnu. Der forsøges stadig.'):_t('Henter kampe…'))+'</p></div>');
     if(mine.length)h+=_t('<h3>Dine kampe</h3><div class="mlist">')+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
       return'<div class="mpanel"><p><b>'+esc(strip(d.host.nick))+' '+sc('r')+' – '+sc('y')+' '+esc(strip(d.guest.nick))+'</b> · '+cf(d)+'</p><button class="btn primary" data-nr="'+esc(d.id)+_t('">Fortsæt</button>')+(NET.own?'':'<button class="btn" data-nd="'+esc(d.id)+_t('">Slet kampen</button>'))+'</div>';}).join('')+'</div>';
     if(NET.own){const watch=NET.list.filter(d=>d.st==='play'&&!d.cfg?.private&&!netMine(d)&&d.g);h+=_t('<h3>Følg en kamp</h3>')+(watch.length?'<div class="mlist">'+watch.map(d=>'<button class="mcard" data-watch="'+esc(d.id)+'"><b>'+esc(d.host.nick)+_t(' mod ')+esc(d.guest.nick)+'</b><span>'+cf(d)+_t(' · Se stilling og sten efter hvert kast</span></button>')).join('')+'</div>':_t('<div class="mpanel"><p>Ingen offentlige kampe at følge lige nu.</p></div>'));}
     h+='<p style="margin:12px 0 0;font-size:14px">'+(NET.room?(others.length?_t('Har spillet åbent lige nu: ')+others.map(p=>esc(strip(p.presence&&p.presence.nick||_t('en spiller')))).join(', ')+'.':_t('Ingen andre har spillet åbent lige nu.')):'')+'</p>';
   }
+  netWaitRoom(others.filter(p=>!p.isMe).length);
   if(box._h===h)return;box._h=h;box.innerHTML=h; // only touch the list when it really changed, so buttons don't move under a click
   const on=(sel,f)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b));
-  on('#nCancel',async()=>{const id=NET.wait;if(!id)return;try{await NET.db.doc('matches/'+id).delete();if(NET.wait===id)NET.wait=null;netRefresh();}catch(e){toast(_t('Kampen kunne ikke annulleres. Den er måske allerede startet.'),3000);}});
   on('#nRetry',()=>{NET.err='';netInit();netRefresh();});
-  on('#nShare',async()=>{const u=new URL(location.href);u.searchParams.set('match',NET.wait);try{await navigator.clipboard.writeText(u.href);toast(_t('Invitationslink kopieret'),2500);}catch(e){window.prompt(_t('Kopiér invitationslinket'),u.href);}});
   on('#nInviteJoin',()=>{const id=NET.invite;if(id)netJoin(id);});
   on('[data-nj]',b=>netJoin(b.dataset.nj));
   on('[data-watch]',b=>{const d=NET.list.find(x=>x.id===b.dataset.watch);if(d&&!d.cfg?.private&&d.st==='play')netEnter(d,'spectator');});
   on('[data-nr]',b=>{const d=NET.list.find(x=>x.id===b.dataset.nr);if(!d)return;const s=netSideOf(d);if(s)netEnter(d,s);else netPick(d);});
   on('[data-nd]',b=>{if(b.dataset.arm){NET.db.doc('matches/'+b.dataset.nd).delete().catch(()=>{});}else{b.dataset.arm=1;b.textContent=_t('Tryk igen for at slette');}});
 }
+// ----- the waiting room: once a match is made, the form gives way to one clear panel saying what happens next
+const netCf=d=>(d.cfg?.rated?_t('Rated'):_t('Casual'))+(d.cfg?.private?_t(' · Privat'):'')+' · '+(d.cfg&&d.cfg.form==='md'?_t('Mixed doubles'):d.cfg&&d.cfg.form==='skins'?_t('Skins'):_t('Almindelig'))+' · '+((d.cfg&&d.cfg.ends)|0)+_t(' ender · ')+(d.cfg&&d.cfg.adv===false?_t('simpel fejning'):_t('avanceret fejning'));
+const TITLE=document.title;let netWaitT=0;
+function netTitle(t){document.title=t?t+' · '+TITLE:TITLE;}
+function netWaitRoom(nOthers){
+  const box=$('netWait'),form=$('nCreate');if(!box)return;
+  if(!NET.wait){if(box._h){box._h='';box.innerHTML='';netTitle('');}if(form)form.hidden=false;clearInterval(netWaitT);netWaitT=0;return;}
+  const d=NET.list.find(x=>x.id===NET.wait)||null,c=(d&&d.cfg)||{},who=NET.waitWho&&NET.waitWho.id===NET.wait?NET.waitWho.name:'',dots='<span class="nwd">.</span><span class="nwd">.</span><span class="nwd">.</span>';
+  const title=c.queue?_t('Søger en modstander efter Elo'):who||d&&d.targetAccount?_t('Venter på svar')+(who?_t(' fra ')+esc(who):''):_t('Venter på en modstander');
+  const how=c.queue?_t('Du bliver sat sammen med en spiller tæt på din Elo, så snart en er klar.')
+    :who||d&&d.targetAccount?_t('Udfordringen er sendt. Kampen starter af sig selv, når den bliver taget imod.')
+    :c.private?_t('Kampen er privat. Kun dem, der får invitationslinket, kan deltage.')
+    :_t('Kampen står under Åbne kampe hos alle andre og starter af sig selv, når nogen tager den. ')+(nOthers?nOthers+(nOthers===1?_t(' anden har spillet åbent lige nu.'):_t(' andre har spillet åbent lige nu.')):_t('Ingen andre har spillet åbent lige nu, så send et link til en ven.'));
+  const h='<div class="mpanel nwait"><p class="nwk">'+_t('DIN KAMP ER OPRETTET')+'</p><p class="big" role="status">'+title+dots+'</p>'+(d?'<p class="nws">'+_t('Du spiller som <b>')+esc(strip(d.host.nick))+'</b> · '+netCf(d)+'</p>':'')
+    +'<p>'+how+'</p><p class="nwt" aria-hidden="true">'+_t('Ventet ')+'<span id="nWaitT">0:00</span></p>'
+    +(NET.own&&!c.queue?'<button class="btn primary" id="nShare">'+(navigator.share?_t('Del invitationslink'):_t('Kopiér invitationslink'))+'</button>':'')+'<button class="btn" id="nCancel">'+_t('Annullér kampen')+'</button>'
+    +'<p class="sub" style="margin:10px 0 0">'+_t('Bliv i lobbyen. Går du ud herfra, bliver kampen annulleret.')+'</p></div>';
+  if(form)form.hidden=true;netTitle('⏳ '+_t('Venter på modstander'));
+  if(box._h===h)return;const fresh=!box._h;box._h=h;box.innerHTML=h;
+  if(!NET.waitAt||NET.waitAt.id!==NET.wait)NET.waitAt={id:NET.wait,t:Date.now()};
+  const tick=()=>{const e=$('nWaitT');if(!e||!NET.wait){clearInterval(netWaitT);netWaitT=0;return;}const s=Math.floor((Date.now()-NET.waitAt.t)/1000);e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+  tick();if(!netWaitT)netWaitT=setInterval(tick,1000);
+  if(fresh)box.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  $('nCancel').onclick=async()=>{const id=NET.wait;if(!id)return;try{await NET.db.doc('matches/'+id).delete();if(NET.wait===id)NET.wait=null;netRefresh();}catch(e){toast(_t('Kampen kunne ikke annulleres. Den er måske allerede startet.'),3000);}};
+  const sh=$('nShare');if(sh)sh.onclick=async()=>{const u=new URL(location.href);u.searchParams.set('match',NET.wait);
+    if(navigator.share){try{await navigator.share({title:TITLE,text:_t('Spil curling mod mig i The Curling Club'),url:u.href});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    try{await navigator.clipboard.writeText(u.href);toast(_t('Invitationslink kopieret'),2500);}catch(e){window.prompt(_t('Kopiér invitationslinket'),u.href);}};
+}
+function netFound(d){ // someone took the match: tell the host even if this tab is in the background
+  netTitle('● '+_t('Modstander fundet!'));const back=()=>{if(!document.hidden){setTimeout(()=>{if(document.title.startsWith('●'))netTitle('');},2500);document.removeEventListener('visibilitychange',back);}};
+  document.addEventListener('visibilitychange',back);back();
+  try{navigator.vibrate&&navigator.vibrate([120,60,120]);}catch(e){}
+  const c=AU.ctx;if(c&&$('soundOn').checked)try{const t=c.currentTime;for(const[f,at]of[[660,0],[880,0.16]]){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+at);g.gain.exponentialRampToValueAtTime(0.25,t+at+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+at+0.3);o.connect(g);g.connect(c.destination);o.start(t+at);o.stop(t+at+0.32);}}catch(e){}
+  setTimeout(()=>toast(_t('Modstander fundet: ')+strip((d.guest&&d.guest.nick)||_t('Spiller'))+_t('. Kampen starter.'),3200),300);
+}
 function netPick(d){ // same account on both sides (two tabs or devices): ask which side this one plays
   const box=$('netBox');box._h=null;box.innerHTML=_t('<div class="mpanel"><p>Du er med på begge sider af denne kamp. Hvilken side spiller du her?</p><button class="btn primary" id="nR">Rød: ')+esc(strip(d.host.nick))+_t('</button><button class="btn" id="nY">Gul: ')+esc(strip(d.guest.nick))+'</button></div>';
   $('nR').onclick=()=>netEnter(d,'r');$('nY').onclick=()=>netEnter(d,'y');
 }
-function netNick(){if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});return true;}const nk=$('nNick');if(nk){NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);}if(!NET.nick){toast(_t('Skriv dit navn først'),2500);if(nk)nk.focus();return false;}netPres({nick:NET.nick});return true;}
+function netGuestNick(){let n=clean(store.get('curl-nick',''),'');if(!n){n=_t('Curler')+' '+(1000+Math.floor(Math.random()*9000));store.set('curl-nick',n);}return n;} // a guest who writes nothing plays as "Curler 4821": the same word in Danish and English, so both players see the same name
+function netNick(){if(ACC.user){NET.nick=ACC.user.name;netPres({nick:NET.nick});return true;}const nk=$('nNick');if(nk){NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);}if(!NET.nick){NET.nick=netGuestNick();if(nk)nk.value=NET.nick;}netPres({nick:NET.nick});return true;}
 async function netCreate(quick=false){
-  await netInit();if(!NET.ready||(NET.own&&!NET.connected)){netRefresh();toast(_t('Vent på forbindelsen til serveren'),2500);return;}if(NET.wait){toast(_t('Du venter allerede på en modstander. Annullér kampen for at oprette en ny.'),3500);return;}if(!netNick()||NET.busy)return;NET.busy=true;const btn=$('nNew');if(btn)btn.disabled=true;
+  auInit();await netInit();if(!NET.ready||(NET.own&&!NET.connected)){netRefresh();toast(_t('Vent på forbindelsen til serveren'),2500);return;}if(NET.wait){toast(_t('Du venter allerede på en modstander. Annullér kampen for at oprette en ny.'),3500);return;}if(!netNick()||NET.busy)return;NET.busy=true;const btn=$('nNew');if(btn)btn.disabled=true;
   const ref=NET.db.collection('matches').doc(),cfg=quick?{ends:4,form:'std',adv:true,rated:true,private:false,queue:true}:{ends:+$('nEnds').value,form:$('nForm').value,adv:$('nAdv').checked,rated:!!$('nRated')?.checked,private:!!$('nPrivate')?.checked,queue:false};
   try{const result=await ref.set({v:NET.own?2:1,st:'open',host:netMe(),guest:null,cfg,g:null,seq:0,op:NET.own?crypto.randomUUID():NET.pid+Date.now(),upd:Date.now()});if(!A.menu||A.menuScr!=='online'){if(!result?.matchId)await ref.delete();return;}if(result?.matchId){NET.busy=false;await netJoin(result.matchId);return;}NET.wait=ref.id;netListChanged();}
   catch(e){toast(_t('Kampen kunne ikke oprettes. Prøv igen.'),4000);}finally{NET.busy=false;if(btn)btn.disabled=false;}
