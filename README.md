@@ -31,6 +31,17 @@ Domænet skal styres via Cloudflare (gratis). Tilføj det derefter under Workers
 
 Durable Objects på gratisplanen har bl.a. 100.000 forespørgsler om dagen og 5 GB lager. Overskrides en grænse, fejler online kamp resten af døgnet (nulstilles kl. 01 dansk tid). Til en vennegruppe er det rigeligt. Se Cloudflares side om priser for Durable Objects for de præcise tal.
 
+## Sprog
+
+Spillet er på engelsk som standard. Øverst til højre på forsiden og under Indstillinger kan man skifte mellem English og Dansk; valget gemmes i browseren, og siden genindlæses i det nye sprog.
+
+Koden er skrevet med danske tekster. Alt, hvad en spiller kan se, går gennem `_t('…')`, som slår den engelske tekst op i `EN_DICT` øverst i `public/index.html` (én tekst pr. linje). Navne på spillere, klubber og sponsorer oversættes ikke.
+
+- Ny tekst i spillet: skriv den på dansk, og kør `npm run i18n -- wrap`. Det pakker nye tekster ind i `_t()` og viser dem, der mangler en engelsk oversættelse i `EN_DICT`.
+- `npm test` fejler, hvis en tekst ikke er pakket ind eller mangler engelsk.
+- Kode, der genkender et skud på dets navn (fx `/Dobbelt|Double/`), skal kende begge sprog, fordi navnene også gemmes i gamle kampe.
+- Beskeder, der allerede er gemt (kamplog, karrierenyheder), står i det sprog, de blev skrevet i.
+
 ## Godt at vide
 
 - Login er frivilligt. Uden login kendes spillere på et tilfældigt id i deres browser, og alle med adressen kan oprette og deltage i kampe.

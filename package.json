@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test tests/match-policy.test.mjs"
+    "test": "node --test tests/match-policy.test.mjs tests/i18n.test.mjs",
+    "i18n": "node tools/i18n/i18n.mjs"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "wrangler": "^4.0.0"
   }
 }
