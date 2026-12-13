@@ -532,7 +532,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <div class="mhead"><svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="17" ry="9" fill="#0b2a5e"/><ellipse cx="20" cy="24" rx="17" ry="9" fill="#9aa3ad"/><ellipse cx="20" cy="22" rx="12" ry="6" fill="#d62839"/><rect x="13" y="12" width="14" height="6" rx="3" fill="#fff"/><rect x="17" y="15" width="6" height="7" fill="#fff"/></svg><h1>The Curling Club</h1></div>
   <div id="menuBody"></div>
   <div id="setPanel" hidden><button class="mback" id="setBack">← Tilbage</button><h2>Indstillinger</h2><div class="mpanel"><div class="langRow"><span>Sprog</span><div class="langSw" role="group" aria-label="Language / Sprog"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="da" lang="da">Dansk</button></div></div>
-        <div class="chks"><label class="chk"><input type="checkbox" id="showPath" checked> Vis forventet bane</label><label class="chk"><input type="checkbox" id="advSw" checked> Avanceret fejning</label><label class="chk"><input type="checkbox" id="skipView" checked> Skippens udsyn</label><label class="chk"><input type="checkbox" id="skipCalls" checked> Skippens råb</label><label class="chk"><input type="checkbox" id="soundOn" checked> Lydeffekter</label><label class="chk"><input type="checkbox" id="musicOn" checked> Musik</label><label class="chk"><input type="checkbox" id="timingOn"> Kast med timing</label><label class="chk"><input type="checkbox" id="clockOn"> Tænketid (2½ min. pr. ende)</label><label class="chk"><input type="checkbox" id="lsdOn" checked> Last Stone Draw før kampen</label><label class="chk"><input type="checkbox" id="iceOn" checked> Isen slides i løbet af kampen</label>
+        <div class="chks"><label class="chk"><input type="checkbox" id="showPath" checked> Vis forventet bane</label><label class="chk"><input type="checkbox" id="advSw" checked> Avanceret fejning</label><label class="chk"><input type="checkbox" id="skipView" checked> Skippens udsyn</label><label class="chk"><input type="checkbox" id="skipCalls" checked> Skippens råb</label><label class="chk"><input type="checkbox" id="nearMiss" checked> Slowmotion når en sten snitter forbi</label><label class="chk"><input type="checkbox" id="soundOn" checked> Lydeffekter</label><label class="chk"><input type="checkbox" id="musicOn" checked> Musik</label><label class="chk"><input type="checkbox" id="timingOn"> Kast med timing</label><label class="chk"><input type="checkbox" id="clockOn"> Tænketid (2½ min. pr. ende)</label><label class="chk"><input type="checkbox" id="lsdOn" checked> Last Stone Draw før kampen</label><label class="chk"><input type="checkbox" id="iceOn" checked> Isen slides i løbet af kampen</label>
           <label class="chk" for="skipMode">Skippens udsyn vises <select id="skipMode" style="width:auto;min-height:40px"><option value="eye">Fra skippens plads</option><option value="top">Oppefra</option></select></label>
           <label class="chk" for="camSel">Kamera under kastet <select id="camSel" style="width:auto;min-height:40px"><option value="top">Oppefra</option><option value="3d">Tv-kamera bag stenen</option></select></label>
           <label class="chk" for="slowSel">Efter hoglinjen <select id="slowSel" style="width:auto;min-height:40px"><option value="3">Normal fart</option><option value="1.5">Slowmotion ×1,5</option><option value="1">Realtid ×1</option><option value="0.6">Ekstra langsom</option></select></label></div>
@@ -1609,6 +1609,7 @@ const EN_DICT={
 "Slet beskeden fra":"Delete the message from",
 "Slet kampen":"Delete the match",
 "Slip!":"Release!",
+"Slowmotion når en sten snitter forbi":"Slow motion when a stone slips past",
 "Slowmotion ×1,5":"Slow motion ×1.5",
 "Slå den gule sten ud af spil. Bonus: din sten bliver i huset.":"Knock the yellow stone out of play. Bonus: your stone stays in the house.",
 "Slå den gule sten ud, og bliv selv i huset, gerne tæt på knappen.":"Knock the yellow stone out, and stay in the house yourself, ideally close to the button.",
@@ -1821,6 +1822,7 @@ const EN_DICT={
 "Udmattet":"Exhausted",
 "Udvikling i truppen":"Development in the squad",
 "Udvikling:":"Development:",
+"Uff! Kun":"Phew! Only",
 "Uha!":"Oops!",
 "Ungdomstræner":"Youth coach",
 "Ur":"Clock",
@@ -1940,6 +1942,7 @@ const EN_DICT={
 "forsøg tilbage · bedst":"attempts left · best",
 "forsøg, og det bedste tæller. Stjerner giver 40, 70 eller 90 point, og præcision op til 10 point mere. Alle får de samme sten og de samme små unøjagtigheder i kastene i dag, så sigte, vægt og fejning afgør det. Træneren er ikke med.":"attempts, and the best one counts. Stars give 40, 70 or 90 points, and precision up to 10 points more. Everyone gets the same stones and the same small inaccuracies in the throws today, so aim, weight and sweeping decide it. The coach is not part of it.",
 "fra":"from",
+"fra stenen":"from the stone",
 "før":"before",
 "før sten 6 i enden må modstanderens sten i frizonen ikke slås ud af spil. Sker det, fjernes den kastede sten, og de andre lægges tilbage.":"before stone 6 of the end, the opponent's stones in the free guard zone may not be knocked out of play. If that happens, the delivered stone is removed and the others are put back.",
 "før sten 6 må en modstanders guard, der rører midterlinjen, heller ikke skubbes væk fra midterlinjen. I spillet lægges stenene tilbage.":"before stone 6, an opponent's guard touching the centre line may not be moved off the centre line either. In the game the stones are put back.",
@@ -2058,6 +2061,7 @@ const EN_DICT={
 "uden for huset (tæller 200 cm)":"outside the house (counts as 200 cm)",
 "uden karriere":"without a career",
 "ukendt tidspunkt":"unknown time",
+"under 1 cm":"under 1 cm",
 "under 1 min":"under 1 min",
 "under midten":"below the centre",
 "vandt":"won",
@@ -2759,7 +2763,7 @@ function syncCtrl(){
   $('sideTxt').textContent=SIDE_TXT[A.swSide];$('strokeTxt').textContent=STROKE_TXT[A.swStroke];
 }
 for(const id of['timingOn','clockOn'])$(id).checked=store.get('curl-'+id,false),$(id).onchange=e=>store.set('curl-'+id,e.target.checked);
-for(const id of['skipView','skipCalls','soundOn','musicOn','iceOn','lsdOn'])$(id).checked=store.get('curl-'+id,true),$(id).onchange=e=>store.set('curl-'+id,e.target.checked);
+for(const id of['skipView','skipCalls','soundOn','musicOn','iceOn','lsdOn','nearMiss'])$(id).checked=store.get('curl-'+id,true),$(id).onchange=e=>store.set('curl-'+id,e.target.checked);
 $('skipMode').value=store.get('curl-skipMode','eye');$('skipMode').onchange=e=>store.set('curl-skipMode',e.target.value);
 $('camSel').value=store.get('curl-cam','top');$('camSel').onchange=e=>store.set('curl-cam',e.target.value);
 $('slowSel').value=store.get('curl-slow','1.5');$('slowSel').onchange=e=>store.set('curl-slow',e.target.value);
@@ -2824,7 +2828,7 @@ function overlay(html){const o=$('over');if(!html){o.classList.remove('on');retu
 // ---------- throwing ----------
 function throwNow(team,sh,plan){if(team==='r')A.ai=null;
   A.before=clone(A.stones);A.sim=new Sim(A.stones);A.sim.launch(team,sh.theta,sh.v,sh.s);
-  A.team=team;A.phase='moving';A.fast=false;A.acc=0;A.h2h=null;A.sweep=false;A.proj=null;A.projT=0;A.sim.stam=A.act==='match'&&G?stamGet(team):Math.min(1,A.stamV+0.5);A.stStart=A.sim.stam;A.stCap=A.act==='match'&&G?stamCap(team):1;A.plan=plan||null;A.teeX=false;A.sweepO=false;A.teeDec=null;A.call=null;A.aiNext=0;A.aiSweep=null;A.hitN=0;A.recF=[];A.recN=0;A.recSid=A.sim.sh.id;syncCtrl();
+  A.nm=null;A.nmUsed=false;A.team=team;A.phase='moving';A.fast=false;A.acc=0;A.h2h=null;A.sweep=false;A.proj=null;A.projT=0;A.sim.stam=A.act==='match'&&G?stamGet(team):Math.min(1,A.stamV+0.5);A.stStart=A.sim.stam;A.stCap=A.act==='match'&&G?stamCap(team):1;A.plan=plan||null;A.teeX=false;A.sweepO=false;A.teeDec=null;A.call=null;A.aiNext=0;A.aiSweep=null;A.hitN=0;A.recF=[];A.recN=0;A.recSid=A.sim.sh.id;syncCtrl();
   if(A.act==='match'&&G&&G.net&&team===G.net.me)netThrow(sh);else NET.sh=null;
 }
 function playerThrow(){
@@ -3307,7 +3311,7 @@ function draw(){
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);g.fillStyle='#1a2330';g.fillRect(0,0,W,H);
   const PS=A.panes;for(const P of PS)drawWorld(P);
   if(PS[1]){const Q=PS[1];g.strokeStyle='rgba(8,13,20,.9)';g.lineWidth=5;g.strokeRect(Q.vx,Q.vy,Q.vw,Q.vh);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(Q.vx,Q.vy,Q.vw,Q.vh);}
-  const M=PS[0],last=M;
+  const M=PS[0],last=M;nmDraw(M);
   // HUD in main pane
   g.font='600 13px "Sofia Sans Condensed",sans-serif';g.textAlign='left';
   if(A.sim&&M.mode!=='3d'){const bits=[];if(A.slowOn)bits.push(_t('slowmotion')); // the hog-to-hog time comes as a message with what it means
@@ -3356,20 +3360,54 @@ function hogMsg(){
   else m+=_t('uden fejning stopper den ca. ')+fmt(Math.abs(d),1)+' m '+(d<0?_t('før'):_t('efter'))+' tee';
   toast(m,3600);
 }
+// ----- a near miss: when the running stone is about to slip past a stone at rest by a few centimetres, time slows down,
+// the camera closes in on the gap, and the gap is measured. One scene per throw; not in online matches (both screens
+// must keep the same pace) and not while fast-forwarding.
+const NM_GAP=0.05,NM_SLOW=0.2,mqCalm=matchMedia('(prefers-reduced-motion: reduce)');
+function nmOK(){return!A.fast&&!A.nmUsed&&$('nearMiss').checked&&!(A.act==='match'&&G&&G.net)&&!netView();}
+function nmCheck(){const s=A.sim.sh;if(s.out)return;const v2=s.vx*s.vx+s.vy*s.vy;if(v2<0.25)return; // slower than 0.5 m/s: no drama
+  for(const o of A.sim.st){if(o===s||o.out||Math.hypot(o.vx,o.vy)>0.05)continue;
+    const px=o.x-s.x,py=o.y-s.y,t=(px*s.vx+py*s.vy)/v2;if(t<=0||t>0.5)continue;
+    const dx=px-s.vx*t,dy=py-s.vy*t,gap=Math.hypot(dx,dy)-2*C.R;
+    if(gap>0.002&&gap<NM_GAP){A.nm={o,rt:0,min:Math.max(0,Math.hypot(px,py)-2*C.R),hit:false,done:false,doneAt:0,hits:A.sim.hits.length};A.nmUsed=true;return;}}}
+function nmTrack(){const nm=A.nm,s=A.sim.sh,o=nm.o;if(nm.done)return;
+  for(let i=nm.hits;i<A.sim.hits.length;i++){const h=A.sim.hits[i];if((h[0]===s.id&&h[1]===o.id)||(h[1]===s.id&&h[0]===o.id))nm.hit=true;}nm.hits=A.sim.hits.length;
+  const px=o.x-s.x,py=o.y-s.y,d=Math.hypot(px,py),gap=d-2*C.R;if(gap<nm.min)nm.min=Math.max(0,gap);
+  const away=px*s.vx+py*s.vy<0&&gap>0.12;
+  if(nm.hit||away||s.out||Math.hypot(s.vx,s.vy)<0.05){nm.done=true;nm.doneAt=nm.rt;
+    if(!nm.hit){const cm=nm.min<0.005?_t('under 1 cm'):Math.round(nm.min*100)+' cm';toast(_t('Uff! Kun ')+cm+_t(' fra stenen'),2600);crowd(0.35);}}}
+function nmRate(){const nm=A.nm;if(!nm)return 1; // eases into slow motion and back out
+  const f=nm.done?Math.min(1,(nm.rt-nm.doneAt)/0.45):Math.min(1,nm.rt/0.2);return nm.done?NM_SLOW+(1-NM_SLOW)*f:1-(1-NM_SLOW)*f;}
+function nmZoom(M){const nm=A.nm;if(!nm||M.mode!=='top'||mqCalm.matches)return;
+  const e0=nm.done?1-Math.min(1,(nm.rt-nm.doneAt)/0.55):Math.min(1,nm.rt/0.35),e=e0*e0*(3-2*e0);if(e<=0)return;
+  const s=A.sim.sh,o=nm.o,tx=(s.x+o.x)/2,ty=(s.y+o.y)/2,cx=M.vx+M.rs+(M.vw-M.rs)/2,cy=M.vy+M.vh/2;
+  const Z=Math.max(1.6,Math.min(3.4,(M.vw-M.rs)/2.6/M.k)),k2=M.k*(1+(Z-1)*e);
+  const nx=M.x0+(cx-M.vx)/M.k,ny=(cy-M.oy)/M.k-C.HW-0.1,wx=nx+(tx-nx)*e,wy=ny+(ty-ny)*e;
+  M.k=k2;M.x0=wx-(cx-M.vx)/k2;M.oy=cy-(wy+C.HW+0.1)*k2;}
+function nmDraw(M){const nm=A.nm;if(!nm||!A.sim||M.mode!=='top')return;const s=A.sim.sh,o=nm.o;if(s.out)return;
+  const XX=x=>M.vx+(x-M.x0)*M.k,YY=y=>M.oy+(y+C.HW+0.1)*M.k,dx=o.x-s.x,dy=o.y-s.y,d=Math.hypot(dx,dy);if(d<1e-6)return;
+  const ux=dx/d,uy=dy/d,gap=Math.max(0,d-2*C.R),show=nm.done?nm.min:gap,a=nm.done?Math.max(0,1-(nm.rt-nm.doneAt)/0.8):1;if(a<=0||(nm.hit&&nm.done))return;
+  const x1=XX(s.x+ux*C.R),y1=YY(s.y+uy*C.R),x2=XX(o.x-ux*C.R),y2=YY(o.y-uy*C.R);
+  g.save();g.globalAlpha=a;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  const t=show<0.005?'<1 cm':Math.round(show*100)+' cm';g.font='700 15px "Sofia Sans Condensed",sans-serif';const w=g.measureText(t).width+12,mx=(x1+x2)/2+uy*18,my=(y1+y2)/2-ux*18;
+  g.fillStyle='rgba(9,17,29,.88)';g.fillRect(mx-w/2,my-11,w,22);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,mx,my+5);g.restore();}
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(A.phase==='moving'&&A.sim&&!A.menu&&!A.nosheet){
     const slow=+$('slowSel').value;A.slowOn=!A.fast&&HUM()&&A.h2h!==null&&slow<SPEED;
-    const nv=netView();if(nv)A.acc=netBudget(dt);else A.acc+=dt*(A.fast?12:A.slowOn?slow:SPEED);let n=0,lsa=false;
+    if(A.nm)A.nm.rt+=dt;
+    const nv=netView();if(nv)A.acc=netBudget(dt);else A.acc+=dt*(A.fast?12:A.slowOn?slow:SPEED)*nmRate();let n=0,lsa=false;
     while(A.acc>=DT&&n<400){A.acc-=DT;n++;const hu=HUM();if(!hu&&!nv&&A.sim.t>=A.aiNext)aiSweepTick();
       let sa=hu?(A.sweep?sweepArg():false):nv?NET.rsw:(A.aiSweep||false),os=false;
       if(teeOK()){if(!A.teeX){A.teeX=true;teeCross();}if(hu&&!G.mp)aiTeeTick();if(!sa&&(A.sweepO||(!hu&&A.sweep))){sa=OPPSW;os=true;}}lsa=sa;
-      const s0=A.sim.stam;if(os)A.sim.stam=0.9;const mv=A.sim.step(DT,sa);if(os)A.sim.stam=s0;const s=A.sim.sh;iceWear(DT);if(++A.recN%10===0&&A.recF.length<400)A.recF.push(snap());
+      const s0=A.sim.stam;if(os)A.sim.stam=0.9;const mv=A.sim.step(DT,sa);if(os)A.sim.stam=s0;const s=A.sim.sh;iceWear(DT);if(A.nm)nmTrack();else if(nmOK())nmCheck();if(++A.recN%10===0&&A.recF.length<400)A.recF.push(snap());
       if(A.sim.hits.length>A.hitN){if(!A.fast||A.hitN===0)auHit(A.sim.hits[A.sim.hits.length-1][2]);A.hitN=A.sim.hits.length;}
       if(A.h2h===null&&s.x>=C.HOG){A.h2h=A.sim.t;if(HUM())hogMsg();}
       if(!mv){if(nv)netViewDone();else resolve();break;}}
-    if(A.sim&&!nv&&G&&G.net&&A.act==='match')netTick(lsa);}
+    if(A.sim&&!nv&&G&&G.net&&A.act==='match')netTick(lsa);
+    if(A.nm&&A.nm.done&&A.nm.rt-A.nm.doneAt>0.9)A.nm=null;}
+  else if(A.nm)A.nm=null;
   if(A.adv){const sv=A.sim?A.sim.stam:A.act==='match'&&G&&HUM()?stamGet(A.team):Math.min(1,A.stamV);if(Math.abs(sv-A.stamV)>0.004||!A.sim){A.stamV=sv;const b=$('stamBar');b.style.width=Math.round(sv*100)+'%';b.classList.toggle('low',sv<0.35);
     $('stamTxt').textContent=sv>0.98?_t('Fuld kondition.'):sv<0.35?_t('Fejerne er trætte: effekten er kraftigt nedsat.'):_t('Kondition ')+Math.round(sv*100)+_t(' %. Effekten falder når fejerne bliver trætte.');}}
   if(A.sim&&HUM()&&now-A.projT>90){A.projT=now;A.proj=project();
@@ -3380,6 +3418,7 @@ function frame(now){
   const PS=panes();for(const P of PS)fit(P);
   const tv=!!A.sim&&$('camSel').value==='3d';if(tv)cam3Step(dt);else CAM.ready=false;PS[0].mode=tv?'3d':'top';if(PS[1])PS[1].mode=$('skipMode').value==='eye'?'eye':'top';
   const M=PS[0];if(W>0&&M.k>0){const ct=camTarget(M);if(camX===null||!isFinite(camX))camX=ct;if(isFinite(ct))camX+=(ct-camX)*Math.min(1,dt*(A.sim?7:4));}M.x0=isFinite(camX)?camX:0;
+  if(A.nm&&A.sim)nmZoom(M);
   if(!A.sim){mainK=M.k;mainOY=M.oy;}
   A.panes=PS;
   {const bg=$('bug'),aw=A.phase==='moving';if(bg&&!bg.hidden&&bg._away!==aw){bg._away=aw;bg.classList.toggle('away',aw);}}
@@ -5046,7 +5085,7 @@ async function saveFlush(){
 function reloadSaved(){
   A.adv=!!store.get('curl-adv',true);
   for(const id of['timingOn','clockOn'])$(id).checked=store.get('curl-'+id,false);
-  for(const id of['skipView','skipCalls','soundOn','musicOn','iceOn','lsdOn'])$(id).checked=store.get('curl-'+id,true);
+  for(const id of['skipView','skipCalls','soundOn','musicOn','iceOn','lsdOn','nearMiss'])$(id).checked=store.get('curl-'+id,true);
   $('skipMode').value=store.get('curl-skipMode','eye');$('camSel').value=store.get('curl-cam','top');$('slowSel').value=store.get('curl-slow','1.5');
   A.noise=store.get('curl-noise','small');$('mNoise').value=A.noise;
   for(const k in stars)delete stars[k];Object.assign(stars,store.get('curl-stars',{})||{});
