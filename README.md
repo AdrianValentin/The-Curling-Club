@@ -86,6 +86,8 @@ Online multiplayer og leaderboard har nu en selvstændig indgang fra hovedmenuen
 
 Kampchat: kun deltagere kan sende og hente beskeder. Maks. 280 tegn, fem beskeder pr. 10 sekunder pr. side. Seneste 50 vises, op til 100 gemmes pr. kamp, med oprydning efter 7 dage. Chat kan slås fra lokalt.
 
+Lobbychat: på skærmen Online multiplayer er der en fælles chat. Alle i lobbyen kan læse den, men kun indloggede konti kan skrive, så hver besked står under et kontonavn. Maks. 280 tegn og fem beskeder pr. 20 sekunder pr. konto. De seneste 60 vises, op til 200 gemmes, og alt over 7 dage slettes. Beskeder vises altid som ren tekst. Administratorer (`ADMIN_USERS`) har et × ved hver besked og kan slette den for alle. Chatten kan skjules lokalt.
+
 Rated og casual kampe, private UUID-invitationslinks og Elo-matchmaking (almindelig kamp, fire ender, ±200 Elo). Private kampe er skjult fra den offentlige liste; linket fungerer som adgangsnøgle. Matchmaking vælger nærmeste kompatible åbne kamp, ikke en global optimering. Serveren kontrollerer point, skins og hammer ud fra indsendte slutpositioner; selve fysikken er endnu klientberegnet.
 
 Revanche fra slutskærmen opretter én privat kamp, målrettet samme modstander. Vennelisten er en ensidig favoritliste (ikke gensidige venskabsanmodninger); tilføj en spiller via brugernavn, og udfordr direkte til en privat fire-endes kamp. Profiler og seneste 20 ratede resultater er synlige via leaderboardet.

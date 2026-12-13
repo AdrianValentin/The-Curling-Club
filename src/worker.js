@@ -582,6 +582,27 @@ export class Lobby extends DurableObject {
         for(const peer of this.ctx.getWebSockets())if(side(d,this.att(peer).uid))this.send(peer,{t:'chat',mid,row});
         return reply(row);
       }
+      // ----- the lobby chat: everyone in the lobby can read it, only logged-in accounts can write, admins can remove a message.
+      // It shares the chat table with the match chats under the id '#lobby', which no match id can have.
+      case 'lchat_history':
+        return reply(this.sql.exec("SELECT id,nick,msg,at FROM chat WHERE mid='#lobby' ORDER BY id DESC LIMIT 60").toArray().reverse());
+      case 'lchat_send': {
+        const actor=account();if(!actor)return reply(null,'unauthenticated');
+        const msg=typeof m.text==='string'?m.text.replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim().slice(0,280):'';
+        if(!msg)return reply(null,'invalid_argument');
+        const now=Date.now(),me='u'+actor.id;
+        if(this.sql.exec("SELECT COUNT(*) AS n FROM chat WHERE mid='#lobby' AND side=? AND at>?",me,now-20000).one().n>=5)return reply(null,'slow_down');
+        const nick=this.sql.exec('SELECT name FROM users WHERE id=?',actor.id).one().name;
+        const row=this.sql.exec("INSERT INTO chat(mid,side,nick,msg,at) VALUES ('#lobby',?,?,?,?) RETURNING id,nick,msg,at",me,nick,msg,now).one();
+        this.sql.exec("DELETE FROM chat WHERE mid='#lobby' AND id NOT IN (SELECT id FROM chat WHERE mid='#lobby' ORDER BY id DESC LIMIT 200)");
+        this.bcast({t:'lchat',row});return reply(row);
+      }
+      case 'lchat_del': {
+        const actor=account(),u=actor&&this.sql.exec('SELECT nkey FROM users WHERE id=?',actor.id).one();
+        if(!u||!this.isAdmin(u))return reply(null,'permission_denied');
+        if(!Number.isInteger(m.id))return reply(null,'invalid_argument');
+        this.sql.exec("DELETE FROM chat WHERE mid='#lobby' AND id=?",m.id);this.bcast({t:'lchat_del',id:m.id});return reply(true);
+      }
       case 'challenge': {
         const actor=account(),name=typeof m.name==='string'?m.name.trim().slice(0,18):'';
         if(!actor)return reply(null,'unauthenticated');

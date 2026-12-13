@@ -475,8 +475,13 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   .mcard b{font-size:26px}
 }
  .onlineHero{background:linear-gradient(135deg,#102c51,#234c76);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}.onlineHero h2{color:#fff;margin:6px 0}.onlineHero p,.onlineHero .tot4 span{color:#e0e9f4}.onlineHero .tot4 b{color:#fff}.onlineKicker{font-size:12px;letter-spacing:.14em;color:#d4e4f6}.onlineHero .btn{margin-top:12px}.onlineStatus{font-size:14px;margin:12px 0;color:var(--blue2)}
- .onl>*+*,.onlMain>*+*,.onlSide>*+*{margin-top:16px}.onl .onlineHero{margin-bottom:0}#netWait:empty{display:none}
+ .onl>*+*,.onlMain>*+*,.onlSide>*+*,.onlMid>*+*{margin-top:16px}.onl .onlineHero{margin-bottom:0}#netWait:empty{display:none}
  .fRow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fRow p{flex:1;min-width:0;overflow-wrap:anywhere}.fRow .btn{flex:none;min-height:44px;padding:8px 14px}.btn.quiet{background:transparent;border-color:transparent;color:var(--mut)}.btn.quiet:hover{color:#fff}
+ .lchatHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.lchatHead h3{margin:0}.lchatHead .btn{min-height:40px;padding:6px 12px}#lchatBody{display:grid;gap:10px}#lchatBody[hidden]{display:none}
+ .lchatLog{max-height:320px;min-height:96px;overflow-y:auto;display:grid;gap:6px;align-content:start;padding:2px 4px 2px 0}.lchatLog:focus-visible{outline:2px solid #fff;outline-offset:2px}
+ .lcl{position:relative;font-size:15px;line-height:1.35;overflow-wrap:anywhere;padding-right:28px}.lcl time{color:var(--mut);font-size:12px;margin-right:6px}.lcl b{margin-right:6px}.lcl.me b{color:#ff8a95}
+ .lcdel{position:absolute;right:0;top:-6px;width:32px;height:32px;background:none;border:0;color:var(--mut);font-size:20px;line-height:1;cursor:pointer}.lcdel:hover{color:#fff}
+ #lchatForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
  #netFriendAdd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}#netFriendAdd label{grid-column:1/-1;margin:0}
  .lbTop{list-style:none;margin:0;padding:0}.lbTop li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lbTop li:first-child{border-top:0}
  .lbTop .r{font:700 24px/1 "Sofia Sans Condensed",sans-serif;color:var(--mut);text-align:right}.lbTop li:first-child .r{color:#fff}.lbTop b{display:block;font-size:18px;overflow-wrap:anywhere}.lbTop small{color:var(--mut);font-size:13px}.lbTop .e{font:700 22px/1 "Sofia Sans Condensed",sans-serif}.lbTop li.me{box-shadow:inset 3px 0 0 var(--red);padding-left:6px}
@@ -488,7 +493,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
  }
  @media(min-width:1240px){
   .onlMain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 24px;align-items:start}.onlMain>*+*{margin-top:0}.onlMain>.onlineHero,.onlMain>#netWait{grid-column:1/-1}
-  .onlMain>#netBox>.onlineStatus:first-child{margin-top:0}.onlMain>#nCreate[hidden]+#netBox{grid-column:1/-1} /* waiting for an opponent: the lobby takes the whole width */
+  .onlMid>#netBox>.onlineStatus:first-child{margin-top:0}.onlMain>#nCreate[hidden]+.onlMid{grid-column:1/-1} /* waiting for an opponent: the lobby takes the whole width */
  }
  @media(min-width:1600px){.menu.mWide .mwrap{max-width:1640px}.onl{grid-template-columns:minmax(0,1fr) 380px}}
 #netChatPanel{position:fixed;right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));z-index:1000;background:#f8fafc;color:#172c48;border:1px solid #8da7c0;border-radius:12px;box-shadow:0 10px 32px #102c5150;padding:10px;display:grid;gap:8px} .netChatHead{display:flex;align-items:center;gap:8px}.netChatHead b{flex:1}#netChatMessages{height:min(240px,36vh);overflow:auto;background:white;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:8px}.netChatLine{background:#e5edf5;padding:6px 9px;border-radius:8px;align-self:flex-start;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}.netChatLine.mine{align-self:flex-end;background:#d8e9ff}.netChatLine b{display:block;font-size:12px}.netChatLine span{display:block;font-size:14px}#netChatForm{display:flex;gap:6px}#netChatForm[hidden]{display:none}#netChatInput{min-width:0;flex:1}#netChatError{margin:0;font-size:12px;color:#a33}
@@ -658,6 +663,8 @@ const EN_DICT={
 "Bent Aagaard":"Bent Aagaard",
 "Besked":"Message",
 "Beskeden kunne ikke sendes.":"The message could not be sent.",
+"Beskeden kunne ikke slettes":"The message could not be deleted",
+"Beskeder i chatten":"Chat messages",
 "Betaling denne sæson":"Payment this season",
 "Birgit Sommer":"Birgit Sommer",
 "Blank":"Blank",
@@ -694,6 +701,7 @@ const EN_DICT={
 "Chat":"Chat",
 "Chat (":"Chat (",
 "Chat er slået fra.":"Chat is turned off.",
+"Chatten kunne ikke hentes.":"The chat could not be loaded.",
 "Come-around":"Come-around",
 "Computeren":"The computer",
 "Cup":"Knockout",
@@ -1128,9 +1136,11 @@ const EN_DICT={
 "Ingen andre har spillet åbent lige nu, så send et link til en ven.":"Nobody else has the game open right now, so send a link to a friend.",
 "Ingen andre har spillet åbent lige nu.":"Nobody else has the game open right now.",
 "Ingen beskeder endnu.":"No messages yet.",
+"Ingen beskeder endnu. Sig hej!":"No messages yet. Say hi!",
 "Ingen er på listen endnu i dag.":"Nobody is on the list yet today.",
 "Ingen fejning! Den er for hård":"No sweeping! It's too heavy",
 "Ingen fejning. Lad den curle":"No sweeping. Let it curl",
+"Ingen forbindelse. Prøv igen om lidt.":"No connection. Try again in a moment.",
 "Ingen har spillet en ratet kamp endnu. Spil en online kamp mod en anden, der er logget ind.":"Nobody has played a rated match yet. Play an online match against someone else who is logged in.",
 "Ingen juniorer lige nu. Der kommer nye næste sæson.":"No juniors right now. New ones arrive next season.",
 "Ingen kamp i gang":"No match in progress",
@@ -1275,7 +1285,9 @@ const EN_DICT={
 "Loft":"Ceiling",
 "Log ind":"Log in",
 "Log ind for at deltage i en rated kamp":"Log in to join a rated match",
+"Log ind for at skrive i chatten.":"Log in to write in the chat.",
 "Log ind fra hovedmenuen for at komme på listen.":"Log in from the main menu to get on the list.",
+"Log ind igen for at skrive.":"Log in again to write.",
 "Log ud":"Log out",
 "Logger ind…":"Logging in…",
 "Logget ind som":"Logged in as",
@@ -1556,15 +1568,19 @@ const EN_DICT={
 "Skippens råb":"Skip's calls",
 "Skippens udsyn":"Skip's view",
 "Skippens udsyn vises":"Show the skip's view",
+"Skjul":"Hide",
 "Skjul tips":"Hide tips",
 "Skoleholdet":"The School Team",
 "Skotland":"Scotland",
 "Skriv 3–8 navne. I spiller ved samme skærm, og stillingen gemmes.":"Write 3–8 names. You play on the same screen, and the standings are saved.",
+"Skriv en besked til alle i lobbyen":"Write a message to everyone in the lobby",
 "Skriv en besked…":"Write a message…",
 "Skriv mindst":"Write at least",
+"Skriv til alle i lobbyen":"Write to everyone in the lobby",
 "Skub din egen guard ind i huset, helst helt ind til knappen.":"Push your own guard into the house, ideally right onto the button.",
 "Skub din egen guard ind i huset, helst ind i 4-foden.":"Push your own guard into the house, ideally into the 4-foot.",
 "Skudur: 45 s pr. sten":"Shot clock: 45 s per stone",
+"Slet beskeden fra":"Delete the message from",
 "Slet kampen":"Delete the match",
 "Slip!":"Release!",
 "Slowmotion ×1,5":"Slow motion ×1.5",
@@ -1803,6 +1819,7 @@ const EN_DICT={
 "Vinder:":"Winner:",
 "Vinter Cup":"Winter Cup",
 "Vinterbaderne":"Vinterbaderne",
+"Vis":"Show",
 "Vis forventet bane":"Show expected path",
 "Vojens":"Vojens",
 "Vægt":"Weight",
@@ -4581,6 +4598,8 @@ function netWS(uid){
       else if(m.t==='peers'&&Array.isArray(m.list)){others.clear();for(const q of m.list)others.set(q.peer,peerOf(q));fire();}
       else if(m.t==='rated')accRated(m);
       else if(m.t==='chat')netChatReceive(m.mid,m.row);
+      else if(m.t==='lchat')lchatReceive(m.row);
+      else if(m.t==='lchat_del'){NET.lchat=(NET.lchat||[]).filter(r=>r.id!==m.id);lchatRender();}
       else if(m.t==='invite'){NET.invite=m.id;toast(String(m.nick)+_t(' inviterer til ')+(m.kind==='rematch'?_t('revanche'):_t('en kamp')),4000);netRefresh();const b=$('eRematch');if(b&&m.kind==='rematch')b.textContent=_t('Acceptér revanche');}};
     ws.onclose=()=>{const was=open;open=false;NET.connected=false;netRefresh();others.clear();fire();if(!everOpen){readyFn(false);return;}
       if(was&&NET.id)toast(_t('Forbindelsen til serveren er afbrudt. Forbinder igen…'),3000);setTimeout(connect,Math.min(15000,800*Math.pow(1.7,tries++)));};
@@ -4664,15 +4683,42 @@ function netMenu(){
     +_t('<div><label for="nTeam">Dit hold</label>')+netTeamSel()+'</div>'
     +_t('<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>')
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+_t('> Avanceret fejning for begge</label>')
-    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div id="netBox"></div></div><aside class="onlSide">'+(accOK()?_t('<div class="mpanel"><h3>Leaderboard</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'')+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+'</aside></div>';
+    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div class="onlMid"><div id="netBox"></div>'+lchatHtml()+'</div></div><aside class="onlSide">'+(accOK()?_t('<div class="mpanel"><h3>Leaderboard</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'')+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+'</aside></div>';
 }
 function netBind(){
   const nn=$('nNew');if(!nn)return;const nk=$('nNick');
   {const na=$('nAdv');if(na)na.onchange=()=>store.set('curl-nadv',na.checked);}
   {const nt=$('nTeam');if(nt)nt.onchange=()=>{store.set('curl-nteam',nt.value);$('nTeamCard').innerHTML=netTeamCard();netRefresh();};}
   if(nk)nk.onchange=()=>{NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);netPres({nick:NET.nick||null});};
-  nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);netInit();netRefresh();netLeaderboardPreview();netFriendsLoad();const fa=$('netFriendAdd');if(fa)fa.onsubmit=async e=>{e.preventDefault();const input=$('netFriendName');try{await accApi('friend_add',{name:input.value});input.value='';netFriendsLoad();}catch(x){toast(_t('Spilleren kunne ikke tilføjes. Tjek brugernavnet.'),3500);}};
+  nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);Promise.resolve(netInit()).then(lchatLoad);lchatBind();netRefresh();netLeaderboardPreview();netFriendsLoad();const fa=$('netFriendAdd');if(fa)fa.onsubmit=async e=>{e.preventDefault();const input=$('netFriendName');try{await accApi('friend_add',{name:input.value});input.value='';netFriendsLoad();}catch(x){toast(_t('Spilleren kunne ikke tilføjes. Tjek brugernavnet.'),3500);}};
 }
+// ----- the lobby chat: everyone in the lobby reads it, logged-in players write. Names and messages are only ever set as text.
+function lchatHtml(){if(inClaude())return'';const off=store.get('curl-lchat-off',false);
+  return _t('<section class="mpanel lchat" id="lchat" aria-labelledby="lchatH"><div class="lchatHead"><h3 id="lchatH">Chat</h3><button class="btn quiet" id="lchatTog" type="button" aria-controls="lchatBody" aria-expanded="')+!off+'">'+(off?_t('Vis'):_t('Skjul'))+'</button></div><div id="lchatBody"'+(off?' hidden':'')+'>'
+    +_t('<div id="lchatLog" class="lchatLog" role="log" tabindex="0" aria-label="Beskeder i chatten"><p class="sub">Henter…</p></div>')
+    +(ACC.user?_t('<form id="lchatForm"><input id="lchatInput" class="tin" maxlength="280" autocomplete="off" aria-label="Skriv en besked til alle i lobbyen" placeholder="Skriv til alle i lobbyen"><button class="btn" type="submit">Send</button></form><p class="sub" id="lchatErr" role="status"></p>')
+      :_t('<p class="sub">Log ind for at skrive i chatten.</p>'))+'</div></section>';}
+function lchatBind(){
+  const tog=$('lchatTog');if(tog)tog.onclick=()=>{const off=!store.get('curl-lchat-off',false);store.set('curl-lchat-off',off);$('lchatBody').hidden=off;tog.textContent=off?_t('Vis'):_t('Skjul');tog.setAttribute('aria-expanded',String(!off));if(!off)lchatRender(true);};
+  const f=$('lchatForm');if(f)f.onsubmit=async e=>{e.preventDefault();const input=$('lchatInput'),msg=input.value.trim(),btn=f.querySelector('button'),err=$('lchatErr');if(!msg||btn.disabled)return;
+    if(!NET.ws||!NET.connected){err.textContent=_t('Ingen forbindelse. Prøv igen om lidt.');return;}
+    btn.disabled=true;try{const row=await NET.ws.req({t:'lchat_send',text:msg});lchatReceive(row,true);input.value='';err.textContent='';}
+    catch(x){err.textContent=x&&x.code==='slow_down'?_t('Du skriver for hurtigt. Prøv igen om lidt.'):x&&x.code==='unauthenticated'?_t('Log ind igen for at skrive.'):_t('Beskeden kunne ikke sendes.');}
+    finally{btn.disabled=false;input.focus();}};
+}
+async function lchatLoad(){const log=$('lchatLog');if(!log)return;
+  if(!NET.own||!NET.ws){$('lchat')?.remove();return;} // the chat needs the game's own server
+  try{const rows=await NET.ws.req({t:'lchat_history'});if(Array.isArray(rows)){NET.lchat=rows;lchatRender(true);}}catch(e){if(log.isConnected)log.textContent=_t('Chatten kunne ikke hentes.');}}
+function lchatReceive(row,mine){if(!row||!Number.isInteger(row.id))return;const L=NET.lchat||(NET.lchat=[]);if(L.some(r=>r.id===row.id))return;L.push(row);if(L.length>200)L.splice(0,L.length-200);lchatRender(!!mine);}
+function lchatRender(toEnd){const log=$('lchatLog');if(!log||!log.isConnected)return;
+  const atEnd=toEnd||log.scrollHeight-log.scrollTop-log.clientHeight<40,me=ACC.user&&ACC.user.name;log.textContent='';
+  if(!(NET.lchat||[]).length){const p=document.createElement('p');p.className='sub';p.textContent=ACC.user?_t('Ingen beskeder endnu. Sig hej!'):_t('Ingen beskeder endnu.');log.append(p);return;}
+  for(const r of NET.lchat){const line=document.createElement('div'),t=document.createElement('time'),b=document.createElement('b'),m=document.createElement('span'),d=new Date(+r.at||0);
+    line.className='lcl'+(me&&r.nick===me?' me':'');t.dateTime=d.toISOString();t.textContent=d.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});b.textContent=String(r.nick||'');m.textContent=String(r.msg||'');line.append(t,b,m);
+    if(ACC.admin){const x=document.createElement('button');x.type='button';x.className='lcdel';x.textContent='×';x.setAttribute('aria-label',_t('Slet beskeden fra ')+r.nick);
+      x.onclick=async()=>{try{await NET.ws.req({t:'lchat_del',id:r.id});}catch(e){toast(_t('Beskeden kunne ikke slettes'),2500);}};line.append(x);}
+    log.append(line);}
+  if(atEnd)log.scrollTop=log.scrollHeight;}
 async function netFriendsLoad(){
   const box=$('netFriends');if(!box)return;
   try{const v=await accApi('friends');if(!box.isConnected)return;
