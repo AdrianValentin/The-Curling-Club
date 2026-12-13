@@ -967,7 +967,13 @@ const EN_DICT={
 "Genafspilning:":"Replay:",
 "Gennemløb (blank-forsøg)":"Through the house (blank attempt)",
 "Gentofte":"Gentofte",
+"Gentofte CC 1":"Gentofte CC 1",
+"Gentofte CC 2":"Gentofte CC 2",
+"Gentofte CC 3":"Gentofte CC 3",
 "Gentofte Curling Club":"Gentofte Curling Club",
+"Gentofte Curling Clubs andethold med Peter From Søgaard som skip.":"Gentofte Curling Club's second team, with Peter From Søgaard as skip.",
+"Gentofte Curling Clubs førstehold med Mathilde Halse som skip.":"Gentofte Curling Club's first team, with Mathilde Halse as skip.",
+"Gentofte Curling Clubs tredjehold med Yifan Liu som skip.":"Gentofte Curling Club's third team, with Yifan Liu as skip.",
 "Giv op":"Concede",
 "Give op:":"Conceding:",
 "Giver de bedste råd i kampene, løfter moralen og gør træning 15 % billigere.":"Gives the best advice in matches, lifts morale and makes training 15% cheaper.",
@@ -2501,6 +2507,10 @@ const TEAMS=[
  {id:'vinter',name:_t('Vinterbaderne'),skip:'Anne Friis',style:'def',draw:4,hit:4,sweep:4,tac:5,note:_t('Glade motionister, der elsker en god guard.')},
  {id:'sondag',name:_t('Søndagsholdet'),skip:'Poul Hald',style:'bal',draw:3,hit:3,sweep:3,tac:3,note:_t('Spiller for hyggen. Godt hold at starte mod.')},
  {id:'glide',name:_t('Glidebanen'),skip:'Mia Krag',style:'off',draw:2,hit:2,sweep:4,tac:2,note:_t('Helt nye i sporten. Kaster mest på må og få.')},
+ // Gentofte Curling Club: the friends of the game, three teams with fixed line-ups (lead, second, third, skip)
+ {id:'gent1',club:'Gentofte Curling Club',name:_t('Gentofte CC 1'),skip:'Mathilde Halse',style:'bal',draw:6,hit:6,sweep:6,tac:6,note:_t('Gentofte Curling Clubs førstehold med Mathilde Halse som skip.'),pl:[{n:'August Birch',draw:6,hit:5,sweep:6},{n:'Bjarke Erichsen',draw:6,hit:6,sweep:6},{n:'Adrian Valentin',draw:6,hit:6,sweep:6},{n:'Mathilde Halse',draw:7,hit:6,sweep:6}]},
+ {id:'gent2',club:'Gentofte Curling Club',name:_t('Gentofte CC 2'),skip:'Peter From Søgaard',style:'off',draw:5,hit:6,sweep:5,tac:5,note:_t('Gentofte Curling Clubs andethold med Peter From Søgaard som skip.'),pl:[{n:'Alfred Hmz',draw:5,hit:5,sweep:6},{n:'Gregers Bast',draw:5,hit:6,sweep:5},{n:'Kristian Kofoed-Brasted',draw:5,hit:6,sweep:5},{n:'Peter From Søgaard',draw:6,hit:6,sweep:5}]},
+ {id:'gent3',club:'Gentofte Curling Club',name:_t('Gentofte CC 3'),skip:'Yifan Liu',style:'def',draw:5,hit:4,sweep:5,tac:5,note:_t('Gentofte Curling Clubs tredjehold med Yifan Liu som skip.'),pl:[{n:'Nanna Gram',draw:4,hit:4,sweep:5},{n:'Tomas Perez Alvarez',draw:5,hit:4,sweep:5},{n:'Wino Rajkumar',draw:5,hit:5,sweep:5},{n:'Yifan Liu',draw:5,hit:4,sweep:5}]},
 // National teams: ratings from World Curling's official statistics (VM 2026 men and women, round robin;
 // Denmark men from EM 2025, calibrated to the VM scale). Player names are made up.
  {'id':'n_sve','nat':1,'g':'m','name':_t('Sverige'),'skip':'Gustav Ekström','style':'bal','draw':10,'hit':10,'sweep':10,'tac':10,'note':_t('Nr. 1 ved VM 2026. Skudprocent 88,7.'),'pl':[{'n':'Viktor Lindgren','draw':10,'hit':10,'sweep':10},{'n':'Johan Nyqvist','draw':10,'hit':9,'sweep':10},{'n':'Anton Sandberg','draw':10,'hit':10,'sweep':10},{'n':'Gustav Ekström','draw':10,'hit':10,'sweep':10}]},
@@ -2553,11 +2563,11 @@ function quickMatch(a,b,ends){
   return{a:sa,b:sb};
 }
 const TOURS=[
- {id:'klub',name:_t('Klubmesterskabet'),fmt:'ko',size:4,ends:4,pool:['sondag','glide','vinter','koste','hammer'],desc:_t('Cup med 4 hold. 4 ender. Svage til middel modstandere.')},
+ {id:'klub',name:_t('Klubmesterskabet'),fmt:'ko',size:4,ends:4,pool:['sondag','glide','vinter','koste','hammer','gent3'],desc:_t('Cup med 4 hold. 4 ender. Svage til middel modstandere.')},
  {id:'dm',name:_t('Danmarksmesterskabet'),fmt:'ko',size:8,ends:6,pool:TEAMS.filter(t=>!t.nat).map(t=>t.id),desc:_t('Cup med 8 klubhold. 6 ender. Blandet niveau.')},
- {id:'masters',name:_t('Nordic Masters'),fmt:'rr',size:4,ends:6,pool:['frost','nordlys','granit','polar','isbryd'],desc:_t('Gruppe med 4 hold, top 2 i finalen. 6 ender. Kun stærke hold.')},
- {id:'vinter',name:_t('Vinter Cup'),fmt:'ko',size:4,ends:6,pool:['koste','hammer','isbryd','polar','granit'],desc:_t('Cup med 4 hold. 6 ender. Middel til stærke modstandere.')},
- {id:'sommer',name:_t('Sommer Open'),fmt:'rr',size:4,ends:4,pool:['sondag','glide','vinter','koste','hammer'],desc:_t('Gruppe med 4 hold, top 2 i finalen. 4 ender. Svage til middel modstandere.')},
+ {id:'masters',name:_t('Nordic Masters'),fmt:'rr',size:4,ends:6,pool:['frost','nordlys','granit','polar','isbryd','gent1'],desc:_t('Gruppe med 4 hold, top 2 i finalen. 6 ender. Kun stærke hold.')},
+ {id:'vinter',name:_t('Vinter Cup'),fmt:'ko',size:4,ends:6,pool:['koste','hammer','isbryd','polar','granit','gent1','gent2'],desc:_t('Cup med 4 hold. 6 ender. Middel til stærke modstandere.')},
+ {id:'sommer',name:_t('Sommer Open'),fmt:'rr',size:4,ends:4,pool:['sondag','glide','vinter','koste','hammer','gent2','gent3'],desc:_t('Gruppe med 4 hold, top 2 i finalen. 4 ender. Svage til middel modstandere.')},
  {id:'em',nat:1,name:_t('EM for herrer'),fmt:'rr',size:4,ends:6,pool:['n_sve','n_sco','n_sui','n_nor','n_ita','n_ger','n_cze','n_pol','n_den'],desc:_t('Gruppe med 4 europæiske herrelandshold, top 2 i finalen. 6 ender.')},
  {id:'emd',nat:1,name:_t('EM for damer'),fmt:'rr',size:4,ends:6,pool:['w_sui','w_swe','w_ita','w_nor','w_sco','w_den','w_tur'],desc:_t('Gruppe med 4 europæiske damelandshold, top 2 i finalen. 6 ender.')},
  {id:'vm',nat:1,name:_t('VM for herrer'),fmt:'ko',size:8,ends:6,pool:['n_sve','n_can','n_sco','n_usa','n_sui','n_ita','n_chn','n_jpn','n_ger','n_kor','n_cze','n_pol','n_nor','n_den'],desc:_t('Cup med 8 af herrelandsholdene fra VM 2026. 6 ender.')},
@@ -2565,8 +2575,8 @@ const TOURS=[
 ];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const ROUND_NAMES={8:[_t('Kvartfinale'),_t('Semifinale'),_t('Finale')],4:[_t('Semifinale'),_t('Finale')],2:[_t('Kvalifikationskamp')]};
-function newTour(tid,meName,shortEnds,my){
-  const d=TOURS.find(t=>t.id===tid),mine=my&&teamById(my);let pool=d.pool.filter(x=>x!==my);
+function newTour(tid,meName,shortEnds,my,skip){
+  const d=TOURS.find(t=>t.id===tid),mine=my&&teamById(my);let pool=d.pool.filter(x=>x!==my&&x!==skip);
   if(d.nat&&!(mine&&mine.nat))pool=pool.filter(x=>!/_den$/.test(x)); // a club team plays for Denmark
   const opp=shuffle(pool).slice(0,d.size-1);
   const T={id:tid,name:d.name,fmt:d.fmt,ends:shortEnds?4:d.ends,my:my||null,me:meName||_t('Dit hold'),teams:['me',...opp],done:false,champ:null,log:[]};
@@ -3527,23 +3537,18 @@ const roleN=i=>G&&G.md?[_t('Spiller 1'),_t('Spiller 2')][i]:ROLES[i];
 // ---------- rosters and lineup ----------
 const FIRSTS=['Anders','Bo','Clara','Dagny','Erik','Frida','Gustav','Helle','Ivan','Julie','Kasper','Lone','Magnus','Nanna','Ole','Pia','Rasmus','Sara','Troels','Ulla'],LASTS=['Bak','Dam','Engel','Falk','Gram','Høj','Juhl','Kjær','Lau','Mørk','Nygaard','Rahbek','Skov','Thy','Vester','Winther'];
 const ROFF=[[1,-1,1],[0,1,1],[0,0,0],[1,1,-3]],c10=v=>Math.max(1,Math.min(10,v));
-// Friends of the club: real people who turn up as players. Each browser draws once which club team
-// and position (lead, second or third) each of them plays on, so they stay put and become familiar rivals.
+// Friends of the club: real people who play for Gentofte Curling Club (the three gent teams above) and now and then
+// turn up on the career transfer market.
 const FRIENDS=['Adrian Valentin','Mathilde Halse','Bjarke Erichsen','August Birch','Alfred Hmz','Gregers Bast','Kristian Kofoed-Brasted','Peter From Søgaard','Tomas Perez Alvarez','Wino Rajkumar','Yifan Liu'];
-let FSLOTS=null;
-function fSlots(){if(FSLOTS)return FSLOTS;
-  let s=store.get('curl-fs',0);if(!(Number.isInteger(s)&&s>0&&s<2147483647)){s=1+Math.floor(Math.random()*2147483645);store.set('curl-fs',s);}
-  const r=()=>(s=s*16807%2147483647)/2147483647,mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-  const clubs=mix(TEAMS.filter(t=>!t.nat).map(t=>t.id)),fr=mix(FRIENDS.slice()),first={};FSLOTS={};
-  fr.forEach((n,i)=>{const c=clubs[i%clubs.length];if(first[c]===undefined)first[c]=Math.floor(r()*3);const j=(first[c]+Math.floor(i/clubs.length))%3;if(i<clubs.length*3)FSLOTS[c+':'+j]=n;});
-  return FSLOTS;}
-const fTeam=n=>{const k=Object.keys(fSlots()).find(k=>FSLOTS[k]===n);return k?k.split(':')[0]:null;};
+const fTeam=n=>{const t=TEAMS.find(t=>!t.nat&&t.pl&&t.pl.some(p=>p.n===n));return t?t.id:null;};
 const kNames=()=>K&&K.players?K.players.concat(K.aca&&K.aca.jr||[],K.market||[]).map(p=>p.n):[];
 const freeFriends=()=>{const used=kNames();return FRIENDS.filter(n=>!used.includes(n));};
 const rosName=(ti,j)=>TEAMS[ti].pl?TEAMS[ti].pl[j].n:j===3?TEAMS[ti].skip:FIRSTS[(ti*4+j*5+3)%20]+' '+LASTS[(ti*5+j*7)%16];
 let ROSN=null;const rosNames=()=>ROSN||(ROSN=TEAMS.flatMap((t,ti)=>t.pl?t.pl.map(p=>p.n):ROFF.map((o,j)=>rosName(ti,j)))); // names already playing for the other teams
-function oppRoster(t){if(t.pl)return t.pl.map(p=>({...p}));const ti=TEAMS.findIndex(q=>q.id===t.id),fs=fSlots(),mine=A.mode==='career'?kNames():[]; // a friend in your squad or on the market is not with his club
-  return ROFF.map((o,j)=>{const f=j<3&&fs[t.id+':'+j];return{n:f&&!mine.includes(f)?f:rosName(ti,j),draw:c10(t.draw+o[0]),hit:c10(t.hit+o[1]),sweep:c10(t.sweep+o[2])};});}
+function oppRoster(t){const ti=TEAMS.findIndex(q=>q.id===t.id),b=TEAMS[ti]||t;
+  if(t.pl){const mine=A.mode==='career'&&!t.nat?kNames():[]; // a friend in your squad or on the market is not with his club; career changes to the team move every player
+    return t.pl.map((p,j)=>({...p,n:mine.includes(p.n)?FIRSTS[(ti*4+j*5+3)%20]+' '+LASTS[(ti*5+j*7)%16]:p.n,draw:c10(p.draw+t.draw-b.draw),hit:c10(p.hit+t.hit-b.hit),sweep:c10(p.sweep+t.sweep-b.sweep)}));}
+  return ROFF.map((o,j)=>({n:rosName(ti,j),draw:c10(t.draw+o[0]),hit:c10(t.hit+o[1]),sweep:c10(t.sweep+o[2])}));}
 function roster(t){
   if(!G)return[];
   if(G.net&&NET.meta){const s=NET.meta[t==='r'?'host':'guest'],tm=s&&s.team;if(tm&&Array.isArray(tm.pl)&&tm.pl.length===4)return tm.pl.map(p=>({...p}));}
@@ -3850,6 +3855,9 @@ const SQUADS=[
  {id:'junior',name:_t('Juniormestrene'),pot:9,pl:[[_t('Ida Krone'),19,5,4,5],[_t('Malthe Ravn'),19,4,5,5],[_t('Agnes Bro'),20,4,5,4],[_t('Elias Tang'),20,5,4,4]],note:_t('Regerende juniormestre. Kan være med i de små turneringer fra første dag.')},
  {id:'stjerne',name:_t('Stjerneskuddene'),pot:10,pl:[[_t('Laura Brandt'),20,6,5,6],[_t('Villads Holm'),20,5,6,6],[_t('Nora Beck'),21,5,6,5],[_t('August Lynge'),21,6,5,5]],note:_t('Landets største talenter. Prisen er for det, de kan blive til, så kun de rigeste hold har råd.')},
  {id:'rutine',name:_t('Rutinen'),pot:0,pl:[[_t('Henrik Juhl'),33,7,7,5],[_t('Mette Krogh'),31,6,7,6],[_t('Søren Fabricius'),34,7,6,5],[_t('Tina Aaby'),32,6,6,6]],note:_t('Erfarne spillere, der er bedst her og nu og billige for niveauet. De bliver ikke bedre, og alderen begynder at trykke.')}];
+// Gentofte Curling Club's three teams can be taken as a career squad when the career starts in that club
+const GSQ=()=>TEAMS.filter(t=>/^gent\d$/.test(t.id)).map(t=>({id:'t:'+t.id,team:t.id,name:t.name,pot:8,pl:t.pl.map(p=>[p.n,26,p.draw,p.hit,p.sweep]),note:t.note}));
+const sqById=id=>SQUADS.concat(GSQ()).find(q=>q.id===id);
 const VETS=[[_t('Jørgen Balle'),36,8,7,4],[_t('Birgit Sommer'),35,7,8,4],[_t('Lars Thorup'),29,6,6,7],[_t('Anne Skov'),28,6,5,6]];
 const CTOURS=[
  {id:'klub',tour:'klub',name:_t('Klubmesterskabet'),when:_t('September'),fee:0,qual:false,rep:0,prize:[2000,10000],repWin:10},
@@ -3913,8 +3921,8 @@ const OD=20000,kShort=()=>Math.max(0,kCosts()-K.money-(K.sp?K.sp.pay:0));
 const kFees=()=>K.plan.reduce((a,id)=>a+ctById(id).fee,0);
 const kCosts=()=>kFees()+kWages()+kCoach().cost+kAca().cost;
 const kIncome=()=>Math.round((kClub().budget*0.3+K.rep*300)/500)*500;
-const CLUBT=()=>TEAMS.filter(t=>!t.nat);
-function kTable(){if(!K.rank){K.rank={};for(const t of CLUBT())K.rank[t.id]=Math.round(rating(t)*8);}return CLUBT().map(t=>({id:t.id,name:t.name,pts:K.rank[t.id]||0})).concat([{id:'me',name:K.name,pts:K.rep}]).sort((a,b)=>b.pts-a.pts);}
+const CLUBT=()=>TEAMS.filter(t=>!t.nat&&!(K&&K.team===t.id));
+function kTable(){if(!K.rank)K.rank={};for(const t of CLUBT())if(K.rank[t.id]==null)K.rank[t.id]=Math.round(rating(t)*8);return CLUBT().map(t=>({id:t.id,name:t.name,pts:K.rank[t.id]||0})).concat([{id:'me',name:K.name,pts:K.rep}]).sort((a,b)=>b.pts-a.pts);}
 const kRank=()=>kTable().findIndex(x=>x.id==='me')+1;
 const pCon=p=>p.con??2;
 const renewCost=p=>pWage(p);
@@ -4024,7 +4032,7 @@ function kSpons(){
     +K.offers.map((o,i)=>'<button data-sp="'+i+'"><b>'+spLogo(o.ad)+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+_t(' nu · mål: ')+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+'</div></div>';
 }
 // ----- season flow
-function qualTour(ct){const d=TOURS.find(t=>t.id===ct.tour),opp=d.pool[Math.floor(Math.random()*d.pool.length)];
+function qualTour(ct){const d=TOURS.find(t=>t.id===ct.tour),pool=d.pool.filter(x=>x!==K.team),opp=pool[Math.floor(Math.random()*pool.length)];
   return{id:'qual',name:_t('Kvalifikation: ')+ct.name,fmt:'ko',ends:4,my:null,me:K.name,teams:['me',opp],rounds:[[{a:'me',b:opp,res:null}]],done:false,champ:null,log:[]};}
 function kEndSeason(){
   K.phase='end';T=null;K.endTxt=[];const c=kClub();
@@ -4038,12 +4046,12 @@ function kEndSeason(){
 }
 function kStartNext(){
   if(K.pi>=K.plan.length)kEndSeason();
-  else{const ct=kCT();if(ct.qual){T=qualTour(ct);K.phase='qual';}else{T=newTour(ct.tour,K.name);K.phase='tour';}}
+  else{const ct=kCT();if(ct.qual){T=qualTour(ct);K.phase='qual';}else{T=newTour(ct.tour,K.name,undefined,undefined,K.team);K.phase='tour';}}
   saveT();saveK();
 }
 function kAdvance(){
   const ct=kCT();
-  if(T&&T.id==='qual'){if(T.champ==='me'){K.ss.quals.push(ct.id);T=newTour(ct.tour,K.name);K.phase='tour';saveT();saveK();return;}K.log.push(ct.name+_t(': kvalifikationen mislykkedes.'));}
+  if(T&&T.id==='qual'){if(T.champ==='me'){K.ss.quals.push(ct.id);T=newTour(ct.tour,K.name,undefined,undefined,K.team);K.phase='tour';saveT();saveK();return;}K.log.push(ct.name+_t(': kvalifikationen mislykkedes.'));}
   else if(T){K.log.push(ct.name+': '+tourPlacement(T));kRankAfter(ct);}
   K.pi++;kStartNext();
 }
@@ -4098,18 +4106,18 @@ function careerMenu(){
   const club={...LEVELS.find(l=>l.id===n.lvl),name:n.clubName},pool=POOL();
   if(n.step===1)return _t('<p style="margin:0 0 10px">3 af 6: Vælg et færdigt hold, eller byg dit eget. Du har ')+kr(club.budget)+_t(', og de skal række til køb af spillerne, første sæsons løn og en træner.</p><div class="mlist">')
     +_t('<button class="mcard" data-ks="own"><b>Byg dit eget hold</b><span>Vælg fire spillere blandt 16 unge talenter og 8 erfarne spillere</span></button>')
-    +SQUADS.map(q=>{const pl=q.pl.map(a=>mkP(a,q.pot)),price=pl.reduce((a,p)=>a+pVal(p),0),wg=wSum(pl),avg=pl.reduce((a,p)=>a+p.draw+p.hit+p.sweep,0)/12;
-      return'<button class="mcard" data-ks="'+q.id+'"'+(price+wg>club.budget?' disabled':'')+'><b>'+q.name+' · '+kr(price)+_t('</b><span>Løn ')+kr(wg)+_t(' pr. sæson · nu ')+starTxt(avg)+' · '+(q.pot?_t('kan nå ')+starTxt(q.pot):_t('bliver ikke bedre'))+' · '+q.pl.map(p=>p[0].split(' ')[0]+' ('+p[1]+')').join(', ')+'. '+q.note+'</span></button>';}).join('')+_t('</div><button class="mback" id="knBack">← Tilbage</button>');
+    +(/Gentofte/.test(n.clubName)?GSQ():[]).concat(SQUADS).map(q=>{const pl=q.pl.map(a=>mkP(a,q.pot)),price=pl.reduce((a,p)=>a+pVal(p),0),wg=wSum(pl),avg=pl.reduce((a,p)=>a+p.draw+p.hit+p.sweep,0)/12;
+      return'<button class="mcard" data-ks="'+q.id+'"'+(price+wg>club.budget?' disabled':'')+'><b>'+q.name+' · '+kr(price)+_t('</b><span>Løn ')+kr(wg)+_t(' pr. sæson · nu ')+starTxt(avg)+' · '+(q.pot?_t('kan nå ')+starTxt(q.pot):_t('bliver ikke bedre'))+' · '+q.pl.map(p=>p[0].split(' ')[0]+(q.team?'':' ('+p[1]+')')).join(', ')+'. '+q.note+'</span></button>';}).join('')+_t('</div><button class="mback" id="knBack">← Tilbage</button>');
   if(n.step===1.5){const cost=n.pick.reduce((a,i)=>a+pVal(pool[i]),0),wg=wSum(n.pick.map(i=>pool[i]));
     return _t('<div class="mpanel"><p>3 af 6: Vælg fire spillere. Unge koster for deres loft og kan vokse; erfarne er billige for niveauet, men taber evner fra 31 år. Rækkefølgen bliver lead, second, third og skip, og kan ændres senere. </p><p class="status" style="position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:8px 0;border-bottom:1px solid var(--line)">Budget ')+kr(club.budget)+_t(' · spillere ')+kr(cost)+_t(' · løn første sæson ')+kr(wg)+_t(' · <b>tilbage til træner ')+kr(club.budget-cost-wg)+_t('</b></p><div style="overflow-x:auto"><table class="ros"><thead><tr><th></th><th>Draw</th><th>Takeout</th><th>Fejning</th><th>Loft</th><th>Pris</th><th></th></tr></thead><tbody>')
       +pool.map((p,i)=>{const on=n.pick.includes(i);return'<tr>'+plRow(p)+'<td><button class="upb" data-pk="'+i+'" aria-pressed="'+on+'"'+(!on&&(n.pick.length>=4||cost+wg+pVal(p)+pWage(p)>club.budget)?' disabled':'')+'>'+(on?_t('Valgt ✓'):_t('Vælg'))+'</button></td></tr>';}).join('')+'</tbody></table></div>'
       +'<button class="btn primary" id="knOwn"'+(n.pick.length===4?'':' disabled')+_t('>Videre med de fire</button><button class="btn" id="knBack">Tilbage</button></div>');}
-  const pls=n.squad==='own'?n.pick.map(i=>pool[i]):SQUADS.find(q=>q.id===n.squad).pl.map(a=>mkP(a,SQUADS.find(q=>q.id===n.squad).pot)),price=pls.reduce((a,p)=>a+pVal(p),0),wg=wSum(pls),co=COACHES.find(x=>x.id===n.coach)||COACHES[0];
+  const pls=n.squad==='own'?n.pick.map(i=>pool[i]):sqById(n.squad).pl.map(a=>mkP(a,sqById(n.squad).pot)),price=pls.reduce((a,p)=>a+pVal(p),0),wg=wSum(pls),co=COACHES.find(x=>x.id===n.coach)||COACHES[0];
   if(n.step===1.8){const left=club.budget-price-wg;
     return _t('<p style="margin:0 0 10px">4 af 6: Vælg træner til første sæson. Efter spillere (')+kr(price)+_t(') og løn (')+kr(wg)+_t(') har du <b>')+kr(left)+_t('</b> tilbage. Træneren kan skiftes før hver sæson.</p><div class="mlist">')+COACHES.map(x=>'<button class="mcard" data-kco="'+x.id+'"'+(x.cost>left?' disabled':'')+'><b>'+x.name+' · '+x.who+' · '+kr(x.cost)+'</b><span>'+x.note+'</span></button>').join('')+_t('</div><button class="mback" id="knBack">← Tilbage til holdet</button>');}
   if(n.step===2){if(!n.offers)n.offers=genOffers(0);
     return _t('<p style="margin:0 0 10px">5 af 6: Vælg en hovedsponsor til første sæson. De betaler nu og giver en bonus, hvis du når deres mål.</p><div class="mlist">')+n.offers.map((o,i)=>'<button class="mcard" data-ko="'+i+'"><b>'+spLogo(o.ad)+ADS[o.ad][0]+'</b><span>'+kr(o.pay)+_t(' nu · mål: ')+goalTxt(o.goal).toLowerCase()+' · bonus '+kr(o.bonus)+'</span></button>').join('')+_t('</div><button class="mback" id="knBack">← Tilbage til træneren</button>');}
-  const dn=n.squad==='own'?_t('Dit hold'):SQUADS.find(q=>q.id===n.squad).name;
+  const dn=n.squad==='own'?_t('Dit hold'):sqById(n.squad).name;
   return _t('<div class="mpanel"><p>6 af 6: Giv holdet et navn.</p><p><b>')+club.name+_t('</b> · træner ')+co.name+' · sponsor '+ADS[n.offers[n.sp].ad][0]+_t('</p><p class="status">Budget ')+kr(club.budget)+_t(' · spillere −')+kr(price)+_t(' · løn −')+kr(wg)+_t(' · træner −')+kr(co.cost)+' · sponsor +'+kr(n.offers[n.sp].pay)+_t(' · <b>til turneringsgebyrer og træning: ')+kr(club.budget-price-wg-co.cost+n.offers[n.sp].pay)+_t('</b></p><table class="ros"><thead><tr><th></th><th>Draw</th><th>Takeout</th><th>Fejning</th><th>Loft</th><th>Pris</th></tr></thead><tbody>')
     +pls.map(p=>'<tr>'+plRow(p)+'</tr>').join('')+_t('</tbody></table><label for="kName">Holdets navn</label><input class="tin" id="kName" maxlength="18" value="')+dn+_t('"><button class="btn primary" id="kStart">Start karrieren</button><button class="btn" id="knBack">Tilbage</button></div>');
 }
@@ -4123,9 +4131,9 @@ function bindCareerMenu(b){
   b.querySelectorAll('[data-ko]').forEach(x=>x.onclick=()=>{n.sp=+x.dataset.ko;n.step=3;renderMenu();});
   const ow=$('knOwn');if(ow)ow.onclick=()=>{n.step=1.8;renderMenu();};
   const bk=$('knBack');if(bk)bk.onclick=()=>{n.step=n.step===3?2:n.step===2?1.8:n.step===1.8?(n.squad==='own'?1.5:1):n.step===1.5?1:n.step===1?0.5:0;renderMenu();};
-  const st=$('kStart');if(st)st.onclick=()=>{const club=LEVELS.find(l=>l.id===n.lvl),pool=POOL(),sq=SQUADS.find(q=>q.id===n.squad),pls=n.squad==='own'?n.pick.map(i=>pool[i]):sq.pl.map(a=>mkP(a,sq.pot));
+  const st=$('kStart');if(st)st.onclick=()=>{const club=LEVELS.find(l=>l.id===n.lvl),pool=POOL(),sq=sqById(n.squad),pls=n.squad==='own'?n.pick.map(i=>pool[i]):sq.pl.map(a=>mkP(a,sq.pot));
     K={v:4,name:clean($('kName').value,_t('Dit hold')),lvl:club.id,clubName:n.clubName,tickets:[],players:pls,money:club.budget-pls.reduce((a,p)=>a+pVal(p),0),rep:0,season:1,phase:'plan',plan:[],pi:0,played:0,wins:0,titles:[],log:[],endTxt:[],hist:[],
-      ss:{wins:0,finals:0,titles:0,quals:[]},sp:n.offers[n.sp],offers:n.offers,market:[],coach:n.coach||'fri',aca:{lvl:1,jr:[]}};
+      ss:{wins:0,finals:0,titles:0,quals:[]},sp:n.offers[n.sp],offers:n.offers,market:[],coach:n.coach||'fri',aca:{lvl:1,jr:[]}};if(sq&&sq.team)K.team=sq.team; // that club team is now yours, so it is not also a rival
     K.market=genMarket(0);K.aca.jr.push(genJr(1));K.aca.jr.push(genJr(1)); // after K is set, so the new names steer clear of the squad and each other
     A.kn=null;A.kTab='over';saveK();store.set('curl-T-career',null);store.set('curl-G-career',null);enterMode('career',{G:null,T:null});};
   const kc=$('kCont');if(kc)kc.onclick=()=>{A.kTab='over';enterMode('career');};
