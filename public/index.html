@@ -475,6 +475,22 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
   .mcard b{font-size:26px}
 }
  .onlineHero{background:linear-gradient(135deg,#102c51,#234c76);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}.onlineHero h2{color:#fff;margin:6px 0}.onlineHero p,.onlineHero .tot4 span{color:#e0e9f4}.onlineHero .tot4 b{color:#fff}.onlineKicker{font-size:12px;letter-spacing:.14em;color:#d4e4f6}.onlineHero .btn{margin-top:12px}.onlineStatus{font-size:14px;margin:12px 0;color:var(--blue2)}
+ .onl>*+*,.onlMain>*+*,.onlSide>*+*{margin-top:16px}.onl .onlineHero{margin-bottom:0}#netWait:empty{display:none}
+ .fRow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fRow p{flex:1;min-width:0;overflow-wrap:anywhere}.fRow .btn{flex:none;min-height:44px;padding:8px 14px}.btn.quiet{background:transparent;border-color:transparent;color:var(--mut)}.btn.quiet:hover{color:#fff}
+ #netFriendAdd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}#netFriendAdd label{grid-column:1/-1;margin:0}
+ .lbTop{list-style:none;margin:0;padding:0}.lbTop li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lbTop li:first-child{border-top:0}
+ .lbTop .r{font:700 24px/1 "Sofia Sans Condensed",sans-serif;color:var(--mut);text-align:right}.lbTop li:first-child .r{color:#fff}.lbTop b{display:block;font-size:18px;overflow-wrap:anywhere}.lbTop small{color:var(--mut);font-size:13px}.lbTop .e{font:700 22px/1 "Sofia Sans Condensed",sans-serif}.lbTop li.me{box-shadow:inset 3px 0 0 var(--red);padding-left:6px}
+ @media(min-width:1100px){
+  .menu.mWide .mwrap{max-width:1360px}
+  .onl{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.onl>*+*{margin-top:0}
+  .onl .onlineHero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:40px;align-items:center}.onl .onlineHero>*{grid-column:1}.onl .onlineHero>.btn{justify-self:start}
+  .onl .onlineHero>.tot4{grid-column:2;grid-row:1/span 6;grid-template-columns:repeat(4,minmax(4.5em,auto));gap:8px 28px}
+ }
+ @media(min-width:1240px){
+  .onlMain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 24px;align-items:start}.onlMain>*+*{margin-top:0}.onlMain>.onlineHero,.onlMain>#netWait{grid-column:1/-1}
+  .onlMain>#netBox>.onlineStatus:first-child{margin-top:0}.onlMain>#nCreate[hidden]+#netBox{grid-column:1/-1} /* waiting for an opponent: the lobby takes the whole width */
+ }
+ @media(min-width:1600px){.menu.mWide .mwrap{max-width:1640px}.onl{grid-template-columns:minmax(0,1fr) 380px}}
 #netChatPanel{position:fixed;right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));z-index:1000;background:#f8fafc;color:#172c48;border:1px solid #8da7c0;border-radius:12px;box-shadow:0 10px 32px #102c5150;padding:10px;display:grid;gap:8px} .netChatHead{display:flex;align-items:center;gap:8px}.netChatHead b{flex:1}#netChatMessages{height:min(240px,36vh);overflow:auto;background:white;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:8px}.netChatLine{background:#e5edf5;padding:6px 9px;border-radius:8px;align-self:flex-start;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}.netChatLine.mine{align-self:flex-end;background:#d8e9ff}.netChatLine b{display:block;font-size:12px}.netChatLine span{display:block;font-size:14px}#netChatForm{display:flex;gap:6px}#netChatForm[hidden]{display:none}#netChatInput{min-width:0;flex:1}#netChatError{margin:0;font-size:12px;color:#a33}
 .langSw{margin-left:auto;display:flex;flex:none;border:1px solid rgba(255,255,255,.28)}.langSw button{background:transparent;color:#c9d3e0;border:0;padding:6px 14px;min-height:40px;font:inherit;font-weight:700;font-size:16px;letter-spacing:.02em;cursor:pointer}.langSw button[aria-pressed="true"]{background:#fff;color:#0d1828}.langSw button:focus-visible{outline:2px solid #fff;outline-offset:2px}.langRow{display:flex;align-items:center;gap:12px;margin-bottom:12px}.langRow .langSw{margin-left:0}.langTop{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:5;background:rgba(13,24,40,.85)}@media (max-width:640px){.langTop{position:static;width:max-content;margin:12px max(5vw,16px) 0 auto}}
 </style>
@@ -3799,7 +3815,7 @@ const teamSel=(id,sel)=>'<select id="'+id+'" data-team>'+teamOpts(sel)+'</select
 function bindTeamSel(){document.querySelectorAll('select[data-team]').forEach(s=>{s.addEventListener('change',()=>{s.nextElementSibling.innerHTML=teamMini(s.value);});});}
 function renderMenu(){
   if(!['online','account'].includes(A.menuScr))netDropWait();
-  const b=$('menuBody'),sp=$('setPanel'),s=A.menuScr;sp.hidden=s!=='settings';b.hidden=s==='settings';
+  const b=$('menuBody'),sp=$('setPanel'),s=A.menuScr;sp.hidden=s!=='settings';b.hidden=s==='settings';$('menu').classList.toggle('mWide',s==='online');
   if(s==='settings'){$('mNoise').value=A.noise;$('resetBtn').textContent=_t('Nulstil alt fremskridt');$('impState').textContent='';saveNote();syncCtrl();return;}
   const card=(go,t,d)=>'<button class="mcard" data-go="'+go+'"><b>'+t+'</b><span>'+d+'</span></button>';
   const back=to=>'<button class="mback" data-go="'+to+_t('">← Tilbage</button>');
@@ -4642,13 +4658,13 @@ async function netRematch(){
   }catch(e){toast(_t('Kunne ikke starte revanche. Prøv igen.'),3500);}finally{NET.rematchBusy=false;}
 }
 function netMenu(){
-  return _t('<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>')+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+_t('</b><span>Elo</span></div><div><b>')+(ACC.user.rank?'#'+ACC.user.rank:'–')+_t('</b><span>Placering</span></div><div><b>')+ACC.user.games+_t('</b><span>Kampe</span></div><div><b>')+ACC.user.wins+_t('</b><span>Sejre</span></div></div>'):_t('<p>Spil som gæst eller log ind for at få Elo.</p>'))+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?_t('Leaderboard og min profil'):_t('Leaderboard · Log ind / Opret konto'))+'</button>':'')+_t('</div><div id="netWait"></div><div class="mpanel" id="nCreate"><h3>Opret en kamp</h3>')+(inClaude()?_t('<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>'):'')
+  return '<div class="onl"><div class="onlMain">'+_t('<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>')+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+_t('</b><span>Elo</span></div><div><b>')+(ACC.user.rank?'#'+ACC.user.rank:'–')+_t('</b><span>Placering</span></div><div><b>')+ACC.user.games+_t('</b><span>Kampe</span></div><div><b>')+ACC.user.wins+_t('</b><span>Sejre</span></div></div>'):_t('<p>Spil som gæst eller log ind for at få Elo.</p>'))+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?_t('Leaderboard og min profil'):_t('Leaderboard · Log ind / Opret konto'))+'</button>':'')+_t('</div><div id="netWait"></div><div class="mpanel" id="nCreate"><h3>Opret en kamp</h3>')+(inClaude()?_t('<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>'):'')
     +(ACC.user?_t('<p>Du spiller som <b>')+esc(ACC.user.name)+_t('</b> · Elo ')+ACC.user.elo+_t('. Kampen tæller på leaderboardet, hvis din modstander også er logget ind.</p>')
       :_t('<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="')+esc(netGuestNick())+'"></div>')
     +_t('<div><label for="nTeam">Dit hold</label>')+netTeamSel()+'</div>'
     +_t('<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>')
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+_t('> Avanceret fejning for begge</label>')
-    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div id="netBox"></div>'+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+(accOK()?_t('<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'');
+    +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div id="netBox"></div></div><aside class="onlSide">'+(accOK()?_t('<div class="mpanel"><h3>Leaderboard</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'')+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+'</aside></div>';
 }
 function netBind(){
   const nn=$('nNew');if(!nn)return;const nk=$('nNick');
@@ -4660,7 +4676,7 @@ function netBind(){
 async function netFriendsLoad(){
   const box=$('netFriends');if(!box)return;
   try{const v=await accApi('friends');if(!box.isConnected)return;
-    box.innerHTML=v.rows.length?v.rows.map(f=>'<div class="mpanel"><p><b>'+esc(f.name)+'</b> · '+esc(f.elo)+_t(' Elo</p><button class="btn" data-challenge="')+esc(f.name)+_t('">Udfordr</button><button class="btn" data-unfriend="')+esc(f.name)+_t('">Fjern</button></div>')).join(''):_t('<p>Tilføj en spiller for at udfordre direkte.</p>');
+    box.innerHTML=v.rows.length?v.rows.map(f=>'<div class="fRow"><p><b>'+esc(f.name)+'</b> · '+esc(f.elo)+_t(' Elo</p><button class="btn" data-challenge="')+esc(f.name)+_t('">Udfordr</button><button class="btn quiet" data-unfriend="')+esc(f.name)+'" aria-label="'+_t('Fjern ')+esc(f.name)+_t('">Fjern</button></div>')).join(''):_t('<p>Tilføj en spiller for at udfordre direkte.</p>');
     box.querySelectorAll('[data-unfriend]').forEach(b=>b.onclick=async()=>{try{await accApi('friend_remove',{name:b.dataset.unfriend});netFriendsLoad();}catch(e){toast(_t('Kunne ikke fjerne spilleren'),3000);}});
     box.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=()=>netChallenge(b.dataset.challenge));
   }catch(e){box.textContent=_t('Kunne ikke hente venner.');}
@@ -4673,8 +4689,9 @@ async function netChallenge(name){
 async function netLeaderboardPreview(){
   const box=$('netTop');if(!box)return;
   try{const v=await accApi('leaderboard');if(!box.isConnected)return;
-    const rows=Array.isArray(v.rows)?v.rows.slice(0,3):[];
-    box.innerHTML=rows.length?'<div class="mlist">'+rows.map((r,i)=>'<div class="mcard"><b>'+['1.','2.','3.'][i]+' '+esc(r.name)+'</b><span>'+esc(r.elo)+_t(' Elo · ')+esc(r.games)+_t(' kampe · ')+esc(r.wins)+_t(' sejre</span></div>')).join('')+'</div>':_t('<p>Ingen ratede kampe endnu. Bliv den første!</p>');
+    const n=matchMedia('(min-width:1100px)').matches?5:3,rows=Array.isArray(v.rows)?v.rows.slice(0,n):[],me=v.me&&v.me.rank&&!rows.some(r=>r.name===v.me.name)?v.me:null;
+    const li=(r,rank,cls)=>'<li'+(cls?' class="'+cls+'"':'')+'><span class="r">'+rank+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(r.games)+_t(' kampe · ')+esc(r.wins)+_t(' sejre')+'</small></span><span class="e">'+esc(r.elo)+'</span></li>';
+    box.innerHTML=rows.length?'<ol class="lbTop">'+rows.map((r,i)=>li(r,i+1,v.me&&r.name===v.me.name?'me':'')).join('')+(me?li(me,me.rank,'me'):'')+'</ol>':_t('<p>Ingen ratede kampe endnu. Bliv den første!</p>');
   }catch(e){if(box.isConnected)box.textContent=_t('Leaderboardet kunne ikke hentes.');}
 }
 function netRefresh(){
