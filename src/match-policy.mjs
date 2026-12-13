@@ -41,3 +41,23 @@ export function canJoin(d,uid,accountId,elo){
 }
 
 export function scoreStones(st){const h=st.map(s=>({team:s.team,d:Math.hypot(s.x-28.35,s.y)})).filter(s=>s.d<=1.829+0.145).sort((a,b)=>a.d-b.d);if(!h.length)return {team:null,n:0};let n=0;for(const s of h){if(s.team!==h[0].team)break;n++;}return {team:h[0].team,n};}
+
+// A team carried in a seat: a name and four players with whole-number skills from 1 to 10. Both devices play with these
+// numbers, and the Elo weighs them. null when an older page sent no team; undefined when what came is not a team.
+export function teamOf(t){
+ if(t===undefined||t===null)return null;
+ const nm=v=>typeof v==='string'?v.replace(/[<>&"']/g,'').trim().slice(0,30):'',sk=v=>Number.isInteger(v)&&v>=1&&v<=10;
+ if(typeof t!=='object'||Array.isArray(t)||!nm(t.name)||!Array.isArray(t.pl)||t.pl.length!==4||!t.pl.every(p=>p&&typeof p==='object'&&!Array.isArray(p)&&nm(p.n)&&sk(p.draw)&&sk(p.hit)&&sk(p.sweep)))return undefined;
+ return {name:nm(t.name),id:typeof t.id==='string'?t.id.replace(/[^a-z_]/g,'').slice(0,20):'',career:t.career===true,pl:t.pl.map(p=>({n:nm(p.n),draw:p.draw,hit:p.hit,sweep:p.sweep}))};
+}
+// throwing strength: the mean of draw and takeout over the four players, the numbers that set how much their throws spread
+export const teamThrow=t=>t&&Array.isArray(t.pl)&&t.pl.length?t.pl.reduce((a,p)=>a+(p.draw+p.hit)/2,0)/t.pl.length:null;
+// How many Elo points red's team is worth over yellow's in a match of this length. ELO_PER_POINT comes from simulating
+// ends between throwing strengths with the game's own shot choice and physics (tools/elo-teams):
+// one point of throwing strength is worth this many Elo points, more in longer matches, where the better team's edge
+// has more ends to show. Without both teams (an older page) the teams count for nothing.
+export const ELO_PER_POINT={2:76,4:106,6:133,8:159};
+export function eloEdge(tr,ty,ends){
+ const a=teamThrow(tr),b=teamThrow(ty);if(a===null||b===null)return 0;
+ const k=ELO_PER_POINT[ends]??ELO_PER_POINT[4];const x=k*(a-b);return Math.max(-400,Math.min(400,Math.sign(x)*Math.round(Math.abs(x)))); // rounded the same way for either colour
+}

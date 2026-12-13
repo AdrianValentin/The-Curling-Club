@@ -61,6 +61,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 .btn:disabled{opacity:.45;cursor:default}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
 .chk input{width:20px;height:20px;accent-color:var(--blue)}
+.swmenu{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px}.swtog{background:none;border:0;color:inherit;font:inherit;font-size:14px;padding:6px 0;min-height:36px;cursor:pointer;opacity:.85}.swtog:hover,.swtog:focus-visible{opacity:1;text-decoration:underline}.swtog b{display:inline-block;margin-left:6px;transition:transform .15s}.swtog[aria-expanded="true"] b{transform:rotate(180deg)}.swmenu+.swrow{border-top:0;padding-top:4px}
 .swrow{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(140px,1fr);gap:14px 18px;align-items:start;border-top:1px solid var(--line);padding-top:12px}
 .swrow[hidden]{display:none}
 .swrow .seg{display:inline-flex;flex-wrap:wrap;max-width:100%}
@@ -146,6 +147,10 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);backgr
 a.btn{text-decoration:none;text-align:center;display:block}
 .ptime{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:6px 0 8px}.ptime dt{color:var(--mut)}.ptime dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .tmini .tnote{grid-column:1/-1;color:var(--mut);font-size:13px}
+.tmini.rmini{display:block;margin-top:6px}.rcard{font-size:13px}.rcard .rch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;margin-bottom:2px}.rcard .rch span{color:var(--mut);font-variant-numeric:tabular-nums}
+.rtab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}.rtab th{font-weight:600;color:var(--mut);text-align:center;padding:2px 2px;font-size:12px}.rtab th:first-child{text-align:left;width:52%}
+.rtab td{text-align:center;padding:3px 2px;border-top:1px solid var(--line)}.rtab td:first-child{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtab td i{font-style:normal;color:var(--mut);margin-left:6px;font-size:12px}
+.sbtm{font-size:12px;font-weight:600;color:var(--mut);margin-left:8px}.rtab .hi{color:#5fd39a;font-weight:700}.rtab .lo{color:#f08a8a}.row .rtab th{font-size:10.5px;padding:2px 0}.row .rtab th:first-child{width:40%}.row .rtab td i{display:none}.row .rcard .rch span{font-size:12px}
 .bdg{width:14px;height:14px;vertical-align:-2px;margin-left:5px;color:#5fd08f}.pl.cur .bdg{color:#ffd24a}
 .pl em{font-style:normal;color:#fff;font-weight:600;margin-left:4px}
 .pl.cur{border-color:#fff;background:#26405f;color:#fff}.pl.cur b{color:#fff}
@@ -515,6 +520,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
         <button class="btn sweep" id="sweepBtn" disabled>Fej</button><span class="swq" id="swQuick" hidden><button class="btn sweep" data-q="low" disabled><kbd>←</kbd> Low side</button><button class="btn sweep" data-q="both" disabled><kbd>↓</kbd> Fart</button><button class="btn sweep" data-q="high" disabled>High side <kbd>→</kbd></button></span>
         <button class="btn" id="hintBtn">Spørg træneren</button>
       </div>
+      <div class="swmenu" id="swMenu" hidden><button type="button" class="swtog" id="swToggle" aria-expanded="false" aria-controls="swRow">Fejning: <span id="swSum"></span><b aria-hidden="true">▾</b></button></div>
       <div class="swrow" id="swRow" hidden>
         <div><span class="lbl">Fej-side</span><div class="seg" id="swSide"><button data-v="both">Fart</button><button data-v="low">Low side</button><button data-v="high">High side</button></div><div class="sub" id="sideTxt"></div></div>
         <div><span class="lbl">Strøg</span><div class="seg" id="swStroke"><button data-v="short">Korte</button><button data-v="long">Lange</button><button data-v="press">Pressing</button></div><div class="sub" id="strokeTxt"></div></div>
@@ -747,6 +753,7 @@ const EN_DICT={
 "Dine gemte spil ligger kun i denne browser. Tag en sikkerhedskopi, hvis du vil være sikker.":"Your saved games are only in this browser. Take a backup if you want to be safe.",
 "Dine kampe":"Your matches",
 "Dit hold":"Your team",
+"Dit karrierehold":"Your career team",
 "Dit navn i kampen":"Your name in the match",
 "Dit skud blev:":"Your shot was:",
 "Dobbelt takeout":"Double takeout",
@@ -815,6 +822,8 @@ const EN_DICT={
 "Eller start en ny":"Or start a new one",
 "Eller start en ny kamp:":"Or start a new match:",
 "Elo":"Elo",
+"Elo stærkere, så en sejr giver mindre":"Elo stronger, so a win gives less",
+"Elo svagere, så en sejr giver mere":"Elo weaker, so a win gives more",
 "Elo ·":"Elo ·",
 "En anden er ved at tage pladsen":"Someone else is taking the place",
 "En dobbelt fjerner to sten. Enten ruller din sten videre ind i den anden, eller den første sten slår den anden ud.":"A double removes two stones. Either your stone rolls on into the second one, or the first stone knocks out the second.",
@@ -1164,6 +1173,7 @@ const EN_DICT={
 "Kast én sten så tæt på knappen som muligt. Holdet tættest på får hammeren (sidste sten) i første ende. En sten uden for huset tæller som 199,6 cm.":"Throw one stone as close to the button as possible. The team closest gets the hammer (last stone) in the first end. A stone outside the house counts as 199.6 cm.",
 "Kaster":"Throwing",
 "Kaster denne sten":"Throws this stone",
+"Kastestyrke":"Throwing",
 "Kastet er fast: sigte, vægt og rotation er låst. Din opgave er kun fejningen.":"The throw is fixed: aim, weight and turn are locked. Your only job is the sweeping.",
 "Kastrup":"Kastrup",
 "Kina":"China",
@@ -1890,6 +1900,7 @@ const EN_DICT={
 "kampe ·":"matches ·",
 "kampe · budget":"matches · budget",
 "kan nå":"can reach",
+"kast":"throwing",
 "kast endte langt fra planen. Brug skippens råb og fej tidligere.":"throws finished far from the plan. Use the skip's calls and sweep earlier.",
 "kast,":"throws,",
 "kaster":"throws",
@@ -1900,14 +1911,17 @@ const EN_DICT={
 "kaster.":"throws.",
 "kontakt":"contact",
 "korte":"short",
+"korte strøg":"short strokes",
 "kun holdet med stenen nærmest knappen scorer: 1 point for hver sten i eller rørende huset, der er nærmere end modstanderens bedste.":"only the team with the stone closest to the button scores: 1 point for each stone in or touching the house that is closer than the opponent's best.",
 "lange":"long",
+"lange strøg":"long strokes",
 "langt fra huset.":"far from the house.",
 "lidt":"slightly",
 "low side":"low side",
 "løn":"wages",
 "m til hoglinjen":"m to the hog line",
 "man må feje sin egen sten hele vejen. Modstanderen må først feje den bag tee-linjen. Det sidste er ikke med i spillet.":"you may sweep your own stone all the way. The opponent may only sweep it behind the tee line. The latter is not in the game.",
+"med":"with",
 "med fejning":"with sweeping",
 "med karrieren \"":"with the career \"",
 "mod":"vs",
@@ -1927,6 +1941,7 @@ const EN_DICT={
 "pr. sæson · nu":"per season · now",
 "pr. sæson,":"per season,",
 "pr. sæson.":"per season.",
+"pressing":"pressing",
 "på ranglisten.":"in the rankings.",
 "ramt i alt":"hit overall",
 "rangpoint":"ranking points",
@@ -1986,11 +2001,14 @@ const EN_DICT={
 "· Privat":"· Private",
 "· Se stilling og sten efter hvert kast":"· See the score and stones after each throw",
 "· budget":"· budget",
+"· dit hold er":"· your team is",
 "· fejer":"· sweeping",
+"· fejning":"· sweeping",
 "· gebyr":"· entry fee",
 "· hog–hog":"· hog–hog",
 "· kræver":"· requires",
 "· kvalifikationskamp":"· qualifier",
+"· lige stærke hold":"· evenly matched teams",
 "· løn":"· wages",
 "· løn første sæson":"· wages first season",
 "· løn −":"· wages −",
@@ -2006,6 +2024,7 @@ const EN_DICT={
 "· spillere":"· players",
 "· spillere −":"· players −",
 "· sæson":"· season",
+"· taktik":"· tactics",
 "· træner":"· coach",
 "· træner −":"· coach −",
 "· ude":"· out",
@@ -2614,6 +2633,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 const A={tab:'match',act:'match',phase:'aim',stones:[],sim:null,before:null,team:'r',spin:1,wt:400,aim:-1.0,sweep:false,fast:false,acc:0,h2h:null,ai:null,token:0,li:0,ti:0,res:null,ans:null,noise:'small',path:null,pathKey:'',adv:true,swSide:'both',swStroke:'short',proj:null,projT:0,stamV:1};
 A.adv=!!store.get('curl-adv',true);
 const SIDE_TXT={both:_t('To fejere: mest ekstra længde, lidt mindre curl.'),low:_t('Én fejer på siden stenen curler mod: retter stenen ud.'),high:_t('Én fejer på siden stenen curler væk fra: mere curl.')};
+const SIDE_NAME={both:_t('Fart'),low:_t('Low side'),high:_t('High side')},STROKE_NAME={short:_t('korte strøg'),long:_t('lange strøg'),press:_t('pressing')};
 const STROKE_TXT={short:_t('Korte, hurtige strøg med tryk: stærkest, men hårdt.'),long:_t('Lange strøg: mindre tryk og fart i kosten, svagere effekt.'),press:_t('Pressing: kropsvægt ned uden strøg. God længde, holder længe, styrer næsten ikke.')};
 const swPow=()=>{if(!(A.act==='match'&&G))return 1;const ro=roster(A.team),w=kSweepers();return(ro[w[0]].sweep?0.75+0.05*(ro[w[0]].sweep+ro[w[1]].sweep)/2:1)*(ro[w[0]].inj||ro[w[1]].inj?0.85:1);};
 const sweepArg=()=>A.adv?{side:A.swSide,stroke:A.swStroke,pow:swPow(),dm:swDm()}:{simple:true,pow:swPow(),dm:swDm()};
@@ -2655,7 +2675,7 @@ function syncCtrl(){
   if(holdOn()&&A.phase==='aim'&&HUM())$('throwBtn').textContent=A.hold?_t('Slip!'):_t('Hold for at kaste');
   const lock=!!autoL();
   for(const id of['wt','aim','spinIn','spinOut'])$(id).disabled=lock||!(my||A.phase==='result');
-  $('advSw').checked=A.adv;$('advSw').disabled=!!(A.act==='match'&&G&&G.net);$('swRow').hidden=!A.adv;$('throwBtn').hidden=mov;$('sweepBtn').hidden=A.adv||!mov;$('swQuick').hidden=!A.adv||!mov;$('hintBtn').hidden=!(my&&A.act!=='daily'||mov); // the daily has no coach, and a disabled button there would move Kast between throws
+  $('advSw').checked=A.adv;$('advSw').disabled=!!(A.act==='match'&&G&&G.net);$('swMenu').hidden=!A.adv;$('swRow').hidden=!A.adv||!A.swOpen;$('swToggle').setAttribute('aria-expanded',!!A.swOpen);$('swSum').textContent=SIDE_NAME[A.swSide]+' · '+STROKE_NAME[A.swStroke];$('throwBtn').hidden=mov;$('sweepBtn').hidden=A.adv||!mov;$('swQuick').hidden=!A.adv||!mov;$('hintBtn').hidden=!(my&&A.act!=='daily'||mov); // the daily has no coach, and a disabled button there would move Kast between throws
   document.querySelectorAll('#swQuick button').forEach(b=>{b.disabled=!(mov&&canSw());b.classList.toggle('on',A.sweep&&mov&&A.swSide===b.dataset.q);});
   document.querySelectorAll('#swSide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===A.swSide));
   document.querySelectorAll('#swStroke button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===A.swStroke));
@@ -2680,6 +2700,8 @@ $('throwBtn').onclick=()=>{if(A.phase==='timing'){tmHit();return;}if(A.phase==='
   tb.addEventListener('contextmenu',e=>{if(holdOn())e.preventDefault();});}
 addEventListener('blur',()=>holdCancel());document.addEventListener('visibilitychange',()=>{if(document.hidden)holdCancel();});
 $('hintBtn').onclick=()=>{if(A.phase==='moving'){A.fast=true;return;}hint();};
+A.swOpen=!!store.get('curl-swOpen',false); // the sweep side, stroke and stamina panel: folded away unless the player opens it
+$('swToggle').onclick=()=>{A.swOpen=!A.swOpen;store.set('curl-swOpen',A.swOpen);syncCtrl();};
 const sw=$('sweepBtn');
 const sOn=e=>{e.preventDefault();if(A.phase==='moving'&&canSw()){A.sweep=true;syncCtrl();}};
 const sOff=()=>{A.sweep=false;syncCtrl();};
@@ -2954,7 +2976,7 @@ function renderScore(){
   const n=Math.max(G.ends,G.sc.r.length);
   const team=t=>{const done=t===other(G.hammer)?Math.ceil(G.throwIdx/2):Math.floor(G.throwIdx/2);let ends='',dots='';
     for(let i=0;i<n;i++)ends+='<i'+(i===G.end&&!G.over?' class="cur"':'')+'>'+(G.sc[t][i]??'·')+'</i>';for(let i=0;i<SPT();i++)dots+='<u class="'+(i<SPT()-done?t:'g')+'"></u>';
-    return'<div class="sbt '+t+'"><div class="sbn"><span class="dot '+t+'"></span>'+esc(t==='r'?meName():oppName())+(G.hammer===t&&!G.over?_t('<span class="ham" title="Hammer: sidste sten i enden">H</span>'):'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div><div class="sbe">'+(t==='r'?ends+'<s></s>'+dots:dots+'<s></s>'+ends)+'</div><div class="sbx">'+tot(t)+'</div></div>';};
+    return'<div class="sbt '+t+'"><div class="sbn"><span class="dot '+t+'"></span>'+esc(t==='r'?meName():oppName())+(G.net&&NET.meta&&NET.meta[t==='r'?'host':'guest']&&netTeamOk(NET.meta[t==='r'?'host':'guest'].team)?'<span class="sbtm">'+esc(netTeamDisp(NET.meta[t==='r'?'host':'guest'].team))+'</span>':'')+(G.hammer===t&&!G.over?_t('<span class="ham" title="Hammer: sidste sten i enden">H</span>'):'')+(G.clk||G.shot?' <span class="clk" id="clk'+t+'">'+clkShow(t)+'</span>':'')+'</div><div class="sbe">'+(t==='r'?ends+'<s></s>'+dots:dots+'<s></s>'+ends)+'</div><div class="sbx">'+tot(t)+'</div></div>';};
   const st=G.lsd?(G.mp?esc(nameOf(A.team))+': ':'')+_t('Last Stone Draw'):G.over?_t('Kampen er slut'):A.phase==='end'?_t('Enden er slut'):(HUM()&&(!G.mp||G.net)?_t('Din tur'):esc(nameOf(A.team))+_t(' kaster'))+thrName()+_t(', sten ')+(G.throwIdx+1)+_t(' af ')+NST()+(G.throwIdx<fgzN()?' <span class="fgz">'+(G.md?_t('Ingen takeouts'):_t('Frizone'))+'</span>':'')+(G.over||A.phase==='end'?'':(()=>{const d=G.duo&&G.duo[A.team],k=kThrower();return d?'<br>'+esc(d[k%2])+_t(' kaster, ')+esc(d[1-k%2])+_t(' fejer'):'';})());
   const board=G.skins?'':hallBoard();if(board)el.className='sbar hb';
   el.innerHTML=(board||team('r'))+'<div class="sbm"><b>'+(G.tour&&G.label?G.label+' · ':'')+(G.end>=G.base?_t('Ekstra-ende'):_t('Ende ')+(G.end+1)+_t(' af ')+G.base)+(G.md?_t(' · mixed doubles'):'')+(G.skins?_t(' · skins, pulje ')+G.sk.pot:'')+'</b><span>'+st+'</span>'+(G.to&&G.to[A.team]>0&&HUM()&&A.phase==='aim'&&!(G.toT>0)&&!G.net?_t(' <button class="hbtn" id="toBtn">Timeout</button>'):'')+'</div>'+(board?'':team('y'))+'<div class="sbc">'+(tutText()||(G.com?'<div class="com">'+G.com+'</div>':''))+(G.net?netBar():'')+'</div>';
@@ -3524,6 +3546,7 @@ function oppRoster(t){if(t.pl)return t.pl.map(p=>({...p}));const ti=TEAMS.findIn
   return ROFF.map((o,j)=>{const f=j<3&&fs[t.id+':'+j];return{n:f&&!mine.includes(f)?f:rosName(ti,j),draw:c10(t.draw+o[0]),hit:c10(t.hit+o[1]),sweep:c10(t.sweep+o[2])};});}
 function roster(t){
   if(!G)return[];
+  if(G.net&&NET.meta){const s=NET.meta[t==='r'?'host':'guest'],tm=s&&s.team;if(tm&&Array.isArray(tm.pl)&&tm.pl.length===4)return tm.pl.map(p=>({...p}));}
   if(G.mp&&!G.my)return ROLES.map(()=>({n:G.names[t]}));
   if(t==='y')return oppRoster(teamById(G.opp));
   if(A.mode==='career'&&K){kFix();return K.players;}
@@ -3759,8 +3782,15 @@ const starTxt=r=>(Math.round(r*10)/10).toFixed(1).replace('.',DEC);
 const teamOpt=(t,sel)=>'<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+t.name+' '+starTxt(rating(t))+'</option>';
 const teamOpts=sel=>[[_t('Klubhold'),t=>!t.nat,(a,c)=>rating(a)-rating(c)],[_t('Herrelandshold'),t=>t.nat&&t.g==='m'],[_t('Damelandshold'),t=>t.nat&&t.g==='w']]
   .map(([lab,f,o])=>'<optgroup label="'+lab+'">'+TEAMS.filter(f).sort(o||((a,c)=>a.name.localeCompare(c.name,'da'))).map(t=>teamOpt(t,sel)).join('')+'</optgroup>').join('');
-const teamMini=id=>{const t=teamById(id);return t?_t('<span>Draw</span>')+st5(t.draw)+_t('<span>Takeout</span>')+st5(t.hit)+_t('<span>Fejning</span>')+st5(t.sweep)+_t('<span>Taktik</span>')+st5(t.tac)+(t.pl?'<span class="tnote">'+t.note+'</span>':''):'';};
-const teamSel=(id,sel)=>'<select id="'+id+'" data-team>'+teamOpts(sel)+'</select><div class="tmini">'+teamMini(sel)+'</div>';
+// ----- strength in numbers: each player's draw, takeout and sweeping on the game's 1-10 scale, and two team numbers,
+// throwing (the mean of draw and takeout over the four: what sets the spread of their throws) and sweeping
+const tThrow=pl=>pl.reduce((a,p)=>a+(p.draw+p.hit)/2,0)/pl.length,tSweep=pl=>pl.reduce((a,p)=>a+p.sweep,0)/pl.length;
+const skC=v=>v>=8?' class="hi"':v<=4?' class="lo"':'';
+function rosterCard(name,pl,note,extra){
+  return'<div class="rcard"><div class="rch"><b>'+esc(name)+'</b><span>'+_t('Kastestyrke ')+fmt(tThrow(pl),1)+_t(' · fejning ')+fmt(tSweep(pl),1)+(extra||'')+'</span></div><table class="rtab"><thead><tr><th>'+_t('Spiller')+'</th><th>'+_t('Draw')+'</th><th>'+_t('Takeout')+'</th><th>'+_t('Fejning')+'</th></tr></thead><tbody>'
+    +pl.map((p,i)=>'<tr><td title="'+esc(p.n)+'">'+esc(p.n)+'<i>'+ROLES[i]+'</i></td>'+[p.draw,p.hit,p.sweep].map(v=>'<td'+skC(v)+'>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(note?'<p class="sub" style="margin:4px 0 0">'+note+'</p>':'')+'</div>';}
+const teamMini=id=>{const t=teamById(id);return t?rosterCard(t.name,oppRoster(t),t.pl?t.note:'',_t(' · taktik ')+t.tac):'';};
+const teamSel=(id,sel)=>'<select id="'+id+'" data-team>'+teamOpts(sel)+'</select><div class="tmini rmini">'+teamMini(sel)+'</div>';
 function bindTeamSel(){document.querySelectorAll('select[data-team]').forEach(s=>{s.addEventListener('change',()=>{s.nextElementSibling.innerHTML=teamMini(s.value);});});}
 function renderMenu(){
   if(!['online','account'].includes(A.menuScr))netDropWait();
@@ -4565,7 +4595,25 @@ function netInit(){
   return NET.init;
 }
 function netPres(p){if(NET.room)try{NET.room.presence(p).catch(()=>{});}catch(e){}}
-const netMe=()=>({uid:NET.uid,pid:NET.pid,nick:NET.nick||_t('Spiller')});
+const netMe=()=>({uid:NET.uid,pid:NET.pid,nick:NET.nick||_t('Spiller'),team:netMyTeam()});
+// ----- your team online: one of the game's teams or your own career team. It goes with the match, so both players play
+// with the same players and numbers, and the server weighs the two teams when it works out the Elo.
+const netTeamName=v=>String(v||'').replace(/[<>&"']/g,'').trim().slice(0,30);
+function netTeamList(){const L=[];if(K&&Array.isArray(K.players)&&K.players.length>=4)L.push({v:'career',name:kClub().name,pl:K.players.slice(0,4),grp:-1});
+  for(const t of TEAMS)L.push({v:t.id,name:t.name,pl:oppRoster(t),grp:t.nat?(t.g==='m'?1:2):0});return L;}
+function netMyTeam(){const L=netTeamList(),sel=store.get('curl-nteam','granit'),t=L.find(x=>x.v===sel)||L.find(x=>x.v==='granit');
+  return{name:netTeamName(t.name)||_t('Hold'),id:t.v,career:t.v==='career',pl:t.pl.map(p=>({n:netTeamName(p.n)||_t('Spiller'),draw:c10(Math.round(+p.draw||1)),hit:c10(Math.round(+p.hit||1)),sweep:c10(Math.round(+p.sweep||1))}))};}
+const netTeamDisp=t=>{const b=!t.career&&t.id&&TEAMS.find(x=>x.id===t.id);return b?b.name:t.name;}; // the game's own teams in this player's language
+const netTeamOk=t=>!!t&&typeof t.name==='string'&&Array.isArray(t.pl)&&t.pl.length===4&&t.pl.every(p=>p&&['draw','hit','sweep'].every(k=>Number.isInteger(p[k])&&p[k]>=1&&p[k]<=10));
+function netTeamSel(){const L=netTeamList(),sel=netMyTeam().id,opt=x=>'<option value="'+x.v+'"'+(x.v===sel?' selected':'')+'>'+esc(x.name)+' · '+_t('kast ')+fmt(tThrow(x.pl),1)+'</option>';
+  const grp=(lab,g)=>{const xs=L.filter(x=>x.grp===g);return xs.length?'<optgroup label="'+lab+'">'+xs.map(opt).join('')+'</optgroup>':'';};
+  return'<select id="nTeam">'+grp(_t('Dit karrierehold'),-1)+grp(_t('Klubhold'),0)+grp(_t('Herrelandshold'),1)+grp(_t('Damelandshold'),2)+'</select><div class="tmini rmini" id="nTeamCard">'+netTeamCard()+'</div>';}
+function netTeamCard(){const t=netMyTeam();return rosterCard(t.name,t.pl);}
+// the Elo handicap between two teams: the same table and sum as the server's eloEdge (src/match-policy.mjs)
+const ELO_PER_POINT={2:76,4:106,6:133,8:159};
+function eloEdge(tr,ty,ends){if(!netTeamOk(tr)||!netTeamOk(ty))return 0;const k=ELO_PER_POINT[ends]??ELO_PER_POINT[4];const x=k*(tThrow(tr.pl)-tThrow(ty.pl));return Math.max(-400,Math.min(400,Math.sign(x)*Math.round(Math.abs(x))));}
+function netEdgeTxt(d){if(!d.cfg?.rated||!netTeamOk(d.host.team))return'';const e=eloEdge(d.host.team,netMyTeam(),d.cfg.ends);
+  return Math.abs(e)<5?_t(' · lige stærke hold'):e>0?_t(' · dit hold er ')+e+_t(' Elo svagere, så en sejr giver mere'):_t(' · dit hold er ')+(-e)+_t(' Elo stærkere, så en sejr giver mindre');}
 const netSideOf=d=>NET.own?(d.host?.uid===NET.uid?'r':d.guest?.uid===NET.uid?'y':null):d.host&&d.host.pid===NET.pid?'r':d.guest&&d.guest.pid===NET.pid?'y':d.host&&d.guest&&d.host.uid===NET.uid&&d.guest.uid!==NET.uid?'r':d.host&&d.guest&&d.guest.uid===NET.uid&&d.host.uid!==NET.uid?'y':null;
 const netMine=d=>!!d.host&&(d.host.uid===NET.uid||(!!d.guest&&d.guest.uid===NET.uid));
 const netFresh=d=>Date.now()-(d.upd||0)<3*3600e3;
@@ -4589,6 +4637,7 @@ function netMenu(){
   return _t('<div class="onlineHero"><div class="onlineKicker">THE CURLING CLUB · ONLINE</div><h2>Find din næste modstander</h2><p>Spil på hver jeres enhed, udfordr en ven eller fortsæt en kamp.</p>')+(ACC.user?'<div class="tot4"><div><b>'+ACC.user.elo+_t('</b><span>Elo</span></div><div><b>')+(ACC.user.rank?'#'+ACC.user.rank:'–')+_t('</b><span>Placering</span></div><div><b>')+ACC.user.games+_t('</b><span>Kampe</span></div><div><b>')+ACC.user.wins+_t('</b><span>Sejre</span></div></div>'):_t('<p>Spil som gæst eller log ind for at få Elo.</p>'))+(accOK()?'<button class="btn" data-go="account">'+(ACC.user?_t('Leaderboard og min profil'):_t('Leaderboard · Log ind / Opret konto'))+'</button>':'')+_t('</div><div id="netWait"></div><div class="mpanel" id="nCreate"><h3>Opret en kamp</h3>')+(inClaude()?_t('<p class="sub">Begge skal have spillet åbent og have lov til at bidrage til den delte side.</p>'):'')
     +(ACC.user?_t('<p>Du spiller som <b>')+esc(ACC.user.name)+_t('</b> · Elo ')+ACC.user.elo+_t('. Kampen tæller på leaderboardet, hvis din modstander også er logget ind.</p>')
       :_t('<div><label for="nNick">Dit navn i kampen</label><input class="tin" id="nNick" maxlength="18" value="')+esc(netGuestNick())+'"></div>')
+    +_t('<div><label for="nTeam">Dit hold</label>')+netTeamSel()+'</div>'
     +_t('<div class="row"><div><label for="nForm">Kampform</label><select id="nForm"><option value="std">Almindelig</option><option value="md">Mixed doubles</option><option value="skins">Skins</option></select></div><div><label for="nEnds">Ender</label><select id="nEnds"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div></div>')
     +'<label class="chk"><input type="checkbox" id="nAdv"'+(store.get('curl-nadv',true)?' checked':'')+_t('> Avanceret fejning for begge</label>')
     +(accOK()?'<label class="chk"><input type="checkbox" id="nRated" '+(ACC.user?'checked':'disabled')+_t('> Rated kamp (Elo)</label><label class="chk"><input type="checkbox" id="nPrivate"> Privat kamp med invitationslink</label>'):'')+_t('<button class="btn primary" id="nNew">Opret kamp</button>')+(ACC.user?_t('<button class="btn" id="nQuick">Find modstander efter Elo</button><p class="sub">Rated · 4 ender · ±200 Elo</p>'):'')+'</div><div id="netBox"></div>'+(ACC.user?_t('<div class="mpanel"><h3>Venner</h3><form id="netFriendAdd"><label for="netFriendName">Find spiller via brugernavn</label><input id="netFriendName" class="tin" maxlength="18" required><button class="btn" type="submit">Tilføj ven</button></form><div id="netFriends">Henter…</div></div>'):'')+(accOK()?_t('<div class="mpanel"><h3>Leaderboard · Top 3</h3><div id="netTop" aria-live="polite"><p>Henter…</p></div><button class="btn" data-go="account">Se hele leaderboardet</button></div>'):'');
@@ -4596,6 +4645,7 @@ function netMenu(){
 function netBind(){
   const nn=$('nNew');if(!nn)return;const nk=$('nNick');
   {const na=$('nAdv');if(na)na.onchange=()=>store.set('curl-nadv',na.checked);}
+  {const nt=$('nTeam');if(nt)nt.onchange=()=>{store.set('curl-nteam',nt.value);$('nTeamCard').innerHTML=netTeamCard();netRefresh();};}
   if(nk)nk.onchange=()=>{NET.nick=clean(nk.value,'');store.set('curl-nick',NET.nick);netPres({nick:NET.nick||null});};
   nn.onclick=()=>netCreate(false);const q=$('nQuick');if(q)q.onclick=()=>netCreate(true);netInit();netRefresh();netLeaderboardPreview();netFriendsLoad();const fa=$('netFriendAdd');if(fa)fa.onsubmit=async e=>{e.preventDefault();const input=$('netFriendName');try{await accApi('friend_add',{name:input.value});input.value='';netFriendsLoad();}catch(x){toast(_t('Spilleren kunne ikke tilføjes. Tjek brugernavnet.'),3500);}};
 }
@@ -4610,7 +4660,7 @@ async function netFriendsLoad(){
 async function netChallenge(name){
   if(NET.busy||NET.wait){toast(_t('Annullér den eksisterende kamp først'),3000);return;}
   if(!NET.ws||!NET.connected){toast(_t('Vent på forbindelse'),3000);return;}
-  NET.busy=true;try{const r=await NET.ws.req({t:'challenge',name,rated:!!$('nRated')?.checked});if(A.menu&&A.menuScr==='online'){NET.wait=r.id;NET.waitWho={id:r.id,name};netRefresh();toast(_t('Udfordring sendt til ')+name,3000);}}catch(e){toast(_t('Udfordringen kunne ikke oprettes'),3000);}finally{NET.busy=false;}
+  NET.busy=true;try{const r=await NET.ws.req({t:'challenge',name,rated:!!$('nRated')?.checked,team:netMyTeam()});if(A.menu&&A.menuScr==='online'){NET.wait=r.id;NET.waitWho={id:r.id,name};netRefresh();toast(_t('Udfordring sendt til ')+name,3000);}}catch(e){toast(_t('Udfordringen kunne ikke oprettes'),3000);}finally{NET.busy=false;}
 }
 async function netLeaderboardPreview(){
   const box=$('netTop');if(!box)return;
@@ -4632,7 +4682,7 @@ function netRefresh(){
     const hostHere=d=>!NET.room||NET.peers.some(p=>!p.isMe&&p.presence&&(NET.own?p.by===d.host.uid:p.presence.pid===d.host.pid)); // a host who closed the game can't start the match
     const open=NET.list.filter(d=>d.st==='open'&&d.host&&netFresh(d)&&d.id!==NET.wait&&(!NET.own||d.host.uid!==NET.uid)&&(d.targetUid===NET.uid||d.targetAccount||hostHere(d))),mine=NET.list.filter(d=>d.st==='play'&&netMine(d)&&d.g);
     const cf=netCf;
-    h+=_t('<h3>Åbne kampe</h3>')+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+_t('"><b>Spil mod ')+esc(strip(d.host.nick||_t('Spiller')))+'</b><span>'+cf(d)+(d.host.uid===NET.uid?_t(' · oprettet af dig på en anden enhed'):'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?_t('Ingen åbne kampe lige nu.'):NET.slow?_t('Kampene kan ikke hentes endnu. Der forsøges stadig.'):_t('Henter kampe…'))+'</p></div>');
+    h+=_t('<h3>Åbne kampe</h3>')+(open.length?'<div class="mlist">'+open.map(d=>'<button class="mcard" data-nj="'+esc(d.id)+_t('"><b>Spil mod ')+esc(strip(d.host.nick||_t('Spiller')))+'</b><span>'+cf(d)+(netTeamOk(d.host.team)?' · '+esc(netTeamDisp(d.host.team))+' ('+_t('kast ')+fmt(tThrow(d.host.team.pl),1)+')':'')+netEdgeTxt(d)+(d.host.uid===NET.uid?_t(' · oprettet af dig på en anden enhed'):'')+'</span></button>').join('')+'</div>':'<div class="mpanel"><p>'+(NET.listOk?_t('Ingen åbne kampe lige nu.'):NET.slow?_t('Kampene kan ikke hentes endnu. Der forsøges stadig.'):_t('Henter kampe…'))+'</p></div>');
     if(mine.length)h+=_t('<h3>Dine kampe</h3><div class="mlist">')+mine.map(d=>{const g=d.g||{},sc=t=>g.skins&&g.sk?g.sk[t]|0:(g.sc&&Array.isArray(g.sc[t])?g.sc[t].reduce((a,b)=>a+(+b||0),0):0);
       return'<div class="mpanel"><p><b>'+esc(strip(d.host.nick))+' '+sc('r')+' – '+sc('y')+' '+esc(strip(d.guest.nick))+'</b> · '+cf(d)+'</p><button class="btn primary" data-nr="'+esc(d.id)+_t('">Fortsæt</button>')+(NET.own?'':'<button class="btn" data-nd="'+esc(d.id)+_t('">Slet kampen</button>'))+'</div>';}).join('')+'</div>';
     if(NET.own){const watch=NET.list.filter(d=>d.st==='play'&&!d.cfg?.private&&!netMine(d)&&d.g);h+=_t('<h3>Følg en kamp</h3>')+(watch.length?'<div class="mlist">'+watch.map(d=>'<button class="mcard" data-watch="'+esc(d.id)+'"><b>'+esc(d.host.nick)+_t(' mod ')+esc(d.guest.nick)+'</b><span>'+cf(d)+_t(' · Se stilling og sten efter hvert kast</span></button>')).join('')+'</div>':_t('<div class="mpanel"><p>Ingen offentlige kampe at følge lige nu.</p></div>'));}
@@ -4661,7 +4711,7 @@ function netWaitRoom(nOthers){
     :who||d&&d.targetAccount?_t('Udfordringen er sendt. Kampen starter af sig selv, når den bliver taget imod.')
     :c.private?_t('Kampen er privat. Kun dem, der får invitationslinket, kan deltage.')
     :_t('Kampen står under Åbne kampe hos alle andre og starter af sig selv, når nogen tager den. ')+(nOthers?nOthers+(nOthers===1?_t(' anden har spillet åbent lige nu.'):_t(' andre har spillet åbent lige nu.')):_t('Ingen andre har spillet åbent lige nu, så send et link til en ven.'));
-  const h='<div class="mpanel nwait"><p class="nwk">'+_t('DIN KAMP ER OPRETTET')+'</p><p class="big" role="status">'+title+dots+'</p>'+(d?'<p class="nws">'+_t('Du spiller som <b>')+esc(strip(d.host.nick))+'</b> · '+netCf(d)+'</p>':'')
+  const h='<div class="mpanel nwait"><p class="nwk">'+_t('DIN KAMP ER OPRETTET')+'</p><p class="big" role="status">'+title+dots+'</p>'+(d?'<p class="nws">'+_t('Du spiller som <b>')+esc(strip(d.host.nick))+'</b>'+(netTeamOk(d.host.team)?_t(' med ')+esc(netTeamDisp(d.host.team)):'')+' · '+netCf(d)+'</p>':'')
     +'<p>'+how+'</p><p class="nwt" aria-hidden="true">'+_t('Ventet ')+'<span id="nWaitT">0:00</span></p>'
     +(NET.own&&!c.queue?'<button class="btn primary" id="nShare">'+(navigator.share?_t('Del invitationslink'):_t('Kopiér invitationslink'))+'</button>':'')+'<button class="btn" id="nCancel">'+_t('Annullér kampen')+'</button>'
     +'<p class="sub" style="margin:10px 0 0">'+_t('Bliv i lobbyen. Går du ud herfra, bliver kampen annulleret.')+'</p></div>';
@@ -4699,7 +4749,7 @@ async function netJoin(id){
   if(!NET.ready||(NET.own&&!NET.connected)||!netNick()||NET.busy)return;NET.busy=true;const ref=NET.db.doc('matches/'+id);
   try{if(!NET.own){const r=await ref.acquire({holder:NET.pid,ttlMs:8000});if(!r.acquired){toast(_t('En anden er ved at tage pladsen'),3000);return;}}
     const s=await ref.get(),d=s.exists?s.data():null;if(!d||d.st!=='open'||d.guest||(NET.own&&d.host.uid===NET.uid)){toast(_t('Kampen er allerede taget'),3000);return;}
-    const c=d.cfg||{};if(c.rated&&!ACC.user){toast(_t('Log ind for at deltage i en rated kamp'),3500);return;}const ends=[2,4,6,8].includes(c.ends)?c.ends:4,host={uid:strip(d.host.uid),pid:strip(d.host.pid),nick:clean(d.host.nick,_t('Spiller'))};
+    const c=d.cfg||{};if(c.rated&&!ACC.user){toast(_t('Log ind for at deltage i en rated kamp'),3500);return;}const ends=[2,4,6,8].includes(c.ends)?c.ends:4,host={uid:strip(d.host.uid),pid:strip(d.host.pid),nick:clean(d.host.nick,_t('Spiller')),team:netTeamOk(d.host.team)?d.host.team:null};
     enterMode('mp',{G:null});
     NET.invite=null;if(NET.own){const u=new URL(location.href);if(u.searchParams.has('match')){u.searchParams.delete('match');history.replaceState(null,'',u.href);}}NET.id=id;NET.side='y';NET.seq=0;NET.meta={v:NET.own?2:1,host,guest:netMe(),cfg:{...c,ends,form:c.form==='md'?'md':c.form==='skins'?'skins':'std',adv:c.adv!==false}};
     A.act='match';netWatch();

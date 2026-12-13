@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test tests/match-policy.test.mjs tests/i18n.test.mjs",
+    "test": "node --test tests/match-policy.test.mjs tests/teams.test.mjs tests/i18n.test.mjs",
     "i18n": "node tools/i18n/i18n.mjs"
   },
   "devDependencies": {

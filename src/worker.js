@@ -4,7 +4,7 @@
 // and relays live play between players.
 // The match protocol is the same as the Node server's, so the game itself does not change.
 import { DurableObject } from 'cloudflare:workers';
-import {side,config,validate,canJoin} from './match-policy.mjs';
+import {side,config,validate,canJoin,teamOf,eloEdge,teamThrow} from './match-policy.mjs';
 
 const MAX_CLIENTS = 300, MAX_MATCHES = 1500, MAX_BODY = 200000;
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -101,6 +101,9 @@ export class Lobby extends DurableObject {
     // daily challenge: one row per account and day; the first three attempts count and the best of them is the score
     for (const t of DAILY_TABLE) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${t}(day TEXT NOT NULL, uid INTEGER NOT NULL, tries INTEGER NOT NULL, best INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(day, uid))`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS rated(mid TEXT PRIMARY KEY, ru INTEGER NOT NULL, yu INTEGER NOT NULL, win TEXT NOT NULL, rd INTEGER NOT NULL, yd INTEGER NOT NULL, at INTEGER NOT NULL)');
+    // each rated match keeps the two teams' throwing strength, the match length and the handicap used, so the handicap
+    // can later be checked against real results instead of the simulation it comes from
+    for (const c of ['rt REAL', 'yt REAL', 'ends INTEGER', 'edge INTEGER']) try { this.sql.exec('ALTER TABLE rated ADD COLUMN ' + c); } catch (e) { /* already there */ }
     this.sql.exec('CREATE TABLE IF NOT EXISTS play(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, secs INTEGER NOT NULL, PRIMARY KEY(uid, day, kind))');
     try { this.sql.exec('ALTER TABLE users ADD COLUMN seen INTEGER'); } catch (e) {} // last time the account was in use; already there after the first run
     this.playAt = new Map();   // who reported play time when (account or address), in memory only: caps what a report can add
@@ -441,15 +444,15 @@ export class Lobby extends DurableObject {
   }
 
   // ----- Elo: a match is rated once both logged-in players have confirmed the same winner for it
-  rateMatch(mid, ru, yu, win) {
+  rateMatch(mid, ru, yu, win, edge = 0, info = {}) { // edge: Elo points red's team is worth over yellow's (eloEdge)
     let out = null;
     this.ctx.storage.transactionSync(() => {
       if (this.sql.exec('SELECT 1 FROM rated WHERE mid = ?', mid).toArray().length) return;
       const er = this.sql.exec('SELECT elo FROM users WHERE id = ?', ru).one().elo, ey = this.sql.exec('SELECT elo FROM users WHERE id = ?', yu).one().elo;
-      const expR = 1 / (1 + Math.pow(10, (ey - er) / 400)), rd = Math.round(ELO_K * ((win === 'r' ? 1 : 0) - expR)), yd = -rd;
+      const expR = 1 / (1 + Math.pow(10, (ey - er - edge) / 400)), rd = Math.round(ELO_K * ((win === 'r' ? 1 : 0) - expR)), yd = -rd;
       this.sql.exec('UPDATE users SET elo = elo + ?, games = games + 1, wins = wins + ? WHERE id = ?', rd, win === 'r' ? 1 : 0, ru);
       this.sql.exec('UPDATE users SET elo = elo + ?, games = games + 1, wins = wins + ? WHERE id = ?', yd, win === 'y' ? 1 : 0, yu);
-      this.sql.exec('INSERT INTO rated(mid, ru, yu, win, rd, yd, at) VALUES (?, ?, ?, ?, ?, ?, ?)', mid, ru, yu, win, rd, yd, Date.now());
+      this.sql.exec('INSERT INTO rated(mid, ru, yu, win, rd, yd, at, rt, yt, ends, edge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', mid, ru, yu, win, rd, yd, Date.now(), info.rt ?? null, info.yt ?? null, info.ends ?? null, edge);
       out = { [ru]: rd, [yu]: yd };
     });
     if (!out) return;
@@ -517,10 +520,11 @@ export class Lobby extends DurableObject {
         if(old&&old.v!==2)return reply(null,'legacy_match');
         if(old&&old.op===n.op&&old.actor===a.uid&&old.seq===n.seq)return reply(true);
         const actor=account();
-        const seat=s=>({uid:a.uid,pid:typeof s?.pid==='string'?s.pid.slice(0,48):'',nick:a.acct?.name||String(s?.nick||'Spiller').replace(/[<>&"']/g,'').trim().slice(0,18)||'Spiller',accountId:actor?.id??null,elo:actor?.elo??null});
+        const seat=s=>({uid:a.uid,pid:typeof s?.pid==='string'?s.pid.slice(0,48):'',nick:a.acct?.name||String(s?.nick||'Spiller').replace(/[<>&"']/g,'').trim().slice(0,18)||'Spiller',accountId:actor?.id??null,elo:actor?.elo??null,team:teamOf(s?.team)??null}); // the team the player chose; fixed once the match is made
         let d;
         if(!old){
           if(n.st!=='open'||n.seq!==0||n.g!==null||!config(n.cfg))return reply(null,'invalid_create');
+          if(teamOf(n.host?.team)===undefined)return reply(null,'invalid_team');
           if(this.sql.exec('SELECT 1 FROM deleted_matches WHERE id = ?',id).toArray().length||this.sql.exec('SELECT 1 FROM rated WHERE mid = ?',id).toArray().length)return reply(null,'not_found');
           if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
           const cfg={ends:n.cfg.ends,form:n.cfg.form,adv:n.cfg.adv,rated:n.cfg.rated===true,private:n.cfg.private===true,queue:n.cfg.queue===true};
@@ -537,6 +541,7 @@ export class Lobby extends DurableObject {
           if(old.st!=='open'&&!side(old,a.uid))return reply(null,'permission_denied');
           if(n.seq!==old.seq+1)return reply(null,'conflict');
           if(old.st==='open'&&!canJoin(old,a.uid,actor?.id??null,actor?.elo??null))return reply(null,'cannot_join');
+          if(old.st==='open'&&teamOf(n.guest?.team)===undefined)return reply(null,'invalid_team');
           const err=validate(old,n,a.uid);if(err)return reply(null,err);
           d={v:2,st:n.st,host:old.host,guest:old.st==='open'?seat(n.guest):old.guest,cfg:old.cfg,g:n.g,seq:n.seq,targetUid:old.targetUid||null,targetAccount:old.targetAccount||null};
           if(old.st==='open'){
@@ -580,12 +585,13 @@ export class Lobby extends DurableObject {
       case 'challenge': {
         const actor=account(),name=typeof m.name==='string'?m.name.trim().slice(0,18):'';
         if(!actor)return reply(null,'unauthenticated');
+        const team=teamOf(m.team);if(team===undefined)return reply(null,'invalid_team');
         const target=this.sql.exec('SELECT u.id,u.name FROM friends f JOIN users u ON u.id=f.friend WHERE f.uid=? AND u.nkey=?',actor.id,nameKey(name)).toArray()[0];
         if(!target)return reply(null,'not_found');
         const existing=this.sql.exec("SELECT id,body FROM matches WHERE st='open' AND json_extract(body,'$.host.uid')=? AND json_extract(body,'$.targetAccount')=? AND upd>? LIMIT 1",a.uid,target.id,Date.now()-3*HOUR).toArray()[0];
         if(existing)return reply({id:existing.id,host:true,st:'open'});
         if(this.sql.exec('SELECT COUNT(*) AS n FROM matches').one().n>=MAX_MATCHES)return reply(null,'quota_exceeded');
-        const id=crypto.randomUUID(),d={v:2,st:'open',host:{uid:a.uid,pid:'',nick:a.acct.name,accountId:actor.id,elo:actor.elo},guest:null,targetAccount:target.id,cfg:{ends:4,form:'std',adv:true,rated:m.rated===true,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
+        const id=crypto.randomUUID(),d={v:2,st:'open',host:{uid:a.uid,pid:'',nick:a.acct.name,accountId:actor.id,elo:actor.elo,team},guest:null,targetAccount:target.id,cfg:{ends:4,form:'std',adv:true,rated:m.rated===true,private:true,queue:false},g:null,seq:0,upd:Date.now(),op:crypto.randomUUID(),actor:a.uid};
         const raw=JSON.stringify(d);this.sql.exec('INSERT INTO matches(id,upd,st,lite,body) VALUES (?,?,?,?,?)',id,d.upd,d.st,raw,raw);this.docChanged(id);
         for(const peer of this.ctx.getWebSockets())if(this.att(peer).acct?.id===target.id)this.send(peer,{t:'invite',id,nick:d.host.nick,kind:'challenge'});
         return reply({id,host:true,st:'open'});
@@ -624,7 +630,7 @@ export class Lobby extends DurableObject {
         const r = rs.find(x => x.side === 'r'), y = rs.find(x => x.side === 'y');
         if (!r || !y) return reply({ waiting: true });
         if (r.uid === y.uid || r.win !== y.win) return reply({ unrated: true }); // same account on both sides, or they disagree
-        this.rateMatch(mid, r.uid, y.uid, r.win);
+        this.rateMatch(mid, r.uid, y.uid, r.win, eloEdge(d.host.team, d.guest.team, d.cfg.ends), { rt: teamThrow(d.host.team), yt: teamThrow(d.guest.team), ends: d.cfg.ends }); // a win with the stronger team counts for less
         return reply({ rated: true });
       }
       case 'sub': {
