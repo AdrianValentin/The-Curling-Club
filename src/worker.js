@@ -69,6 +69,10 @@ const sessionCookie = (url, v, maxAge) => `cc_s=${v}; Path=/; HttpOnly; SameSite
 // a day of the daily challenge, YYYY-MM-DD in Danish time, accepted from a day before to a day after the server's date
 const okDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Math.abs(Date.parse(d + 'T12:00:00Z') - Date.now()) <= 38 * HOUR;
 const DAILY_TRIES = 3;
+// two levels, each with its own attempts and list: 0 normal (the slider), 1 hard (hold for power). A client that sends no
+// level is an older page and plays normal. The table name comes only from this list, never from the request.
+const DAILY_TABLE = ['daily', 'daily_hard'];
+const dailyLvl = v => v === undefined || v === null || v === '' || v === 0 || v === '0' ? 0 : v === 1 || v === '1' ? 1 : -1;
 const winnerOf = g => { // the side that won a finished match, from the server's own copy of it
   if (g.forf === 'r') return 'y';
   if (g.forf === 'y') return 'r';
@@ -95,7 +99,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reports(mid TEXT NOT NULL, side TEXT NOT NULL, uid INTEGER NOT NULL, win TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(mid, side))');
     // daily challenge: one row per account and day; the first three attempts count and the best of them is the score
-    this.sql.exec('CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL, uid INTEGER NOT NULL, tries INTEGER NOT NULL, best INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(day, uid))');
+    for (const t of DAILY_TABLE) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${t}(day TEXT NOT NULL, uid INTEGER NOT NULL, tries INTEGER NOT NULL, best INTEGER NOT NULL, stars INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(day, uid))`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS rated(mid TEXT PRIMARY KEY, ru INTEGER NOT NULL, yu INTEGER NOT NULL, win TEXT NOT NULL, rd INTEGER NOT NULL, yd INTEGER NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS play(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, secs INTEGER NOT NULL, PRIMARY KEY(uid, day, kind))');
     try { this.sql.exec('ALTER TABLE users ADD COLUMN seen INTEGER'); } catch (e) {} // last time the account was in use; already there after the first run
@@ -211,9 +215,9 @@ export class Lobby extends DurableObject {
         return this.json({ rows, me: u ? this.pub(u) : null });
       }
       if (path === 'daily') {
-        const day = url.searchParams.get('day');
-        if (!okDay(day)) return this.json({ err: 'invalid_argument' }, 400);
-        return this.json(this.dailyView(day, await this.userOf(req)));
+        const day = url.searchParams.get('day'), lvl = dailyLvl(url.searchParams.get('lvl'));
+        if (!okDay(day) || lvl < 0) return this.json({ err: 'invalid_argument' }, 400);
+        return this.json(this.dailyView(day, await this.userOf(req), lvl));
       }
       return this.json({ err: 'not_found' }, 404);
     }
@@ -286,32 +290,33 @@ export class Lobby extends DurableObject {
   // The client sends each attempt as it finishes, numbered 1–3. A number at or below the count already stored is a repeat and
   // changes nothing; a higher one also counts any attempt in between that never arrived. So clearing the browser or using a
   // second device gives no extra attempts. The score itself is the client's own; the server checks only its range.
-  dailyView(day, u) {
-    const rows = this.sql.exec('SELECT u.name, d.best, d.stars, d.tries FROM daily d JOIN users u ON u.id = d.uid WHERE d.day = ? ORDER BY d.best DESC, d.at ASC, d.uid ASC LIMIT 20', day).toArray();
-    const n = this.sql.exec('SELECT COUNT(*) AS n FROM daily WHERE day = ?', day).one().n;
+  dailyView(day, u, lvl = 0) {
+    const t = DAILY_TABLE[lvl];
+    const rows = this.sql.exec(`SELECT u.name, d.best, d.stars, d.tries FROM ${t} d JOIN users u ON u.id = d.uid WHERE d.day = ? ORDER BY d.best DESC, d.at ASC, d.uid ASC LIMIT 20`, day).toArray();
+    const n = this.sql.exec(`SELECT COUNT(*) AS n FROM ${t} WHERE day = ?`, day).one().n;
     let me = null;
     if (u) {
-      const r = this.sql.exec('SELECT tries, best, stars, at FROM daily WHERE day = ? AND uid = ?', day, u.id).toArray()[0];
-      me = r ? { tries: r.tries, best: r.best, stars: r.stars, rank: this.sql.exec('SELECT COUNT(*) AS n FROM daily WHERE day = ? AND (best > ? OR (best = ? AND (at < ? OR (at = ? AND uid < ?))))', day, r.best, r.best, r.at, r.at, u.id).one().n + 1 }
+      const r = this.sql.exec(`SELECT tries, best, stars, at FROM ${t} WHERE day = ? AND uid = ?`, day, u.id).toArray()[0];
+      me = r ? { tries: r.tries, best: r.best, stars: r.stars, rank: this.sql.exec(`SELECT COUNT(*) AS n FROM ${t} WHERE day = ? AND (best > ? OR (best = ? AND (at < ? OR (at = ? AND uid < ?))))`, day, r.best, r.best, r.at, r.at, u.id).one().n + 1 }
         : { tries: 0, best: null, stars: 0, rank: null };
     }
-    return { day, rows, n, me };
+    return { day, lvl, rows, n, me };
   }
   async dailyPost(req) {
     const u = await this.userOf(req);
     if (!u) return this.json({ err: 'login' }, 401);
     let b; try { b = await req.json(); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
-    const day = b && b.day, n = b && b.n, score = b && b.score, stars = b && b.stars;
-    if (!okDay(day) || !Number.isInteger(n) || n < 1 || n > DAILY_TRIES || !Number.isInteger(score) || score < 0 || score > 100
+    const day = b && b.day, n = b && b.n, score = b && b.score, stars = b && b.stars, lvl = dailyLvl(b && b.lvl), t = DAILY_TABLE[lvl];
+    if (lvl < 0 || !okDay(day) || !Number.isInteger(n) || n < 1 || n > DAILY_TRIES || !Number.isInteger(score) || score < 0 || score > 100
       || !Number.isInteger(stars) || stars < 0 || stars > 3) return this.json({ err: 'invalid_argument' }, 400);
     this.ctx.storage.transactionSync(() => {
-      const r = this.sql.exec('SELECT tries, best FROM daily WHERE day = ? AND uid = ?', day, u.id).toArray()[0];
+      const r = this.sql.exec(`SELECT tries, best FROM ${t} WHERE day = ? AND uid = ?`, day, u.id).toArray()[0];
       if (r && n <= r.tries) return; // already counted
-      if (!r) this.sql.exec('INSERT INTO daily(day, uid, tries, best, stars, at) VALUES (?, ?, ?, ?, ?, ?)', day, u.id, n, score, stars, Date.now());
-      else if (score > r.best) this.sql.exec('UPDATE daily SET tries = ?, best = ?, stars = ?, at = ? WHERE day = ? AND uid = ?', n, score, stars, Date.now(), day, u.id);
-      else this.sql.exec('UPDATE daily SET tries = ? WHERE day = ? AND uid = ?', n, day, u.id);
+      if (!r) this.sql.exec(`INSERT INTO ${t}(day, uid, tries, best, stars, at) VALUES (?, ?, ?, ?, ?, ?)`, day, u.id, n, score, stars, Date.now());
+      else if (score > r.best) this.sql.exec(`UPDATE ${t} SET tries = ?, best = ?, stars = ?, at = ? WHERE day = ? AND uid = ?`, n, score, stars, Date.now(), day, u.id);
+      else this.sql.exec(`UPDATE ${t} SET tries = ? WHERE day = ? AND uid = ?`, n, day, u.id);
     });
-    return this.json(this.dailyView(day, u));
+    return this.json(this.dailyView(day, u, lvl));
   }
 
   att(ws) { return ws.deserializeAttachment() || { peer: '?', uid: null, p: {}, subs: [], acct: null }; }
@@ -359,7 +364,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM deleted_matches WHERE at < ?',now-30*DAY);
     this.sql.exec('DELETE FROM chat WHERE at < ?',now-7*DAY);
     this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
-    this.sql.exec('DELETE FROM daily WHERE day < ?', new Date(now - 90 * DAY).toISOString().slice(0, 10));
+    for (const t of DAILY_TABLE) this.sql.exec(`DELETE FROM ${t} WHERE day < ?`, new Date(now - 90 * DAY).toISOString().slice(0, 10));
     this.sql.exec('DELETE FROM play WHERE day < ?', dayBack(dayOf(now), PLAY_KEEP_DAYS));
   }
 
@@ -413,8 +418,9 @@ export class Lobby extends DurableObject {
     for (const r of q('SELECT day, COUNT(DISTINCT uid) AS n FROM play WHERE uid > 0 AND day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].active = r.n;
     for (const r of q('SELECT day, kind, uid > 0 AS acct, SUM(secs) AS s FROM play WHERE day >= ? GROUP BY day, kind, acct', since)) if (at[r.day]) at[r.day][r.acct ? 'acct' : 'anon'][r.kind] = r.s;
     for (const r of q('SELECT at FROM rated WHERE at >= ?', now - 31 * DAY)) { const d = at[dayOf(r.at)]; if (d) d.rated++; }
-    for (const r of q('SELECT day, COUNT(*) AS n FROM daily WHERE day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].daily = r.n; // the daily challenge: accounts that sent a score
-    const dt = q('SELECT COUNT(*) AS n, AVG(best) AS avg FROM daily WHERE day = ?', today)[0];
+    for (const r of q('SELECT day, COUNT(DISTINCT uid) AS n FROM (SELECT day, uid FROM daily UNION ALL SELECT day, uid FROM daily_hard) WHERE day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].daily = r.n; // the daily challenge: accounts that sent a score, either level
+    const dt = q('SELECT COUNT(*) AS n, AVG(best) AS avg FROM daily WHERE day = ?', today)[0], dh = q('SELECT COUNT(*) AS n, AVG(best) AS avg FROM daily_hard WHERE day = ?', today)[0];
+    const dAll = q('SELECT COUNT(DISTINCT uid) AS n FROM (SELECT uid FROM daily WHERE day = ? UNION ALL SELECT uid FROM daily_hard WHERE day = ?)', today, today)[0].n;
     const seenIn = n => users.filter(u => u.seen && now - u.seen < n * DAY).length, anon = {};
     for (const r of q('SELECT kind, SUM(secs) AS s FROM play WHERE uid = 0 GROUP BY kind')) anon[r.kind] = r.s;
     const st = {}; for (const r of q('SELECT st, COUNT(*) AS n FROM matches GROUP BY st')) st[r.st] = r.n;
@@ -425,7 +431,7 @@ export class Lobby extends DurableObject {
       kpi: {
         users: users.length, ranked: users.filter(u => u.games > 0).length, active1: seenIn(1), active7: seenIn(7), active30: seenIn(30),
         new7: users.filter(u => now - u.created < 7 * DAY).length, saves: q('SELECT COUNT(DISTINCT uid) AS n FROM saves')[0].n, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
-        open: st.open || 0, live: st.play || 0, done7: st.done || 0, dailyToday: dt.n, dailyAvg: dt.n ? Math.round(dt.avg) : null,
+        open: st.open || 0, live: st.play || 0, done7: st.done || 0, dailyToday: dAll, dailyNormal: dt.n, dailyAvg: dt.n ? Math.round(dt.avg) : null, dailyHard: dh.n, dailyHardAvg: dh.n ? Math.round(dh.avg) : null,
         online: new Set(socks.map(a => a.authUid).filter(Boolean)).size, onlineAccounts: new Set(socks.map(a => a.acct && a.acct.id).filter(Boolean)).size, inMatch: inMatch.size,
       },
       series, anon,

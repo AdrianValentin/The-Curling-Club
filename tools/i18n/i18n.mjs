@@ -40,7 +40,7 @@ function looksHuman(v) {
   if (LOWER_DA.has(v)) return true;
   const whole = v.trim();
   if (/^(\d+(\.\d+)?(px|em|rem|%|s|ms|deg)\b|#[0-9a-f]{3,8}$|rgba?\(|hsla?\(|linear-gradient|url\(|https?:|data:|curl-|\/)/i.test(whole)) return false;
-  if (v.indexOf('<') < 0 && v.indexOf('>') < 0 && (/\d+px|sans-serif|monospace|^\d{3}\s/.test(v) || /^[.#\[][\w-]/.test(whole) || /^[\w-]+:[^ ]/.test(whole))) return false; // CSS, selectors, font specs
+  if (v.indexOf('<') < 0 && v.indexOf('>') < 0 && (/\d+px|sans-serif|monospace|^\d{3}\s/.test(v) || /^[.#\[][\w-]/.test(whole) || /^[\w-]+:[^ ]/.test(whole) || !/\s/.test(whole) && /;[a-z-]+:/i.test(whole))) return false; // CSS, selectors, font specs, a piece of a style="" like '%;background:'
   return textParts(v).some(coreHuman);
 }
 

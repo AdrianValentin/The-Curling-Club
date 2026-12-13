@@ -171,7 +171,7 @@ function render(D){
     tile('Online lige nu',nf.format(k.online),k.onlineAccounts+' logget ind, '+k.inMatch+' i en kamp',null,'var(--red)'),
     tile('Online-kampe nu',nf.format(k.live),k.open+' åbne, '+k.done7+' spillet de sidste 7 dage',null),
     tile('Ratede kampe',nf.format(k.ratedAll),nf.format(rated30)+' de sidste 30 dage',spark(S.map(x=>x.rated))),
-    tile('Dagens udfordring',nf.format(k.dailyToday||0),k.dailyToday?'konti i dag, snit '+k.dailyAvg+' point':'Ingen konti har spillet den i dag',spark(S.map(x=>x.daily||0))),
+    tile('Dagens udfordring',nf.format(k.dailyToday||0),k.dailyToday?'konti i dag'+(k.dailyNormal?' · normal '+k.dailyNormal+', snit '+k.dailyAvg:'')+(k.dailyHard?' · svær '+k.dailyHard+', snit '+k.dailyHardAvg:''):'Ingen konti har spillet den i dag',spark(S.map(x=>x.daily||0))),
     tile('Spilletid, 30 dage',play30>=3600?hours(play30)+' t':dur(play30),play30?Math.round(100*sp30/play30)+' % singleplayer, '+Math.round(100*acct30/play30)+' % med konto':'Ingen spilletid endnu',null));
   // play time per day, stacked by kind
   const secs=GROUPS.map(grp=>S.map(x=>g(x,grp))),max30=Math.max(0,...S.map((_,i)=>secs.reduce((a,v)=>a+v[i],0))),per=max30>=3*3600?3600:60; // plot in hours once a day passes 3 hours
