@@ -17,6 +17,11 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Forventede en WebSocket', { status: 426 });
       return lobby().fetch(req);
     }
+    if (url.pathname === '/api/visit') { // Cloudflare's own idea of where the request came from; a page cannot set it
+      const cf = req.cf || {}, t = env.DEV_GEO === '1' && req.headers.get('x-test-geo'), h = new Headers(req.headers);
+      let geo = { cc: cf.country || '', rg: cf.region || '', ct: cf.city || '' }; if (t) try { geo = JSON.parse(t); } catch (e) {} // local tests only
+      h.set('x-geo', JSON.stringify(geo)); h.delete('x-test-geo'); return lobby().fetch(new Request(req, { headers: h }));
+    }
     if (url.pathname.startsWith('/api/')) return lobby().fetch(req);
     if (url.pathname === '/health') return new Response('ok');
     return env.ASSETS.fetch(req);
@@ -106,6 +111,13 @@ export class Lobby extends DurableObject {
     for (const c of ['rt REAL', 'yt REAL', 'ends INTEGER', 'edge INTEGER']) try { this.sql.exec('ALTER TABLE rated ADD COLUMN ' + c); } catch (e) { /* already there */ }
     this.sql.exec('CREATE TABLE IF NOT EXISTS play(uid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, secs INTEGER NOT NULL, PRIMARY KEY(uid, day, kind))');
     try { this.sql.exec('ALTER TABLE users ADD COLUMN seen INTEGER'); } catch (e) {} // last time the account was in use; already there after the first run
+    // visits: one row per visitor per day, kept as counts by country, device, source and language. No IP address or cookie is
+    // stored: the row's key is a hash of IP and browser with a salt that is replaced every day, so a visitor cannot be followed
+    // from one day to the next or traced back.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS visits(day TEXT NOT NULL, vkey TEXT NOT NULL, cc TEXT NOT NULL, rg TEXT NOT NULL, ct TEXT NOT NULL, dev TEXT NOT NULL, ref TEXT NOT NULL, lang TEXT NOT NULL, acct INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(day, vkey))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN cc TEXT'); } catch (e) {} // the country an account last visited from
+    this.visitAt = new Map();
     this.playAt = new Map();   // who reported play time when (account or address), in memory only: caps what a report can add
     this.sql.exec('CREATE TABLE IF NOT EXISTS saves(uid INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, upd INTEGER NOT NULL, PRIMARY KEY(uid, k))');
     this.saveAt = new Map();   // when each account last wrote saves, in memory only: one write per 0.8 s
@@ -244,6 +256,7 @@ export class Lobby extends DurableObject {
       return this.json({ok:true});
     }
     if (path === 'save') return this.savePost(req);
+    if (path === 'visit') return this.visit(req);
     if (path === 'play') { // a page reports the active play time it has counted since its last report
       let b; try { const raw = await req.text(); if (raw.length > 512) throw Error(); b = JSON.parse(raw); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
       const s = b && typeof b.secs === 'object' && !Array.isArray(b.secs) ? b.secs : null;
@@ -369,6 +382,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('DELETE FROM rematches WHERE at < ?',now-7*DAY);
     for (const t of DAILY_TABLE) this.sql.exec(`DELETE FROM ${t} WHERE day < ?`, new Date(now - 90 * DAY).toISOString().slice(0, 10));
     this.sql.exec('DELETE FROM play WHERE day < ?', dayBack(dayOf(now), PLAY_KEEP_DAYS));
+    this.sql.exec('DELETE FROM visits WHERE day < ?', dayBack(dayOf(now), PLAY_KEEP_DAYS));
   }
 
   // ----- saved games: a key is replaced only by a newer copy, so two devices end with the newest of each
@@ -409,14 +423,45 @@ export class Lobby extends DurableObject {
   }
 
   // ----- admin: what the club needs to see, from the server's own records
+  // ----- visits: where players come from (country, region, city from Cloudflare), on what device, from which site, in what language
+  daySalt(day) {
+    if (this.salt && this.salt.day === day) return this.salt.v;
+    let cur = null; try { cur = JSON.parse(this.sql.exec("SELECT v FROM kv WHERE k = 'vsalt'").toArray()[0]?.v || 'null'); } catch (e) {}
+    if (!cur || cur.day !== day) { cur = { day, v: b64u(crypto.getRandomValues(new Uint8Array(18))) }; this.sql.exec("INSERT OR REPLACE INTO kv(k, v) VALUES ('vsalt', ?)", JSON.stringify(cur)); } // yesterday's salt is gone for good
+    this.salt = cur; return cur.v;
+  }
+  async visit(req) {
+    let b; try { const raw = await req.text(); if (raw.length > 400) throw Error(); b = JSON.parse(raw); } catch (e) { return this.json({ err: 'invalid_argument' }, 400); }
+    if (!b || typeof b !== 'object') return this.json({ err: 'invalid_argument' }, 400);
+    let g = {}; try { g = JSON.parse(req.headers.get('x-geo') || '{}'); } catch (e) {}
+    const txt = (v, n) => String(v || '').replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, n);
+    const cc = /^[A-Z][A-Z0-9]$/.test(g.cc || '') ? g.cc : 'XX', rg = txt(g.rg, 40), ct = txt(g.ct, 40);
+    const dev = ['phone', 'tablet', 'desktop'].includes(b.dev) ? b.dev : 'desktop';
+    const ref = typeof b.ref === 'string' && /^[a-z0-9][a-z0-9.:_-]{0,59}$/.test(b.ref) ? b.ref : '';
+    const lang = typeof b.lang === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(b.lang) ? b.lang.toLowerCase() : '';
+    const now = Date.now(), day = dayOf(now), ip = req.headers.get('CF-Connecting-IP') || 'local', ua = (req.headers.get('User-Agent') || '').slice(0, 300);
+    const vkey = (await sha256(this.daySalt(day) + '|' + ip + '|' + ua)).slice(0, 22);
+    const last = this.visitAt.get(vkey); if (last && now - last < 3000) return this.json({ ok: true }); // reloads in a row count once
+    this.visitAt.delete(vkey); this.visitAt.set(vkey, now); if (this.visitAt.size > 5000) this.visitAt.delete(this.visitAt.keys().next().value);
+    const u = await this.userOf(req), acct = u ? 1 : 0;
+    this.sql.exec('INSERT INTO visits(day, vkey, cc, rg, ct, dev, ref, lang, acct, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, vkey) DO UPDATE SET n = n + 1, acct = MAX(acct, excluded.acct)', day, vkey, cc, rg, ct, dev, ref, lang, acct);
+    if (u && cc !== 'XX') this.sql.exec('UPDATE users SET cc = ? WHERE id = ?', cc, u.id);
+    return this.json({ ok: true });
+  }
+
   adminStats() {
     const now = Date.now(), today = dayOf(now), days = []; for (let i = 29; i >= 0; i--) days.push(dayBack(today, i));
     const since = days[0], week = dayBack(today, 6), q = (sql, ...a) => this.sql.exec(sql, ...a).toArray();
-    const users = q('SELECT id, name, created, seen, elo, games, wins FROM users ORDER BY COALESCE(seen, created) DESC LIMIT 2000');
+    const users = q('SELECT id, name, created, seen, elo, games, wins, cc FROM users ORDER BY COALESCE(seen, created) DESC LIMIT 2000');
     const tot = {}, wk = {};
     for (const r of q('SELECT uid, kind, SUM(secs) AS s FROM play WHERE uid > 0 GROUP BY uid, kind')) (tot[r.uid] = tot[r.uid] || {})[r.kind] = r.s;
     for (const r of q('SELECT uid, SUM(secs) AS s FROM play WHERE uid > 0 AND day >= ? GROUP BY uid', week)) wk[r.uid] = r.s;
-    const series = days.map(day => ({ day, signups: 0, active: 0, rated: 0, daily: 0, acct: {}, anon: {} })), at = Object.fromEntries(days.map((d, i) => [d, series[i]]));
+    const series = days.map(day => ({ day, signups: 0, active: 0, rated: 0, daily: 0, visits: 0, vguest: 0, acct: {}, anon: {} })), at = Object.fromEntries(days.map((d, i) => [d, series[i]]));
+    for (const r of q('SELECT day, COUNT(*) AS n, SUM(acct = 0) AS g FROM visits WHERE day >= ? GROUP BY day', since)) if (at[r.day]) { at[r.day].visits = r.n; at[r.day].vguest = r.g; }
+    const V = (col, extra = '') => q('SELECT ' + col + ', COUNT(*) AS v, SUM(acct) AS a FROM visits WHERE day >= ? ' + extra, since);
+    const geo = { countries: V('cc', 'GROUP BY cc ORDER BY v DESC'), cities: V('cc, ct', "AND ct != '' GROUP BY cc, ct HAVING v >= 3 ORDER BY v DESC LIMIT 15"), // a town with one or two visitors could point to a person, so it waits for three
+      regions: V('cc, rg', "AND rg != '' GROUP BY cc, rg ORDER BY v DESC LIMIT 15"), refs: V('ref', 'GROUP BY ref ORDER BY v DESC LIMIT 12'), devices: V('dev', 'GROUP BY dev ORDER BY v DESC'),
+      langs: V("substr(lang, 1, 2) AS lang", 'GROUP BY substr(lang, 1, 2) ORDER BY v DESC LIMIT 10'), pages: q('SELECT SUM(n) AS n FROM visits WHERE day >= ?', since)[0].n || 0 };
     for (const u of users) { const d = at[dayOf(u.created)]; if (d) d.signups++; }
     for (const r of q('SELECT day, COUNT(DISTINCT uid) AS n FROM play WHERE uid > 0 AND day >= ? GROUP BY day', since)) if (at[r.day]) at[r.day].active = r.n;
     for (const r of q('SELECT day, kind, uid > 0 AS acct, SUM(secs) AS s FROM play WHERE day >= ? GROUP BY day, kind, acct', since)) if (at[r.day]) at[r.day][r.acct ? 'acct' : 'anon'][r.kind] = r.s;
@@ -435,10 +480,11 @@ export class Lobby extends DurableObject {
         users: users.length, ranked: users.filter(u => u.games > 0).length, active1: seenIn(1), active7: seenIn(7), active30: seenIn(30),
         new7: users.filter(u => now - u.created < 7 * DAY).length, saves: q('SELECT COUNT(DISTINCT uid) AS n FROM saves')[0].n, ratedAll: q('SELECT COUNT(*) AS n FROM rated')[0].n,
         open: st.open || 0, live: st.play || 0, done7: st.done || 0, dailyToday: dAll, dailyNormal: dt.n, dailyAvg: dt.n ? Math.round(dt.avg) : null, dailyHard: dh.n, dailyHardAvg: dh.n ? Math.round(dh.avg) : null,
+        visitsToday: q('SELECT COUNT(*) AS n FROM visits WHERE day = ?', today)[0].n, guestsToday: q('SELECT COUNT(*) AS n FROM visits WHERE day = ? AND acct = 0', today)[0].n,
         online: new Set(socks.map(a => a.authUid).filter(Boolean)).size, onlineAccounts: new Set(socks.map(a => a.acct && a.acct.id).filter(Boolean)).size, inMatch: inMatch.size,
       },
-      series, anon,
-      users: users.map(u => ({ name: u.name, created: u.created, seen: u.seen, elo: u.elo, games: u.games, wins: u.wins, play: tot[u.id] || {}, week: wk[u.id] || 0 })),
+      series, anon, geo,
+      users: users.map(u => ({ name: u.name, created: u.created, seen: u.seen, elo: u.elo, games: u.games, wins: u.wins, cc: u.cc || '', play: tot[u.id] || {}, week: wk[u.id] || 0 })),
       recent: q('SELECT r.at, r.win, r.rd, r.yd, x.name AS rn, y.name AS yn FROM rated r JOIN users x ON x.id = r.ru JOIN users y ON y.id = r.yu ORDER BY r.at DESC LIMIT 25'),
     };
   }

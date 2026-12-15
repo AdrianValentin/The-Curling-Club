@@ -78,6 +78,7 @@ tr:hover td{background:#1a2a42}
 .recent .t{color:var(--mut)}
 .recent .w{font-weight:800}
 .foot{color:var(--mut);font-size:14px;max-width:820px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px 24px;margin-top:14px}.gcol h3{margin:6px 0 2px;font-size:17px;font-weight:800}.gcol .note{margin:0 0 4px}.gcol td{white-space:normal}.gcol .bar{min-width:60px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.grid2 .panel{margin-bottom:0}}
 @media(max-width:520px){.wrap{padding:14px 12px 40px}header h1{font-size:24px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .val{font-size:32px}.recent li{grid-template-columns:minmax(0,1fr) auto}.recent .t{grid-column:1/-1}}
@@ -113,6 +114,12 @@ const dShort=day=>{const[y,m,d]=day.split('-').map(Number);return d+'/'+m;};
 const dLong=day=>{const[y,m,d]=day.split('-').map(Number);return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});};
 const when=t=>{if(!t)return'–';const d=Date.now()-t;if(d<90e3)return'lige nu';if(d<3600e3)return Math.round(d/60e3)+' min siden';if(d<DAYMS)return Math.round(d/3600e3)+' t siden';
   return new Date(t).toLocaleDateString('da-DK',{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric',timeZone:TZ});};
+// countries by their Danish name; XX is unknown, T1 is the Tor network
+const DN=(()=>{try{return new Intl.DisplayNames(['da'],{type:'region'});}catch(e){return null;}})();
+const land=cc=>cc==='XX'||!cc?'Ukendt':cc==='T1'?'Tor-netværket':(DN&&DN.of(cc))||cc;
+const flag=cc=>/^[A-Z]{2}$/.test(cc||'')&&cc!=='XX'?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0)))+' ':'';
+const DEV={phone:'Telefon',tablet:'Tablet',desktop:'Computer'};
+const src=r=>!r?'Direkte eller ukendt':r.startsWith('tag:')?'Delt link: '+r.slice(4):r;
 const clock=t=>new Date(t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});
 
 // ---------- charts ----------
@@ -168,6 +175,7 @@ function render(D){
   const kpis=h('section',{class:'kpis live','aria-label':'Nøgletal'},
     tile('Konti',nf.format(k.users),'+'+nf.format(k.new7)+' de sidste 7 dage, '+nf.format(k.saves||0)+' med gemte spil',spark(S.map(x=>x.signups))),
     tile('Aktive konti, 7 dage',nf.format(k.active7),'I dag '+k.active1+', 30 dage '+k.active30,null),
+    tile('Besøgende i dag',nf.format(k.visitsToday||0),(k.guestsToday||0)+' uden konto · '+nf.format(S.reduce((a,x)=>a+(x.visits||0),0))+' de sidste 30 dage',spark(S.map(x=>x.visits||0))),
     tile('Online lige nu',nf.format(k.online),k.onlineAccounts+' logget ind, '+k.inMatch+' i en kamp',null,'var(--red)'),
     tile('Online-kampe nu',nf.format(k.live),k.open+' åbne, '+k.done7+' spillet de sidste 7 dage',null),
     tile('Ratede kampe',nf.format(k.ratedAll),nf.format(rated30)+' de sidste 30 dage',spark(S.map(x=>x.rated))),
@@ -187,26 +195,37 @@ function render(D){
   const p3=h('section',{class:'panel live'},h('h2',{text:'Spilletid pr. spiltype'}),h('p',{class:'note',text:'Siden målingen startede. Uden login gemmes kun den samlede tid, ikke hvem.'}),
     h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{text:'Spiltype'}),h('th',{class:'n',text:'Med konto'}),h('th',{class:'n',text:'Uden login'}),h('th',{class:'n',text:'I alt'}),h('th',{},h('span',{class:'vh',text:'Andel'})))),
       h('tbody',{},kinds.map(r=>h('tr',{},h('td',{text:KIND[r.kk]}),h('td',{class:'n',text:dur(r.a)}),h('td',{class:'n',text:dur(r.b)}),h('td',{class:'n',text:dur(r.t)}),h('td',{},h('div',{class:'bar'},h('i',{style:'width:'+(100*r.t/kmax)+'%'})))))))));
+  const G=D.geo||{countries:[],cities:[],regions:[],refs:[],devices:[],langs:[]},vt=Math.max(1,G.countries.reduce((a,r)=>a+r.v,0));
+  const small=(title,rows,name,note)=>{const mx=Math.max(1,...rows.map(r=>r.v));return h('div',{class:'gcol'},h('h3',{text:title}),note?h('p',{class:'note',text:note}):null,rows.length?h('table',{},h('thead',{},h('tr',{},h('th',{text:title.split(' ')[0]}),h('th',{class:'n',text:'Besøg'}),h('th',{class:'n',text:'Uden konto'}),h('th',{},h('span',{class:'vh',text:'Andel'})))),
+    h('tbody',{},rows.map(r=>h('tr',{},h('td',{text:name(r)}),h('td',{class:'n',text:nf.format(r.v)}),h('td',{class:'n',text:nf.format(r.v-(r.a||0))}),h('td',{},h('div',{class:'bar'},h('i',{style:'width:'+(100*r.v/mx)+'%'}))))))):h('p',{class:'empty',text:'Ingen besøg endnu.'}));};
+  const c3=h('div',{class:'chart'});
+  const geo=h('section',{class:'panel live'},h('h2',{text:'Hvor kommer spillerne fra'}),
+    h('p',{class:'note',text:'Besøg de sidste 30 dage. En besøgende tælles én gang pr. dag. Land, region og by kommer fra Cloudflare; der gemmes hverken IP-adresser eller cookies, så samme person på to dage tæller to gange.'}),
+    h('div',{class:'legend'},h('span',{},h('i',{style:'background:var(--s1)'}),'Uden konto'),h('span',{},h('i',{style:'background:var(--s3)'}),'Med konto')),c3,
+    h('div',{class:'ggrid'},small('Land',G.countries,r=>flag(r.cc)+land(r.cc)+' · '+Math.round(100*r.v/vt)+' %'),small('By',G.cities,r=>r.ct+', '+r.cc,'Kun byer med mindst 3 besøg, så ingen kan genkendes.'),
+      small('Region',G.regions,r=>r.rg+', '+r.cc),small('Kilde',G.refs,r=>src(r.ref),'Hvilken side der sendte dem. Links fra apps som Messenger kommer ofte uden afsender og står som direkte.'),
+      small('Enhed',G.devices,r=>DEV[r.dev]||r.dev),small('Sprog',G.langs,r=>r.lang?(()=>{try{return new Intl.DisplayNames(['da'],{type:'language'}).of(r.lang);}catch(e){return r.lang;}})():'Ukendt')));
   const recent=h('section',{class:'panel recent live'},h('h2',{text:'Seneste ratede kampe'}),D.recent.length?h('ul',{},D.recent.map(r=>{const w=r.win==='r'?r.rn:r.yn,l=r.win==='r'?r.yn:r.rn,dw=r.win==='r'?r.rd:r.yd;
       return h('li',{},h('span',{class:'t',text:clock(r.at)}),h('span',{},h('span',{class:'w',text:w}),' slog ',l),h('span',{class:'n',text:'±'+Math.abs(dw)+' Elo'}));})):h('p',{class:'empty',text:'Ingen ratede kampe endnu.'}));
   const users=h('section',{class:'panel live'},h('h2',{text:'Brugere'}),h('p',{class:'note',text:'Singleplayer er hurtig kamp, turnering, karriere, træning og den daglige udfordring. Holder du over en tid, ser du fordelingen.'}),
     h('div',{class:'tools'},h('label',{class:'vh',for:'q',text:'Søg efter navn'}),h('input',{id:'q',type:'search',placeholder:'Søg efter navn',value:query,autocomplete:'off'}),h('span',{class:'count',id:'ucount'})),
     h('div',{class:'scroll',id:'utable'}));
   const foot=h('p',{class:'foot',text:'Aktiv betyder, at kontoen er brugt. Spilletid tæller kun, mens et spil er på skærmen, fanen er synlig, og spilleren har rørt spillet inden for 2 minutter. Online-kampe gemmes 7 dage, ratede resultater altid.'});
-  app.replaceChildren(kpis,h('div',{class:'grid2'},p1,p2),h('div',{class:'grid2'},users,h('div',{},p3,recent)),foot);
+  app.replaceChildren(kpis,h('div',{class:'grid2'},p1,p2),geo,h('div',{class:'grid2'},users,h('div',{},p3,recent)),foot);
+  columns(c3,days,[{name:'Uden konto',col:'#338ced',v:S.map(x=>x.vguest||0)},{name:'Med konto',col:'#00a888',v:S.map(x=>(x.visits||0)-(x.vguest||0))}],{label:'Besøgende pr. dag, sidste 30 dage, uden og med konto',w:1240,int:true});
   columns(c1,days,series,{label:'Spilletid pr. dag, sidste 30 dage, opdelt i singleplayer, online og lokal multiplayer',unit:unitT,axis:axisT,w:760});
   columns(c2,days,[{name:'Aktive konti',col:'#9FD3F0',v:S.map(x=>x.active)}],{label:'Aktive konti pr. dag, sidste 30 dage',w:460,int:true});
   $('q').oninput=e=>{query=e.target.value;renderUsers();};
   renderUsers();
 }
-const COLS=[['name','Navn'],['elo','Elo','n'],['games','Ratede kampe','n'],['wins','Sejre','n'],['sp','Singleplayer','n'],['online','Online','n'],['local','Lokal','n'],['week','7 dage','n'],['seen','Sidst aktiv'],['created','Oprettet']];
+const COLS=[['name','Navn'],['cc','Land'],['elo','Elo','n'],['games','Ratede kampe','n'],['wins','Sejre','n'],['sp','Singleplayer','n'],['online','Online','n'],['local','Lokal','n'],['week','7 dage','n'],['seen','Sidst aktiv'],['created','Oprettet']];
 function renderUsers(){
   const q=query.trim().toLowerCase(),rows=DATA.users.map(u=>({...u,sp:sum(u.play,SP),online:u.play.online||0,local:u.play.local||0}))
     .filter(u=>!q||u.name.toLowerCase().includes(q)).sort((a,b)=>{const x=a[sortKey]??0,y=b[sortKey]??0;return(typeof x==='string'?x.localeCompare(y,'da'):x-y)*sortDir;});
   $('ucount').textContent=rows.length===DATA.users.length?rows.length+' konti':rows.length+' af '+DATA.users.length+' konti';
   const head=h('tr',{},COLS.map(([key,lab,cls])=>h('th',{class:cls,'aria-sort':sortKey===key?(sortDir>0?'ascending':'descending'):null},h('button',{text:lab,onclick:()=>{if(sortKey===key)sortDir=-sortDir;else{sortKey=key;sortDir=key==='name'?1:-1;}renderUsers();}}))));
   const body=rows.slice(0,500).map(u=>{const top=SP.filter(kk=>u.play[kk]>0).sort((a,b)=>u.play[b]-u.play[a]);
-    return h('tr',{},h('td',{text:u.name}),h('td',{class:'n',text:u.elo}),h('td',{class:'n',text:u.games}),h('td',{class:'n',text:u.wins}),
+    return h('tr',{},h('td',{text:u.name}),h('td',{title:u.cc?land(u.cc):null,text:u.cc?flag(u.cc)+u.cc:'–'}),h('td',{class:'n',text:u.elo}),h('td',{class:'n',text:u.games}),h('td',{class:'n',text:u.wins}),
       h('td',{class:'n',title:top.length?top.map(kk=>KIND[kk]+' '+dur(u.play[kk])).join(', '):null},dur(u.sp),top.length?h('span',{class:'s',text:'mest '+KIND[top[0]].toLowerCase()}):null),
       h('td',{class:'n',text:dur(u.online)}),h('td',{class:'n',text:dur(u.local)}),h('td',{class:'n',text:dur(u.week)}),h('td',{text:when(u.seen)}),h('td',{text:when(u.created)}));});
   $('utable').replaceChildren(h('table',{},h('thead',{},head),h('tbody',{},body.length?body:h('tr',{},h('td',{colspan:COLS.length,class:'empty',text:q?'Ingen konti matcher søgningen.':'Ingen konti endnu.'})))));

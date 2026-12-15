@@ -537,7 +537,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
           <label class="chk" for="camSel">Kamera under kastet <select id="camSel" style="width:auto;min-height:40px"><option value="top">Oppefra</option><option value="3d">Tv-kamera bag stenen</option></select></label>
           <label class="chk" for="slowSel">Efter hoglinjen <select id="slowSel" style="width:auto;min-height:40px"><option value="3">Normal fart</option><option value="1.5">Slowmotion ×1,5</option><option value="1">Realtid ×1</option><option value="0.6">Ekstra langsom</option></select></label></div>
     <div hidden><label for="mNoise">Præcision</label><select id="mNoise"><option value="none">Perfekt (ingen afvigelse)</option><option value="small">Lille afvigelse</option><option value="real">Realistisk afvigelse</option></select></div>
-    <h3 style="margin:14px 0 4px">Gemte spil</h3><p class="sub" id="saveNote" style="margin:0 0 8px"></p>
+    <h3 style="margin:14px 0 4px">Gemte spil</h3><p class="sub" id="saveNote" style="margin:0 0 8px"></p><p class="sub" style="margin:0 0 8px">Spillet tæller besøg pr. land, enhed, sprog og den side, du kom fra. Der gemmes ingen IP-adresse og ingen cookie til det.</p>
     <div class="row"><button class="btn" id="expBtn">Tag sikkerhedskopi</button><button class="btn" id="impBtn">Hent sikkerhedskopi</button></div><input type="file" id="impFile" accept=".json,application/json" hidden aria-label="Vælg sikkerhedskopi"><div id="impState" style="margin:6px 0"></div>
     <button class="btn" id="resetBtn">Nulstil alt fremskridt</button>
   </div></div>
@@ -1640,6 +1640,7 @@ const EN_DICT={
 "Spilleren kunne ikke tilføjes. Tjek brugernavnet.":"The player could not be added. Check the username.",
 "Spillermarkedet":"The transfer market",
 "Spillerprofil og ratede resultater":"Player profile and rated results",
+"Spillet tæller besøg pr. land, enhed, sprog og den side, du kom fra. Der gemmes ingen IP-adresse og ingen cookie til det.":"The game counts visits by country, device, language and the site you came from. No IP address and no cookie is stored for this.",
 "Spol frem":"Fast-forward",
 "Sponsor":"Sponsor",
 "Sponsor:":"Sponsor:",
@@ -5310,6 +5311,14 @@ accLoad();
 // Active play per kind: counted only while a game screen is open, the tab is visible and the player has used it in the
 // last 2 minutes (a stone in motion counts). Sent every minute and when the page closes; with an account the server keeps
 // it per account and day, without one only in a total for everyone.
+// ----- a visit: on each page load the game tells its own server which site sent the player here (or the ?ref=/utm_source=
+// tag of a shared link), the browser's language and the kind of device. The server adds the country from Cloudflare.
+// Nothing is stored in the browser for this, and the server keeps no IP address.
+(function(){if(!/^https?:$/.test(location.protocol)||inClaude())return;
+  try{const q=new URLSearchParams(location.search),tag=(q.get('utm_source')||q.get('ref')||'').toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,40);
+    let ref=tag?['tag',tag].join(':'):'';if(!ref&&document.referrer){const r=new URL(document.referrer);if(r.host!==location.host)ref=r.hostname.toLowerCase().replace(/^www\./,'').slice(0,60);}
+    const dev=matchMedia('(pointer:coarse)').matches?(Math.min(screen.width,screen.height)>=600?'tablet':'phone'):'desktop';
+    fetch('/api/visit',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,lang:(navigator.language||'').slice(0,12),dev})}).catch(()=>{});}catch(e){}})();
 const PT={acc:{},t:performance.now(),act:performance.now()};
 const ptKind=()=>{if(A.menu||document.hidden||!$('endScr').hidden)return null; // an end screen is not play, even with the page left open
   if(A.mode==='mp')return G?(G.net?'online':'local'):null;if(A.mode==='quick')return G?'quick':null;return{tour:'tour',career:'career',train:'train',daily:'daily'}[A.mode]||null;};
